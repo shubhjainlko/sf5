@@ -195,15 +195,19 @@ export function App() {
   );
   const [curatedDemos, setCuratedDemos] = useState<CuratedDemos>(MOCK_CURATED_DEMOS);
   const [selectedEventId, setSelectedEventId] = useState<string>(
-    MOCK_CURATED_DEMOS.rising_risk_event_id ?? MOCK_EVENT_SUMMARIES[0]?.event_id ?? "EVT-00042"
+    mockMode
+      ? (MOCK_CURATED_DEMOS.rising_risk_event_id ??
+          MOCK_EVENT_SUMMARIES[0]?.event_id ??
+          "EVT-00042")
+      : "11953"
   );
 
   const [filter, setFilter] = useState<EventQueueFilter>("all");
   const [search, setSearch] = useState("");
-  const [costRatio, setCostRatio] = useState(25);
+  const [costRatio, setCostRatio] = useState(mockMode ? 25 : 20);
 
   const [detail, setDetail] = useState<EventDetailResponse | null>(
-    MOCK_EVENT_DETAILS["EVT-00042"] ?? null
+    mockMode ? (MOCK_EVENT_DETAILS["EVT-00042"] ?? null) : null
   );
   const [loadingDetail, setLoadingDetail] = useState(false);
 
@@ -274,6 +278,11 @@ export function App() {
       setManoeuvreCount(MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length);
       setFlaggedCount(MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length);
       setCuratedDemos(MOCK_CURATED_DEMOS);
+      setSelectedEventId((prev) =>
+        MOCK_EVENT_DETAILS[prev]
+          ? prev
+          : (MOCK_CURATED_DEMOS.rising_risk_event_id ?? "EVT-00042")
+      );
     }
 
     if (mockMode) {
@@ -288,7 +297,7 @@ export function App() {
         const res = await fetchEvents({
           filter,
           search,
-          limit: 120,
+          limit: 80,
           costRatio,
         });
         if (cancelled) return;

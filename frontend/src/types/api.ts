@@ -97,6 +97,7 @@ export interface EventListResponse {
 }
 
 export interface EventDetailResponse {
+  audit_id?: number;
   summary: EventSummary;
   cdm_history: CDMRecord[];
   key_drivers: FeatureDriver[];

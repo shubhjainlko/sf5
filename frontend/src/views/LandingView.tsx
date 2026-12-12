@@ -31,13 +31,13 @@ export function LandingView({ evaluation, apiOnline, useMock }: LandingViewProps
         <section
           id="product"
           ref={heroRef}
-          className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 pb-16 pt-28 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:pb-24 lg:pt-32"
+          className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-24 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:pb-16 lg:pt-28"
         >
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-7">
             <Hero evaluation={evaluation} scrollProgress={scrollYProgress} />
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-5">
             <HeroEarth scrollProgress={scrollYProgress} />
           </div>
         </section>

@@ -143,7 +143,7 @@ export function TopBar({
               onSearchChange(e.target.value);
               setDropdownOpen(true);
             }}
-            placeholder="Search event ID (e.g. EVT-00042)..."
+            placeholder="Search event ID (e.g. 11953 or EVT-00042)..."
             aria-label="Search conjunction events"
             className="h-11 w-full rounded-xl border border-subtle bg-elevated pl-10 pr-10 font-mono text-xs text-ink placeholder:text-secondary focus:border-accentCyan focus:outline-none"
           />

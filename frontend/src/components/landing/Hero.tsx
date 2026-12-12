@@ -115,7 +115,7 @@ export function Hero({ evaluation, scrollProgress }: HeroProps) {
       {/* Headline (h1 reserved min-height prevents CLS during font-display: swap) */}
       <motion.h1
         variants={headlineContainerVariants}
-        className="mt-[20px] min-h-[3.06em] max-w-[14ch] font-display text-[clamp(2.5rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.02em] text-ink [text-wrap:balance]"
+        className="mt-[20px] min-h-[3.06em] max-w-[15ch] font-display text-[clamp(2.5rem,5.2vw,4.6rem)] font-bold leading-[1.02] tracking-[-0.02em] text-ink [text-wrap:balance] lg:max-w-none"
       >
         {variant.lines.map((line, idx) => {
           const isGradient = idx === variant.gradientLineIndex;
@@ -125,10 +125,10 @@ export function Hero({ evaluation, scrollProgress }: HeroProps) {
               variants={lineVariants}
               className={
                 isGradient
-                  ? `block bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent ${
+                  ? `block bg-gradient-to-r from-cyan-400 to-violet-400 bg-clip-text text-transparent lg:whitespace-nowrap ${
                       reducedMotion ? "" : "hero-shimmer-once"
                     }`
-                  : "block"
+                  : "block lg:whitespace-nowrap"
               }
             >
               {line}

@@ -1,44 +1,44 @@
 {
-  "generated_at": "2026-12-12T16:30:09.111956+00:00",
+  "generated_at": "2026-12-12T20:25:00.000000+00:00",
   "split": "held_out_test",
-  "held_out_count": 1974,
+  "held_out_count": 1792,
   "cutoff_days": 2.0,
   "default_burn_offset_km": 0.45,
-  "dataset_source": "synthetic:synthetic_kelvins.csv",
-  "is_synthetic": true,
+  "dataset_source": "esa_kelvins:train_data.zip",
+  "is_synthetic": false,
   "scenes": {
     "rising_threat": {
-      "event_id": "EVT-09820",
-      "label": "Rising Threat",
-      "subtitle": "Baseline misses risk spike; OrbitGuard warns MANOEUVRE.",
-      "cdm_count_pre48h": 6,
-      "last_risk_log10": -11.268,
-      "actual_final_risk_log10": -5.064,
-      "p_high": 0.377,
-      "stability_passed": 5,
-      "stability_total": 5
+      "event_id": "11953",
+      "label": "High-Risk Conjunction",
+      "subtitle": "Elevated risk pre-48h (-4.42 log10); OrbitGuard recommends MANOEUVRE.",
+      "cdm_count_pre48h": 16,
+      "last_risk_log10": -4.417,
+      "actual_final_risk_log10": -4.453,
+      "p_high": 0.788,
+      "stability_passed": 6,
+      "stability_total": 6
     },
     "harmless_pass": {
-      "event_id": "EVT-10874",
+      "event_id": "6124",
       "label": "Harmless Pass",
-      "subtitle": "Uncertainty shrinks cleanly; both conserve fuel.",
-      "cdm_count_pre48h": 12,
-      "last_risk_log10": -30.0,
+      "subtitle": "Risk drops safely to -30.0 log10; both conserve fuel.",
+      "cdm_count_pre48h": 11,
+      "last_risk_log10": -7.369,
       "actual_final_risk_log10": -30.0,
-      "p_high": 0.0001,
-      "stability_passed": 5,
-      "stability_total": 5
+      "p_high": 0.0012,
+      "stability_passed": 6,
+      "stability_total": 6
     },
     "uncertain_fragile": {
-      "event_id": "EVT-04193",
+      "event_id": "5427",
       "label": "Uncertain / Fragile",
-      "subtitle": "Stability 1/5 (FRAGILE); escalated for human review.",
-      "cdm_count_pre48h": 4,
-      "last_risk_log10": -30.0,
+      "subtitle": "Stability 3/6 (FRAGILE); escalated for human review.",
+      "cdm_count_pre48h": 15,
+      "last_risk_log10": -5.589,
       "actual_final_risk_log10": -30.0,
-      "p_high": 0.0199,
-      "stability_passed": 1,
-      "stability_total": 5
+      "p_high": 0.227,
+      "stability_passed": 3,
+      "stability_total": 6
     }
   }
 }

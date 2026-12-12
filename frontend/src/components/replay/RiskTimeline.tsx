@@ -53,17 +53,22 @@ export function RiskTimeline() {
   const lastPreY = lastPre ? toY(lastPre.risk_log10) : toY(payload.baseline.last_risk);
 
   const postPoints =
-    postVisible.length > 0 && lastPre
+    revealedOutcome && payload.outcome && lastPre
       ? [
           `${lastPreX.toFixed(1)},${lastPreY.toFixed(1)}`,
           ...postVisible.map(
             (c) => `${toX(c.time_to_tca).toFixed(1)},${toY(c.risk_log10).toFixed(1)}`
           ),
-          ...(payload.outcome
-            ? [`${toX(0).toFixed(1)},${toY(payload.outcome.final_log10).toFixed(1)}`]
-            : []),
+          `${toX(0).toFixed(1)},${toY(payload.outcome.final_log10).toFixed(1)}`,
         ].join(" ")
-      : "";
+      : postVisible.length > 0 && lastPre
+        ? [
+            `${lastPreX.toFixed(1)},${lastPreY.toFixed(1)}`,
+            ...postVisible.map(
+              (c) => `${toX(c.time_to_tca).toFixed(1)},${toY(c.risk_log10).toFixed(1)}`
+            ),
+          ].join(" ")
+        : "";
 
   const xCutoff = toX(payload.cutoff_days);
   const xZero = toX(0);
@@ -232,6 +237,16 @@ export function RiskTimeline() {
               }
               strokeWidth="2.6"
               points={postPoints}
+            />
+          )}
+          {revealedOutcome && payload.outcome && (
+            <circle
+              cx={xZero}
+              cy={toY(payload.outcome.final_log10)}
+              r="5.5"
+              fill={payload.outcome.final_log10 >= -6.0 ? "#E5533D" : "#2BB3A8"}
+              stroke="#0C1424"
+              strokeWidth="1.8"
             />
           )}
 
