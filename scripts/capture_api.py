@@ -74,6 +74,7 @@ def capture(client: httpx.Client) -> None:
     examples = {
         "GET /health": health,
         "GET /api/v1/dashboard": request("/api/v1/dashboard"),
+        "GET /api/v1/models": request("/api/v1/models"),
         f"GET {listing_path}": request(listing_path),
         f"GET {prefix}/replay": replay,
         f"GET {prefix}/stability": request(prefix + "/stability"),
@@ -101,9 +102,14 @@ def capture(client: httpx.Client) -> None:
         "HTTP 404": request("/api/v1/events/no-such-event", status=404),
         "HTTP 422": request("/api/v1/events?limit=0", status=422),
     }
+    locked_classifier_evaluation = request("/api/v1/metrics").get("locked_classifier_evaluation")
+    if locked_classifier_evaluation is not None:
+        examples["GET /api/v1/metrics (locked classifier projection)"] = {
+            "locked_classifier_evaluation": locked_classifier_evaluation,
+        }
 
     for path in (prefix + "?include_explanation=false", prefix + "/history", prefix + "/explanation",
-                 prefix + "/forecast", "/api/v1/models", "/api/v1/metrics", "/api/v1/data-quality", "/api/v1/reliability"):
+                 prefix + "/forecast", "/api/v1/data-quality", "/api/v1/reliability"):
         request(path)
     exchange("OPTIONS", "/api/v1/ingest/preview", headers={"Origin": "http://localhost:5173",
              "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})

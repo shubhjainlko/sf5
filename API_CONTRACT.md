@@ -32,6 +32,16 @@ The local base URL is `http://127.0.0.1:8000`. Interactive schemas are at `/docs
 
 Risk ending in `_log10` is log base 10. Risk ending in `_probability` is on the 0–1 probability scale. `dangerous_event_probability` forecasts whether the final recorded CDM risk meets the research threshold. `recommendation_confidence` is the calibrated probability of the class corresponding to the recommended action, when calibration is available. A cost-sensitive recommendation can have confidence below 0.5. Time fields ending in `_hours` are measured in hours.
 
+## 48-hour classifier release and analytics
+
+The active 48-hour advisory classifier is `catboost_persistence_gate`, version `og-phase4c-6bcce1e51daf-48h`. It uses the frozen post-gate sigmoid calibration and the full-precision action threshold `0.06099217107438958`. The physical threshold defining a dangerous **final recorded CDM risk** is separately `-6` log₁₀. The continuous risk and interval fields still come from the original 48h residual model. `/models` includes the retained `regression_model_version` and the frozen ordered `classifier_features` for the composite model. Its `classifier_release_status` is `active`, `legacy` after explicit rollback, or `fallback` after release validation fails.
+
+The 48-hour `explanation` uses `tree_shap_catboost` in raw log-odds units. `reference_output` and SHAP contributions describe the CatBoost component. The additive `catboost_persistence_gate` object shows the component probability and sigmoid, the persistence probability and weight, the pre-final-calibration blend, the gate delta and the final sigmoid delta. `catboost_raw_log_odds` is the reference plus `displayed_shap_sum` and `remaining_shap_sum`. The final calibrated gate probability matches `dangerous_event_probability`.
+
+`GET /metrics` preserves `horizons` as the original Phase 1 internal holdout. The active release adds `locked_classifier_evaluation` from the frozen 2,167-event risk-enriched ESA competition test and its paired uncertainty artifact. `GET /dashboard` labels its benchmark scope and shows the active 48h version separately. `GET /reliability` and `/stability/metrics` continue to expose historical benchmarks. The live Lab runs the active classifier and inherits historical review rules for the retained interval. Those historical figures describe their recorded model versions. The active 48h cost simulator uses the separately labeled Phase 4C development out-of-fold evidence.
+
+The locked evaluation is event-disjoint within the same ESA collection. Held-mission development results were mixed. The retained 48h regression and interval have known tail-error and below-nominal coverage limitations on the locked cohort. Recommendations remain advisory and require operator approval. See [deployment and rollback](docs/PHASE4D_DEPLOYMENT.md).
+
 ## Requests and responses
 
 The default horizon is 48 hours before TCA. The other supported horizons are 72, 96 and 120 hours when trained artifacts are available. All cutoffs are inclusive. On an event catalog, the event ID is a string, including IDs composed entirely of digits.

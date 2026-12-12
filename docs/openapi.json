@@ -2723,6 +2723,101 @@
         ],
         "title": "CSVRowError"
       },
+      "ClassifierGateExplanation": {
+        "properties": {
+          "latest_observed_risk_log10": {
+            "type": "number",
+            "title": "Latest Observed Risk Log10"
+          },
+          "observation_freshness_hours": {
+            "type": "number",
+            "title": "Observation Freshness Hours"
+          },
+          "elevated_risk_log10": {
+            "type": "number",
+            "title": "Elevated Risk Log10"
+          },
+          "freshness_limit_hours": {
+            "type": "number",
+            "title": "Freshness Limit Hours"
+          },
+          "catboost_raw_log_odds": {
+            "type": "number",
+            "title": "Catboost Raw Log Odds"
+          },
+          "displayed_shap_sum": {
+            "type": "number",
+            "title": "Displayed Shap Sum"
+          },
+          "remaining_shap_sum": {
+            "type": "number",
+            "title": "Remaining Shap Sum"
+          },
+          "catboost_raw_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Catboost Raw Probability"
+          },
+          "catboost_calibrated_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Catboost Calibrated Probability"
+          },
+          "persistence_calibrated_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Persistence Calibrated Probability"
+          },
+          "persistence_weight": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Persistence Weight"
+          },
+          "blended_probability_before_final_calibration": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Blended Probability Before Final Calibration"
+          },
+          "persistence_gate_delta": {
+            "type": "number",
+            "title": "Persistence Gate Delta"
+          },
+          "post_gate_calibration_delta": {
+            "type": "number",
+            "title": "Post Gate Calibration Delta"
+          },
+          "final_calibrated_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Final Calibrated Probability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest_observed_risk_log10",
+          "observation_freshness_hours",
+          "elevated_risk_log10",
+          "freshness_limit_hours",
+          "catboost_raw_log_odds",
+          "displayed_shap_sum",
+          "remaining_shap_sum",
+          "catboost_raw_probability",
+          "catboost_calibrated_probability",
+          "persistence_calibrated_probability",
+          "persistence_weight",
+          "blended_probability_before_final_calibration",
+          "persistence_gate_delta",
+          "post_gate_calibration_delta",
+          "final_calibrated_probability"
+        ],
+        "title": "ClassifierGateExplanation"
+      },
       "CostPolicyScenario": {
         "properties": {
           "scenario_name": {
@@ -2879,6 +2974,28 @@
                 "type": "null"
               }
             ]
+          },
+          "active_48h_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active 48H Model Version"
+          },
+          "benchmark_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Scope"
           }
         },
         "type": "object",
@@ -3163,6 +3280,16 @@
           "interpretation": {
             "type": "string",
             "title": "Interpretation"
+          },
+          "catboost_persistence_gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassifierGateExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3573,6 +3700,142 @@
         "title": "InputProvenance"
       },
       "JsonValue": {},
+      "LockedClassifierEvaluation": {
+        "properties": {
+          "cohort": {
+            "type": "string",
+            "title": "Cohort"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "const": 48,
+            "title": "Horizon Hours"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "dangerous_events": {
+            "type": "integer",
+            "title": "Dangerous Events"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Recall"
+          },
+          "false_negatives": {
+            "type": "integer",
+            "title": "False Negatives"
+          },
+          "false_positives": {
+            "type": "integer",
+            "title": "False Positives"
+          },
+          "decision_cost": {
+            "type": "number",
+            "title": "Decision Cost"
+          },
+          "persistence_decision_cost": {
+            "type": "number",
+            "title": "Persistence Decision Cost"
+          },
+          "previous_deployed_decision_cost": {
+            "type": "number",
+            "title": "Previous Deployed Decision Cost"
+          },
+          "cost_reduction_vs_previous_percent": {
+            "type": "number",
+            "title": "Cost Reduction Vs Previous Percent"
+          },
+          "cost_reduction_vs_persistence_percent": {
+            "type": "number",
+            "title": "Cost Reduction Vs Persistence Percent"
+          },
+          "dangerous_miss_reduction_vs_previous_percent": {
+            "type": "number",
+            "title": "Dangerous Miss Reduction Vs Previous Percent"
+          },
+          "paired_cost_difference_95_ci": {
+            "additionalProperties": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "object",
+            "title": "Paired Cost Difference 95 Ci"
+          },
+          "paired_cost_difference_direction": {
+            "type": "string",
+            "title": "Paired Cost Difference Direction"
+          },
+          "retained_regression_log10_mae": {
+            "type": "number",
+            "title": "Retained Regression Log10 Mae"
+          },
+          "retained_interval_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Retained Interval Coverage"
+          },
+          "retained_interval_nominal_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Retained Interval Nominal Coverage"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cohort",
+          "model_version",
+          "horizon_hours",
+          "events",
+          "dangerous_events",
+          "target",
+          "recall",
+          "false_negatives",
+          "false_positives",
+          "decision_cost",
+          "persistence_decision_cost",
+          "previous_deployed_decision_cost",
+          "cost_reduction_vs_previous_percent",
+          "cost_reduction_vs_persistence_percent",
+          "dangerous_miss_reduction_vs_previous_percent",
+          "paired_cost_difference_95_ci",
+          "paired_cost_difference_direction",
+          "retained_regression_log10_mae",
+          "retained_interval_coverage",
+          "retained_interval_nominal_coverage",
+          "limitations"
+        ],
+        "title": "LockedClassifierEvaluation"
+      },
       "Metrics": {
         "properties": {
           "split_method": {
@@ -3611,6 +3874,27 @@
             },
             "type": "object",
             "title": "Horizons"
+          },
+          "locked_classifier_evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockedClassifierEvaluation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "historical_benchmark_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historical Benchmark Scope"
           }
         },
         "type": "object",
@@ -3675,6 +3959,31 @@
             },
             "type": "array",
             "title": "Features"
+          },
+          "regression_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regression Model Version"
+          },
+          "classifier_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classifier Features"
           }
         },
         "type": "object",
@@ -3707,6 +4016,22 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "classifier_release_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "legacy",
+                  "fallback"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classifier Release Status"
           }
         },
         "type": "object",
@@ -4803,6 +5128,17 @@
             },
             "type": "array",
             "title": "Points"
+          },
+          "validation_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Source"
           }
         },
         "type": "object",

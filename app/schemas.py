@@ -119,6 +119,24 @@ class GlobalImportance(BaseModel):
     features: list[FeatureImportance]
 
 
+class ClassifierGateExplanation(BaseModel):
+    latest_observed_risk_log10: FiniteFloat
+    observation_freshness_hours: FiniteFloat
+    elevated_risk_log10: FiniteFloat
+    freshness_limit_hours: FiniteFloat
+    catboost_raw_log_odds: FiniteFloat
+    displayed_shap_sum: FiniteFloat
+    remaining_shap_sum: FiniteFloat
+    catboost_raw_probability: Probability
+    catboost_calibrated_probability: Probability
+    persistence_calibrated_probability: Probability
+    persistence_weight: Probability
+    blended_probability_before_final_calibration: Probability
+    persistence_gate_delta: FiniteFloat
+    post_gate_calibration_delta: FiniteFloat
+    final_calibrated_probability: Probability
+
+
 class Explanation(BaseModel):
     method: str
     scale: str
@@ -127,6 +145,7 @@ class Explanation(BaseModel):
     main_contributing_factors: list[Factor]
     global_importance: GlobalImportance
     interpretation: str
+    catboost_persistence_gate: ClassifierGateExplanation | None = None
 
 
 class StabilityReviewRules(BaseModel):
@@ -436,11 +455,14 @@ class ModelInfo(BaseModel):
     calibration_method: str
     nominal_coverage: Probability
     features: list[str]
+    regression_model_version: str | None = None
+    classifier_features: list[str] | None = None
 
 
 class Models(BaseModel):
     status: Literal["ready", "unavailable"]
     items: list[ModelInfo]
+    classifier_release_status: Literal["active", "legacy", "fallback"] | None = None
 
 
 class DecisionSummary(BaseModel):
@@ -466,6 +488,32 @@ class Dashboard(BaseModel):
     physical_risk_threshold_log10: float | None
     baseline: BenchmarkSummary | None
     classifier: BenchmarkSummary | None
+    active_48h_model_version: str | None = None
+    benchmark_scope: str | None = None
+
+
+class LockedClassifierEvaluation(BaseModel):
+    cohort: str
+    model_version: str
+    horizon_hours: Literal[48]
+    events: int
+    dangerous_events: int
+    target: str
+    recall: Probability
+    false_negatives: int
+    false_positives: int
+    decision_cost: FiniteFloat
+    persistence_decision_cost: FiniteFloat
+    previous_deployed_decision_cost: FiniteFloat
+    cost_reduction_vs_previous_percent: FiniteFloat
+    cost_reduction_vs_persistence_percent: FiniteFloat
+    dangerous_miss_reduction_vs_previous_percent: FiniteFloat
+    paired_cost_difference_95_ci: dict[str, tuple[FiniteFloat, FiniteFloat]]
+    paired_cost_difference_direction: str
+    retained_regression_log10_mae: FiniteFloat
+    retained_interval_coverage: Probability
+    retained_interval_nominal_coverage: Probability
+    limitations: list[str]
 
 
 class Metrics(BaseModel):
@@ -476,6 +524,8 @@ class Metrics(BaseModel):
     trained_at_utc: str
     software_versions: dict[str, str]
     horizons: dict[str, dict[str, JsonValue]]
+    locked_classifier_evaluation: LockedClassifierEvaluation | None = None
+    historical_benchmark_scope: str | None = None
 
 
 class DataQuality(BaseModel):
@@ -523,6 +573,7 @@ class Simulation(BaseModel):
     probability_cost_threshold: Probability
     validation_optimal: SimulationPoint
     points: list[SimulationPoint]
+    validation_source: str | None = None
 
 
 class ErrorDetail(BaseModel):

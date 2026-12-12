@@ -11,6 +11,7 @@ import pandas as pd
 
 from app.audit import AuditDecisionConflict, DecisionAudit
 from app.errors import ServiceError
+from app.model_release import load_classifier_release
 from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
 from ml.evaluation import choose_threshold, decisions
@@ -27,12 +28,15 @@ def finite(value: float) -> float | None:
 
 
 class OrbitGuard:
-    def __init__(self, artifact: Path, database: Path, stability_metrics: Path | None = None):
+    def __init__(self, artifact: Path, database: Path, stability_metrics: Path | None = None,
+                 classifier_release: Path | None = None):
         self.bundle = None
         self.audit = None
         self.explainers = {}
         self.index = {}
         self.stability_metrics = None
+        self.locked_classifier_metrics = None
+        self.classifier_release_status = "legacy" if classifier_release is None else "fallback"
         if stability_metrics is not None and stability_metrics.is_file():
             try:
                 self.stability_metrics = StabilityMetrics.model_validate_json(
@@ -46,13 +50,25 @@ class OrbitGuard:
                     raise ValueError("The artifact schema or default horizon is incompatible")
                 if bundle["catalog"].keys() != bundle["outcomes"].keys():
                     raise ValueError("Replay histories and outcomes contain different event IDs")
+                release_explainer = None
+                if classifier_release is not None:
+                    try:
+                        model, release_explainer, self.locked_classifier_metrics = load_classifier_release(
+                            classifier_release, artifact, bundle["models"][48])
+                        bundle["models"][48] = model
+                        self.classifier_release_status = "active"
+                        LOGGER.info("Activated classifier release %s", model["version"])
+                    except Exception:
+                        LOGGER.exception("Classifier release validation failed; serving the verified base bundle")
                 self.bundle = bundle
-                self.explainers = {horizon: Explainer(model) for horizon, model in bundle["models"].items()}
+                self.explainers = {horizon: release_explainer if horizon == 48 and release_explainer else Explainer(model)
+                                   for horizon, model in bundle["models"].items()}
                 self.index = {horizon: self.event_index(horizon) for horizon in self.available_horizons}
             except Exception:
                 self.bundle = None
                 self.explainers = {}
                 self.index = {}
+                self.locked_classifier_metrics = None
                 LOGGER.exception("Failed loading OrbitGuard artifact")
         try:
             self.audit = DecisionAudit(database)
@@ -136,6 +152,11 @@ class OrbitGuard:
         metrics = self.stability_metrics or {}
         replay = metrics.get("frozen_v1_replay", {}).get(str(horizon), {})
         rules = metrics.get("review_rules", {}).get(str(horizon)) if replay.get("model_version") == model["version"] else None
+        if rules is None and replay.get("model_version") == model.get("regression_model_version"):
+            prior = metrics.get("review_rules", {}).get(str(horizon))
+            if prior is not None:
+                rules = {**prior, "source": "Historical review rules carried forward with the retained 48h interval. "
+                                            "Phase 4 classifier review performance is unmeasured."}
         if rules is None:
             rules = {"agreement_threshold": 1., "width_threshold_log10": 4.,
                      "source": "Fallback review rules while matched development metrics are unavailable"}
@@ -314,4 +335,5 @@ class OrbitGuard:
             "probability_cost_threshold": bayes,
             "validation_optimal": {"threshold": best, **decisions(y, scores >= best, miss, unnecessary)},
             "points": [{"threshold": value, **decisions(y, scores >= value, miss, unnecessary)} for value in values],
+            "validation_source": model.get("validation_source"),
         }

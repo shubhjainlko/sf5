@@ -40,7 +40,460 @@
       "missed_dangerous_events": 5,
       "unnecessary_manoeuvre_proxy": 14,
       "pr_auc": 0.8376233259817782
-    }
+    },
+    "active_48h_model_version": "og-phase4c-6bcce1e51daf-48h",
+    "benchmark_scope": "Frozen Phase 1 internal holdout for the original model set"
+  },
+  "GET /api/v1/models": {
+    "status": "ready",
+    "items": [
+      {
+        "model_version": "og-phase4c-6bcce1e51daf-48h",
+        "horizon_hours": 48,
+        "classifier": "catboost_persistence_gate",
+        "risk_regression": "residual",
+        "physical_risk_threshold_log10": -6.0,
+        "decision_threshold": 0.06099217107438958,
+        "calibration_method": "post_gate_sigmoid",
+        "nominal_coverage": 0.9,
+        "features": [
+          "risk_latest",
+          "risk_earliest",
+          "risk_min",
+          "risk_max",
+          "risk_mean",
+          "risk_median",
+          "risk_std",
+          "risk_total_change",
+          "risk_last_change",
+          "risk_abs_change_mean",
+          "risk_slope_per_day",
+          "risk_time_weighted_slope_per_day",
+          "risk_recent_slope_per_day",
+          "risk_acceleration_per_day2",
+          "risk_ew_mean",
+          "risk_recent_minus_history",
+          "risk_threshold_crossings",
+          "risk_fraction_above_threshold",
+          "cdm_count",
+          "cdm_span_hours",
+          "cdm_observations_per_day",
+          "cdm_mean_gap_hours",
+          "cdm_std_gap_hours",
+          "cdm_max_gap_hours",
+          "cdm_latest_gap_hours",
+          "cdm_risk_freshness_hours",
+          "cdm_latest_freshness_hours",
+          "measurement_missing_fraction",
+          "miss_distance_latest",
+          "miss_distance_mean",
+          "miss_distance_std",
+          "miss_distance_min",
+          "miss_distance_slope_per_day",
+          "relative_speed_latest",
+          "max_risk_estimate_latest",
+          "max_risk_scaling_latest",
+          "t_sigma_r_latest",
+          "t_sigma_r_mean",
+          "t_sigma_r_std",
+          "t_sigma_r_min",
+          "t_sigma_r_slope_per_day",
+          "t_sigma_t_latest",
+          "t_sigma_t_mean",
+          "t_sigma_t_std",
+          "t_sigma_t_min",
+          "t_sigma_t_slope_per_day",
+          "t_sigma_n_latest",
+          "c_sigma_r_latest",
+          "c_sigma_r_missing_fraction",
+          "c_sigma_r_mean",
+          "c_sigma_r_std",
+          "c_sigma_r_min",
+          "c_sigma_r_slope_per_day",
+          "c_sigma_t_latest",
+          "c_sigma_t_missing_fraction",
+          "c_sigma_t_mean",
+          "c_sigma_t_std",
+          "c_sigma_t_min",
+          "c_sigma_t_slope_per_day",
+          "c_sigma_n_latest",
+          "c_sigma_n_missing_fraction",
+          "t_ct_r_latest",
+          "t_cn_r_latest",
+          "c_ct_r_latest",
+          "c_ct_r_missing_fraction",
+          "c_cn_r_latest",
+          "c_cn_r_missing_fraction",
+          "t_span_latest",
+          "c_span_latest",
+          "t_obs_used_latest",
+          "c_obs_used_latest",
+          "c_obs_used_missing_fraction",
+          "t_rcs_estimate_latest",
+          "t_rcs_estimate_missing_fraction",
+          "c_rcs_estimate_latest",
+          "c_rcs_estimate_missing_fraction",
+          "object_type_debris",
+          "object_type_payload",
+          "object_type_rocket_body",
+          "object_type_other_or_missing"
+        ],
+        "regression_model_version": "og-2e70d0fd4733-48h",
+        "classifier_features": [
+          "risk_latest",
+          "risk_earliest",
+          "risk_min",
+          "risk_max",
+          "risk_mean",
+          "risk_median",
+          "risk_std",
+          "risk_total_change",
+          "risk_last_change",
+          "risk_abs_change_mean",
+          "risk_slope_per_day",
+          "risk_time_weighted_slope_per_day",
+          "risk_recent_slope_per_day",
+          "risk_acceleration_per_day2",
+          "risk_ew_mean",
+          "risk_recent_minus_history",
+          "risk_threshold_crossings",
+          "risk_fraction_above_threshold",
+          "cdm_count",
+          "cdm_span_hours",
+          "cdm_observations_per_day",
+          "cdm_mean_gap_hours",
+          "cdm_std_gap_hours",
+          "cdm_max_gap_hours",
+          "cdm_latest_gap_hours",
+          "cdm_risk_freshness_hours",
+          "cdm_latest_freshness_hours",
+          "measurement_missing_fraction",
+          "miss_distance_latest",
+          "miss_distance_mean",
+          "miss_distance_std",
+          "miss_distance_min",
+          "miss_distance_slope_per_day",
+          "relative_speed_latest",
+          "max_risk_estimate_latest",
+          "max_risk_scaling_latest",
+          "t_sigma_r_latest",
+          "t_sigma_r_mean",
+          "t_sigma_r_std",
+          "t_sigma_r_min",
+          "t_sigma_r_slope_per_day",
+          "t_sigma_t_latest",
+          "t_sigma_t_mean",
+          "t_sigma_t_std",
+          "t_sigma_t_min",
+          "t_sigma_t_slope_per_day",
+          "t_sigma_n_latest",
+          "c_sigma_r_latest",
+          "c_sigma_r_missing_fraction",
+          "c_sigma_r_mean",
+          "c_sigma_r_std",
+          "c_sigma_r_min",
+          "c_sigma_r_slope_per_day",
+          "c_sigma_t_latest",
+          "c_sigma_t_missing_fraction",
+          "c_sigma_t_mean",
+          "c_sigma_t_std",
+          "c_sigma_t_min",
+          "c_sigma_t_slope_per_day",
+          "c_sigma_n_latest",
+          "c_sigma_n_missing_fraction",
+          "t_ct_r_latest",
+          "t_cn_r_latest",
+          "c_ct_r_latest",
+          "c_ct_r_missing_fraction",
+          "c_cn_r_latest",
+          "c_cn_r_missing_fraction",
+          "t_span_latest",
+          "c_span_latest",
+          "t_obs_used_latest",
+          "c_obs_used_latest",
+          "c_obs_used_missing_fraction",
+          "t_rcs_estimate_latest",
+          "t_rcs_estimate_missing_fraction",
+          "c_rcs_estimate_latest",
+          "c_rcs_estimate_missing_fraction",
+          "object_type_debris",
+          "object_type_payload",
+          "object_type_rocket_body",
+          "object_type_other_or_missing"
+        ]
+      },
+      {
+        "model_version": "og-2e70d0fd4733-72h",
+        "horizon_hours": 72,
+        "classifier": "random_forest",
+        "risk_regression": "residual",
+        "physical_risk_threshold_log10": -6.0,
+        "decision_threshold": 0.18102627493848314,
+        "calibration_method": "independent_sigmoid",
+        "nominal_coverage": 0.9,
+        "features": [
+          "risk_latest",
+          "risk_earliest",
+          "risk_min",
+          "risk_max",
+          "risk_mean",
+          "risk_median",
+          "risk_std",
+          "risk_total_change",
+          "risk_last_change",
+          "risk_abs_change_mean",
+          "risk_slope_per_day",
+          "risk_time_weighted_slope_per_day",
+          "risk_recent_slope_per_day",
+          "risk_acceleration_per_day2",
+          "risk_ew_mean",
+          "risk_recent_minus_history",
+          "risk_threshold_crossings",
+          "risk_fraction_above_threshold",
+          "cdm_count",
+          "cdm_span_hours",
+          "cdm_observations_per_day",
+          "cdm_mean_gap_hours",
+          "cdm_std_gap_hours",
+          "cdm_max_gap_hours",
+          "cdm_latest_gap_hours",
+          "cdm_risk_freshness_hours",
+          "cdm_latest_freshness_hours",
+          "measurement_missing_fraction",
+          "miss_distance_latest",
+          "miss_distance_mean",
+          "miss_distance_std",
+          "miss_distance_min",
+          "miss_distance_slope_per_day",
+          "relative_speed_latest",
+          "max_risk_estimate_latest",
+          "max_risk_scaling_latest",
+          "t_sigma_r_latest",
+          "t_sigma_r_mean",
+          "t_sigma_r_std",
+          "t_sigma_r_min",
+          "t_sigma_r_slope_per_day",
+          "t_sigma_t_latest",
+          "t_sigma_t_mean",
+          "t_sigma_t_std",
+          "t_sigma_t_min",
+          "t_sigma_t_slope_per_day",
+          "t_sigma_n_latest",
+          "c_sigma_r_latest",
+          "c_sigma_r_missing_fraction",
+          "c_sigma_r_mean",
+          "c_sigma_r_std",
+          "c_sigma_r_min",
+          "c_sigma_r_slope_per_day",
+          "c_sigma_t_latest",
+          "c_sigma_t_missing_fraction",
+          "c_sigma_t_mean",
+          "c_sigma_t_std",
+          "c_sigma_t_min",
+          "c_sigma_t_slope_per_day",
+          "c_sigma_n_latest",
+          "c_sigma_n_missing_fraction",
+          "t_ct_r_latest",
+          "t_cn_r_latest",
+          "c_ct_r_latest",
+          "c_ct_r_missing_fraction",
+          "c_cn_r_latest",
+          "c_cn_r_missing_fraction",
+          "t_span_latest",
+          "c_span_latest",
+          "t_obs_used_latest",
+          "c_obs_used_latest",
+          "c_obs_used_missing_fraction",
+          "t_rcs_estimate_latest",
+          "t_rcs_estimate_missing_fraction",
+          "c_rcs_estimate_latest",
+          "c_rcs_estimate_missing_fraction",
+          "object_type_debris",
+          "object_type_payload",
+          "object_type_rocket_body",
+          "object_type_other_or_missing"
+        ]
+      },
+      {
+        "model_version": "og-2e70d0fd4733-96h",
+        "horizon_hours": 96,
+        "classifier": "xgboost",
+        "risk_regression": "residual",
+        "physical_risk_threshold_log10": -6.0,
+        "decision_threshold": 0.06659429520368576,
+        "calibration_method": "independent_sigmoid",
+        "nominal_coverage": 0.9,
+        "features": [
+          "risk_latest",
+          "risk_earliest",
+          "risk_min",
+          "risk_max",
+          "risk_mean",
+          "risk_median",
+          "risk_std",
+          "risk_total_change",
+          "risk_last_change",
+          "risk_abs_change_mean",
+          "risk_slope_per_day",
+          "risk_time_weighted_slope_per_day",
+          "risk_recent_slope_per_day",
+          "risk_acceleration_per_day2",
+          "risk_ew_mean",
+          "risk_recent_minus_history",
+          "risk_threshold_crossings",
+          "risk_fraction_above_threshold",
+          "cdm_count",
+          "cdm_span_hours",
+          "cdm_observations_per_day",
+          "cdm_mean_gap_hours",
+          "cdm_std_gap_hours",
+          "cdm_max_gap_hours",
+          "cdm_latest_gap_hours",
+          "cdm_risk_freshness_hours",
+          "cdm_latest_freshness_hours",
+          "measurement_missing_fraction",
+          "miss_distance_latest",
+          "miss_distance_mean",
+          "miss_distance_std",
+          "miss_distance_min",
+          "miss_distance_slope_per_day",
+          "relative_speed_latest",
+          "max_risk_estimate_latest",
+          "max_risk_scaling_latest",
+          "t_sigma_r_latest",
+          "t_sigma_r_mean",
+          "t_sigma_r_std",
+          "t_sigma_r_min",
+          "t_sigma_r_slope_per_day",
+          "t_sigma_t_latest",
+          "t_sigma_t_mean",
+          "t_sigma_t_std",
+          "t_sigma_t_min",
+          "t_sigma_t_slope_per_day",
+          "t_sigma_n_latest",
+          "c_sigma_r_latest",
+          "c_sigma_r_missing_fraction",
+          "c_sigma_r_mean",
+          "c_sigma_r_std",
+          "c_sigma_r_min",
+          "c_sigma_r_slope_per_day",
+          "c_sigma_t_latest",
+          "c_sigma_t_missing_fraction",
+          "c_sigma_t_mean",
+          "c_sigma_t_std",
+          "c_sigma_t_min",
+          "c_sigma_t_slope_per_day",
+          "c_sigma_n_latest",
+          "c_sigma_n_missing_fraction",
+          "t_ct_r_latest",
+          "t_cn_r_latest",
+          "c_ct_r_latest",
+          "c_ct_r_missing_fraction",
+          "c_cn_r_latest",
+          "c_cn_r_missing_fraction",
+          "t_span_latest",
+          "c_span_latest",
+          "t_obs_used_latest",
+          "c_obs_used_latest",
+          "c_obs_used_missing_fraction",
+          "t_rcs_estimate_latest",
+          "t_rcs_estimate_missing_fraction",
+          "c_rcs_estimate_latest",
+          "c_rcs_estimate_missing_fraction",
+          "object_type_debris",
+          "object_type_payload",
+          "object_type_rocket_body",
+          "object_type_other_or_missing"
+        ]
+      },
+      {
+        "model_version": "og-2e70d0fd4733-120h",
+        "horizon_hours": 120,
+        "classifier": "xgboost",
+        "risk_regression": "residual",
+        "physical_risk_threshold_log10": -6.0,
+        "decision_threshold": 0.04104290530085564,
+        "calibration_method": "independent_sigmoid",
+        "nominal_coverage": 0.9,
+        "features": [
+          "risk_latest",
+          "risk_earliest",
+          "risk_min",
+          "risk_max",
+          "risk_mean",
+          "risk_median",
+          "risk_std",
+          "risk_total_change",
+          "risk_last_change",
+          "risk_abs_change_mean",
+          "risk_slope_per_day",
+          "risk_time_weighted_slope_per_day",
+          "risk_recent_slope_per_day",
+          "risk_acceleration_per_day2",
+          "risk_ew_mean",
+          "risk_recent_minus_history",
+          "risk_threshold_crossings",
+          "risk_fraction_above_threshold",
+          "cdm_count",
+          "cdm_span_hours",
+          "cdm_observations_per_day",
+          "cdm_mean_gap_hours",
+          "cdm_std_gap_hours",
+          "cdm_max_gap_hours",
+          "cdm_latest_gap_hours",
+          "cdm_risk_freshness_hours",
+          "cdm_latest_freshness_hours",
+          "measurement_missing_fraction",
+          "miss_distance_latest",
+          "miss_distance_mean",
+          "miss_distance_std",
+          "miss_distance_min",
+          "miss_distance_slope_per_day",
+          "relative_speed_latest",
+          "max_risk_estimate_latest",
+          "max_risk_scaling_latest",
+          "t_sigma_r_latest",
+          "t_sigma_r_mean",
+          "t_sigma_r_std",
+          "t_sigma_r_min",
+          "t_sigma_r_slope_per_day",
+          "t_sigma_t_latest",
+          "t_sigma_t_mean",
+          "t_sigma_t_std",
+          "t_sigma_t_min",
+          "t_sigma_t_slope_per_day",
+          "t_sigma_n_latest",
+          "c_sigma_r_latest",
+          "c_sigma_r_mean",
+          "c_sigma_r_std",
+          "c_sigma_r_min",
+          "c_sigma_r_slope_per_day",
+          "c_sigma_t_latest",
+          "c_sigma_t_mean",
+          "c_sigma_t_std",
+          "c_sigma_t_min",
+          "c_sigma_t_slope_per_day",
+          "c_sigma_n_latest",
+          "t_ct_r_latest",
+          "t_cn_r_latest",
+          "c_ct_r_latest",
+          "c_cn_r_latest",
+          "t_span_latest",
+          "c_span_latest",
+          "t_obs_used_latest",
+          "c_obs_used_latest",
+          "t_rcs_estimate_latest",
+          "t_rcs_estimate_missing_fraction",
+          "c_rcs_estimate_latest",
+          "c_rcs_estimate_missing_fraction",
+          "object_type_debris",
+          "object_type_payload",
+          "object_type_rocket_body",
+          "object_type_other_or_missing"
+        ]
+      }
+    ],
+    "classifier_release_status": "active"
   },
   "GET /api/v1/events?q=349&risk=elevated&limit=1": {
     "horizon_hours": 48,
@@ -182,9 +635,9 @@
       "latest_observed_risk_probability": 3.344999999999994e-06,
       "predicted_final_risk_log10": -21.247733890408366,
       "predicted_final_risk_probability": 5.652832403568094e-22,
-      "dangerous_event_probability": 0.031920772045850754,
-      "probability_calibration": "independent_sigmoid",
-      "recommendation_confidence": 0.9680792279541492,
+      "dangerous_event_probability": 0.20357588618011405,
+      "probability_calibration": "post_gate_sigmoid",
+      "recommendation_confidence": 0.20357588618011405,
       "prediction_interval": {
         "lower_log10": -30.303615003972208,
         "upper_log10": -12.191852776844524,
@@ -193,208 +646,219 @@
         "nominal_coverage": 0.9,
         "method": "split_conformal_log10"
       },
-      "recommendation": "NO_MANOEUVRE",
+      "recommendation": "MANOEUVRE",
       "physical_risk_threshold_log10": -6.0,
       "physical_risk_threshold_probability": 1e-06,
-      "decision_threshold": 0.20930558443069458,
+      "decision_threshold": 0.06099217107438958,
       "miss_cost": 20.0,
       "unnecessary_cost": 1.0,
       "data_quality_warnings": [
-        "WIDE_PREDICTION_INTERVAL",
-        "DECISION_UNSTABLE"
+        "WIDE_PREDICTION_INTERVAL"
       ],
       "human_review_required": true,
-      "model_version": "og-2e70d0fd4733-48h",
-      "model_name": "xgboost",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
+      "model_name": "catboost_persistence_gate",
       "risk_model_name": "residual",
       "advisory": true,
       "explanation": {
-        "method": "tree_shap_xgboost",
+        "method": "tree_shap_catboost",
         "scale": "uncalibrated_log_odds",
-        "reference_output": -1.5712227821350098,
-        "model_version": "og-2e70d0fd4733-48h",
+        "reference_output": -4.73773534662981,
+        "model_version": "og-phase4c-6bcce1e51daf-48h",
         "main_contributing_factors": [
           {
             "feature": "risk_latest",
             "value": -5.475603877896159,
-            "contribution": 2.3465492725372314,
+            "contribution": 2.7342549981725357,
             "direction": "increases",
-            "description": "Risk latest increases the classifier score relative to its reference."
+            "description": "Risk latest contribution to the uncalibrated CatBoost score."
+          },
+          {
+            "feature": "risk_min",
+            "value": -5.664542099310617,
+            "contribution": 0.6324516912469803,
+            "direction": "increases",
+            "description": "Risk min contribution to the uncalibrated CatBoost score."
           },
           {
             "feature": "risk_ew_mean",
             "value": -5.542263797103434,
-            "contribution": 0.7359805107116699,
+            "contribution": 0.6301876033915984,
             "direction": "increases",
-            "description": "Risk ew mean increases the classifier score relative to its reference."
+            "description": "Risk ew mean contribution to the uncalibrated CatBoost score."
           },
           {
             "feature": "cdm_span_hours",
             "value": 115.10648138888888,
-            "contribution": -0.6780291199684143,
+            "contribution": -0.4173293239490303,
             "direction": "decreases",
-            "description": "Cdm span hours decreases the classifier score relative to its reference."
+            "description": "Cdm span hours contribution to the uncalibrated CatBoost score."
+          },
+          {
+            "feature": "risk_mean",
+            "value": -5.561395110927674,
+            "contribution": 0.32667596740831956,
+            "direction": "increases",
+            "description": "Risk mean contribution to the uncalibrated CatBoost score."
+          },
+          {
+            "feature": "risk_fraction_above_threshold",
+            "value": 1.0,
+            "contribution": 0.3155983559937147,
+            "direction": "increases",
+            "description": "Risk fraction above threshold contribution to the uncalibrated CatBoost score."
           },
           {
             "feature": "cdm_risk_freshness_hours",
             "value": 2.1702472222222227,
-            "contribution": -0.6574245095252991,
+            "contribution": -0.2901288418274668,
             "direction": "decreases",
-            "description": "Cdm risk freshness hours decreases the classifier score relative to its reference."
-          },
-          {
-            "feature": "c_obs_used_latest",
-            "value": 33.0,
-            "contribution": -0.3620668649673462,
-            "direction": "decreases",
-            "description": "C obs used latest decreases the classifier score relative to its reference."
-          },
-          {
-            "feature": "c_sigma_r_latest",
-            "value": 65.93980588385139,
-            "contribution": -0.335795134305954,
-            "direction": "decreases",
-            "description": "C sigma r latest decreases the classifier score relative to its reference."
+            "description": "Cdm risk freshness hours contribution to the uncalibrated CatBoost score."
           },
           {
             "feature": "max_risk_scaling_latest",
             "value": 4.50826387356034,
-            "contribution": -0.2647663354873657,
-            "direction": "decreases",
-            "description": "Max risk scaling latest decreases the classifier score relative to its reference."
-          },
-          {
-            "feature": "t_cn_r_latest",
-            "value": 0.2589538227403887,
-            "contribution": -0.2169691026210785,
-            "direction": "decreases",
-            "description": "T cn r latest decreases the classifier score relative to its reference."
+            "contribution": 0.27497948457257043,
+            "direction": "increases",
+            "description": "Max risk scaling latest contribution to the uncalibrated CatBoost score."
           }
         ],
         "global_importance": {
-          "method": "estimator_feature_importances",
+          "method": "catboost_prediction_values_change",
           "features": [
             {
               "feature": "risk_latest",
-              "importance": 0.30909299850463867
-            },
-            {
-              "feature": "risk_ew_mean",
-              "importance": 0.18562480807304382
-            },
-            {
-              "feature": "risk_fraction_above_threshold",
-              "importance": 0.02154608443379402
-            },
-            {
-              "feature": "risk_max",
-              "importance": 0.019878476858139038
-            },
-            {
-              "feature": "risk_earliest",
-              "importance": 0.01428055576980114
-            },
-            {
-              "feature": "c_obs_used_latest",
-              "importance": 0.013690386898815632
-            },
-            {
-              "feature": "max_risk_scaling_latest",
-              "importance": 0.01322383526712656
-            },
-            {
-              "feature": "t_cn_r_latest",
-              "importance": 0.012209576554596424
-            },
-            {
-              "feature": "risk_recent_slope_per_day",
-              "importance": 0.011300453916192055
-            },
-            {
-              "feature": "t_sigma_t_std",
-              "importance": 0.011193784885108471
-            },
-            {
-              "feature": "risk_mean",
-              "importance": 0.011145331896841526
-            },
-            {
-              "feature": "max_risk_estimate_latest",
-              "importance": 0.010728232562541962
+              "importance": 27.805007337321257
             },
             {
               "feature": "cdm_risk_freshness_hours",
-              "importance": 0.010091262869536877
+              "importance": 8.257478341967516
             },
             {
-              "feature": "t_sigma_t_mean",
-              "importance": 0.010001685470342636
+              "feature": "cdm_latest_freshness_hours",
+              "importance": 6.063557533333183
             },
             {
-              "feature": "cdm_mean_gap_hours",
-              "importance": 0.009680837392807007
+              "feature": "max_risk_scaling_latest",
+              "importance": 5.802330597048585
+            },
+            {
+              "feature": "max_risk_estimate_latest",
+              "importance": 3.111893411030727
+            },
+            {
+              "feature": "risk_ew_mean",
+              "importance": 2.9309338643841647
+            },
+            {
+              "feature": "cdm_span_hours",
+              "importance": 2.6939141767210373
+            },
+            {
+              "feature": "risk_min",
+              "importance": 2.466754495075395
+            },
+            {
+              "feature": "risk_fraction_above_threshold",
+              "importance": 2.3955914419961197
+            },
+            {
+              "feature": "risk_mean",
+              "importance": 1.9839179974452636
+            },
+            {
+              "feature": "miss_distance_latest",
+              "importance": 1.9328803615766592
+            },
+            {
+              "feature": "c_sigma_t_latest",
+              "importance": 1.7655113353608525
+            },
+            {
+              "feature": "t_cn_r_latest",
+              "importance": 1.6290327700366036
+            },
+            {
+              "feature": "risk_recent_minus_history",
+              "importance": 1.6258867460433901
+            },
+            {
+              "feature": "c_sigma_r_latest",
+              "importance": 1.5790001087853414
             }
           ]
         },
-        "interpretation": "Contributions describe model associations with the classifier score."
+        "interpretation": "Tree SHAP explains the CatBoost component before calibration and blending. The gate details show both sigmoid stages and the effect of persistence on the advisory probability.",
+        "catboost_persistence_gate": {
+          "latest_observed_risk_log10": -5.475603877896159,
+          "observation_freshness_hours": 2.1702472222222227,
+          "elevated_risk_log10": -8.0,
+          "freshness_limit_hours": 24.0,
+          "catboost_raw_log_odds": -0.5217449256859386,
+          "displayed_shap_sum": 4.206689935009222,
+          "remaining_shap_sum": 0.009300485934649494,
+          "catboost_raw_probability": 0.3724443023100314,
+          "catboost_calibrated_probability": 0.12645543923641026,
+          "persistence_calibrated_probability": 0.29820949041874006,
+          "persistence_weight": 0.75,
+          "blended_probability_before_final_calibration": 0.25527097762315765,
+          "persistence_gate_delta": 0.1288155383867474,
+          "post_gate_calibration_delta": -0.0516950914430436,
+          "final_calibrated_probability": 0.20357588618011405
+        }
       },
-      "audit_id": 1,
+      "audit_id": 2,
       "stability": {
-        "observation_stability": 0.6666666666666666,
+        "observation_stability": 1.0,
         "valid_scenarios": 6,
-        "agreeing_scenarios": 4,
+        "agreeing_scenarios": 6,
         "minimum_valid_scenarios": 3,
         "review_rules": {
           "agreement_threshold": 1.0,
           "width_threshold_log10": 18.111762227127684,
-          "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
         },
-        "human_review_required": true,
-        "review_reasons": [
-          "DECISION_UNSTABLE"
-        ]
+        "human_review_required": false,
+        "review_reasons": []
       },
       "review": {
         "mandatory_human_approval": true,
-        "priority_review": true,
-        "stability_lab_review_required": true,
+        "priority_review": false,
+        "stability_lab_review_required": false,
         "uncertainty_warning": true,
         "uncertainty_warning_codes": [
           "WIDE_PREDICTION_INTERVAL"
         ],
         "data_quality_warnings": [],
         "reasons": [
-          "WIDE_PREDICTION_INTERVAL",
-          "DECISION_UNSTABLE"
+          "WIDE_PREDICTION_INTERVAL"
         ],
-        "recommendation": "NO_MANOEUVRE",
-        "dangerous_event_probability": 0.031920772045850754,
-        "observation_stability": 0.6666666666666666,
-        "recommendation_confidence": 0.9680792279541492
+        "recommendation": "MANOEUVRE",
+        "dangerous_event_probability": 0.20357588618011405,
+        "observation_stability": 1.0,
+        "recommendation_confidence": 0.20357588618011405
       }
     },
     "outcome_url": "/api/v1/events/349/outcome"
   },
   "GET /api/v1/events/349/stability": {
-    "observation_stability": 0.6666666666666666,
+    "observation_stability": 1.0,
     "valid_scenarios": 6,
-    "agreeing_scenarios": 4,
+    "agreeing_scenarios": 6,
     "minimum_valid_scenarios": 3,
     "review_rules": {
       "agreement_threshold": 1.0,
       "width_threshold_log10": 18.111762227127684,
-      "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+      "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
     },
-    "human_review_required": true,
-    "review_reasons": [
-      "DECISION_UNSTABLE"
-    ],
+    "human_review_required": false,
+    "review_reasons": [],
     "event_id": "349",
     "horizon_hours": 48,
-    "model_version": "og-2e70d0fd4733-48h",
+    "model_version": "og-phase4c-6bcce1e51daf-48h",
     "seed": 42,
-    "original_recommendation": "NO_MANOEUVRE",
-    "original_dangerous_event_probability": 0.031920772045850754,
+    "original_recommendation": "MANOEUVRE",
+    "original_dangerous_event_probability": 0.20357588618011405,
     "data_quality_warnings": [
       "WIDE_PREDICTION_INTERVAL"
     ],
@@ -404,11 +868,11 @@
         "description": "Remove the latest eligible CDM.",
         "status": "valid",
         "removed_cdms": 1,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.1201784536242485,
-        "probability_change": 0.08825768157839775,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.2707948229937805,
+        "probability_change": 0.06721893681366645,
         "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL",
@@ -420,12 +884,12 @@
         "description": "Keep about 60% of eligible CDMs with seeded sampling.",
         "status": "valid",
         "removed_cdms": 6,
-        "original_recommendation": "NO_MANOEUVRE",
+        "original_recommendation": "MANOEUVRE",
         "scenario_recommendation": "MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.25451818108558655,
-        "probability_change": 0.2225974090397358,
-        "decision_flip": true,
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.22300590315361082,
+        "probability_change": 0.019430016973496778,
+        "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL",
           "MODEL_DISAGREEMENT"
@@ -436,11 +900,11 @@
         "description": "Repeat the subsampling with a separate reproducible random stream.",
         "status": "valid",
         "removed_cdms": 6,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.057361360639333725,
-        "probability_change": 0.02544058859348297,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.21343663262616486,
+        "probability_change": 0.009860746446050811,
         "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL"
@@ -451,11 +915,11 @@
         "description": "Mask object type, radar cross section estimates and observation counts.",
         "status": "valid",
         "removed_cdms": 0,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.05370163545012474,
-        "probability_change": 0.021780863404273987,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.21669290802434946,
+        "probability_change": 0.01311702184423541,
         "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL"
@@ -466,11 +930,11 @@
         "description": "Add independent uniform log10 risk jitter within \u00b10.3 dex and cap at log10 risk zero.",
         "status": "valid",
         "removed_cdms": 0,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.02703636698424816,
-        "probability_change": -0.0048844050616025925,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.17443606550210816,
+        "probability_change": -0.029139820678005884,
         "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL"
@@ -481,12 +945,12 @@
         "description": "Exclude eligible CDMs within 24 hours of the cutoff.",
         "status": "valid",
         "removed_cdms": 3,
-        "original_recommendation": "NO_MANOEUVRE",
+        "original_recommendation": "MANOEUVRE",
         "scenario_recommendation": "MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.49509334564208984,
-        "probability_change": 0.4631725735962391,
-        "decision_flip": true,
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.6155095811072064,
+        "probability_change": 0.4119336949270924,
+        "decision_flip": false,
         "data_quality_warnings": [
           "STALE_RISK",
           "WIDE_PREDICTION_INTERVAL",
@@ -499,11 +963,11 @@
         "scenario_name": "validation_cost_ratio",
         "status": "valid",
         "miss_to_false_positive_cost_ratio": 5.0,
-        "decision_threshold": 0.20930558443069458,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.031920772045850754,
+        "decision_threshold": 0.17448967094454637,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.20357588618011405,
         "probability_change": 0.0,
         "decision_flip": false,
         "data_quality_warnings": [
@@ -514,11 +978,11 @@
         "scenario_name": "validation_cost_ratio",
         "status": "valid",
         "miss_to_false_positive_cost_ratio": 10.0,
-        "decision_threshold": 0.20930558443069458,
-        "original_recommendation": "NO_MANOEUVRE",
-        "scenario_recommendation": "NO_MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.031920772045850754,
+        "decision_threshold": 0.15142455522808862,
+        "original_recommendation": "MANOEUVRE",
+        "scenario_recommendation": "MANOEUVRE",
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.20357588618011405,
         "probability_change": 0.0,
         "decision_flip": false,
         "data_quality_warnings": [
@@ -529,13 +993,13 @@
         "scenario_name": "validation_cost_ratio",
         "status": "valid",
         "miss_to_false_positive_cost_ratio": 40.0,
-        "decision_threshold": 0.021635834127664566,
-        "original_recommendation": "NO_MANOEUVRE",
+        "decision_threshold": 0.04507235219899425,
+        "original_recommendation": "MANOEUVRE",
         "scenario_recommendation": "MANOEUVRE",
-        "original_dangerous_event_probability": 0.031920772045850754,
-        "scenario_dangerous_event_probability": 0.031920772045850754,
+        "original_dangerous_event_probability": 0.20357588618011405,
+        "scenario_dangerous_event_probability": 0.20357588618011405,
         "probability_change": 0.0,
-        "decision_flip": true,
+        "decision_flip": false,
         "data_quality_warnings": [
           "WIDE_PREDICTION_INTERVAL"
         ]
@@ -565,9 +1029,9 @@
       "latest_observed_risk_probability": 3.344999999999994e-06,
       "predicted_final_risk_log10": -21.247733890408366,
       "predicted_final_risk_probability": 5.652832403568094e-22,
-      "dangerous_event_probability": 0.031920772045850754,
-      "probability_calibration": "independent_sigmoid",
-      "recommendation_confidence": 0.9680792279541492,
+      "dangerous_event_probability": 0.20357588618011405,
+      "probability_calibration": "post_gate_sigmoid",
+      "recommendation_confidence": 0.20357588618011405,
       "prediction_interval": {
         "lower_log10": -30.303615003972208,
         "upper_log10": -12.191852776844524,
@@ -576,55 +1040,51 @@
         "nominal_coverage": 0.9,
         "method": "split_conformal_log10"
       },
-      "recommendation": "NO_MANOEUVRE",
+      "recommendation": "MANOEUVRE",
       "physical_risk_threshold_log10": -6.0,
       "physical_risk_threshold_probability": 1e-06,
-      "decision_threshold": 0.20930558443069458,
+      "decision_threshold": 0.06099217107438958,
       "miss_cost": 20.0,
       "unnecessary_cost": 1.0,
       "data_quality_warnings": [
-        "WIDE_PREDICTION_INTERVAL",
-        "DECISION_UNSTABLE"
+        "WIDE_PREDICTION_INTERVAL"
       ],
       "human_review_required": true,
-      "model_version": "og-2e70d0fd4733-48h",
-      "model_name": "xgboost",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
+      "model_name": "catboost_persistence_gate",
       "risk_model_name": "residual",
       "advisory": true,
       "explanation": null,
-      "audit_id": 2,
+      "audit_id": 3,
       "stability": {
-        "observation_stability": 0.6666666666666666,
+        "observation_stability": 1.0,
         "valid_scenarios": 6,
-        "agreeing_scenarios": 4,
+        "agreeing_scenarios": 6,
         "minimum_valid_scenarios": 3,
         "review_rules": {
           "agreement_threshold": 1.0,
           "width_threshold_log10": 18.111762227127684,
-          "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
         },
-        "human_review_required": true,
-        "review_reasons": [
-          "DECISION_UNSTABLE"
-        ]
+        "human_review_required": false,
+        "review_reasons": []
       },
       "review": {
         "mandatory_human_approval": true,
-        "priority_review": true,
-        "stability_lab_review_required": true,
+        "priority_review": false,
+        "stability_lab_review_required": false,
         "uncertainty_warning": true,
         "uncertainty_warning_codes": [
           "WIDE_PREDICTION_INTERVAL"
         ],
         "data_quality_warnings": [],
         "reasons": [
-          "WIDE_PREDICTION_INTERVAL",
-          "DECISION_UNSTABLE"
+          "WIDE_PREDICTION_INTERVAL"
         ],
-        "recommendation": "NO_MANOEUVRE",
-        "dangerous_event_probability": 0.031920772045850754,
-        "observation_stability": 0.6666666666666666,
-        "recommendation_confidence": 0.9680792279541492
+        "recommendation": "MANOEUVRE",
+        "dangerous_event_probability": 0.20357588618011405,
+        "observation_stability": 1.0,
+        "recommendation_confidence": 0.20357588618011405
       }
     }
   },
@@ -638,122 +1098,123 @@
     "response": {
       "partition": "validation",
       "horizon_hours": 48,
-      "model_version": "og-2e70d0fd4733-48h",
-      "probability_calibration": "independent_sigmoid",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
+      "probability_calibration": "post_gate_sigmoid",
       "physical_risk_threshold_log10": -6.0,
       "miss_cost": 20.0,
       "unnecessary_cost": 1.0,
       "probability_cost_threshold": 0.047619047619047616,
       "validation_optimal": {
-        "events": 1791,
-        "high_risk_events": 48,
-        "recall": 0.9166666666666666,
-        "precision": 0.7457627118644068,
-        "missed_dangerous_events": 4,
-        "unnecessary_manoeuvre_proxy": 15,
-        "threshold": 0.20930558443069458,
-        "true_positives": 44,
-        "true_negatives": 1728,
-        "false_positives": 15,
-        "false_negatives": 4,
+        "events": 6269,
+        "high_risk_events": 169,
+        "recall": 0.9408284023668639,
+        "precision": 0.4344262295081967,
+        "missed_dangerous_events": 10,
+        "unnecessary_manoeuvre_proxy": 207,
+        "threshold": 0.06099217107438958,
+        "true_positives": 159,
+        "true_negatives": 5893,
+        "false_positives": 207,
+        "false_negatives": 10,
         "confusion_matrix": [
           [
-            1728,
-            15
+            5893,
+            207
           ],
           [
-            4,
-            44
+            10,
+            159
           ]
         ],
         "recall_95_ci": [
-          0.804466982096331,
-          0.9671162431819074
+          0.894516690247813,
+          0.967544999213932
         ],
         "precision_95_ci": [
-          0.622038559710731,
-          0.8394402242676289
+          0.38458511085554825,
+          0.4856295477361179
         ],
-        "f1": 0.822429906542056,
-        "f2": 0.8764940239043825,
-        "balanced_accuracy": 0.9540304073436603,
-        "mcc": 0.8216451530672249,
-        "relative_cost": 95.0
+        "f1": 0.594392523364486,
+        "f2": 0.7629558541266794,
+        "balanced_accuracy": 0.9534469880686779,
+        "mcc": 0.6264520758735378,
+        "relative_cost": 407.0
       },
       "points": [
         {
-          "events": 1791,
-          "high_risk_events": 48,
-          "recall": 0.9375,
-          "precision": 0.5056179775280899,
-          "missed_dangerous_events": 3,
-          "unnecessary_manoeuvre_proxy": 44,
+          "events": 6269,
+          "high_risk_events": 169,
+          "recall": 0.9408284023668639,
+          "precision": 0.4076923076923077,
+          "missed_dangerous_events": 10,
+          "unnecessary_manoeuvre_proxy": 231,
           "threshold": 0.05,
-          "true_positives": 45,
-          "true_negatives": 1699,
-          "false_positives": 44,
-          "false_negatives": 3,
+          "true_positives": 159,
+          "true_negatives": 5869,
+          "false_positives": 231,
+          "false_negatives": 10,
           "confusion_matrix": [
             [
-              1699,
-              44
+              5869,
+              231
             ],
             [
-              3,
-              45
+              10,
+              159
             ]
           ],
           "recall_95_ci": [
-            0.8316456194505404,
-            0.9785167670916102
+            0.894516690247813,
+            0.967544999213932
           ],
           "precision_95_ci": [
-            0.40368555240975973,
-            0.6070854976437656
+            0.36005240654645554,
+            0.45713291412650126
           ],
-          "f1": 0.656934306569343,
-          "f2": 0.800711743772242,
-          "balanced_accuracy": 0.9561280837636259,
-          "mcc": 0.6779713462377902,
-          "relative_cost": 104.0
+          "f1": 0.5688729874776386,
+          "f2": 0.7457786116322702,
+          "balanced_accuracy": 0.9514797749539238,
+          "mcc": 0.6054698637860307,
+          "relative_cost": 431.0
         },
         {
-          "events": 1791,
-          "high_risk_events": 48,
-          "recall": 0.9166666666666666,
-          "precision": 0.6197183098591549,
-          "missed_dangerous_events": 4,
-          "unnecessary_manoeuvre_proxy": 27,
+          "events": 6269,
+          "high_risk_events": 169,
+          "recall": 0.9112426035502958,
+          "precision": 0.47530864197530864,
+          "missed_dangerous_events": 15,
+          "unnecessary_manoeuvre_proxy": 170,
           "threshold": 0.1,
-          "true_positives": 44,
-          "true_negatives": 1716,
-          "false_positives": 27,
-          "false_negatives": 4,
+          "true_positives": 154,
+          "true_negatives": 5930,
+          "false_positives": 170,
+          "false_negatives": 15,
           "confusion_matrix": [
             [
-              1716,
-              27
+              5930,
+              170
             ],
             [
-              4,
-              44
+              15,
+              154
             ]
           ],
           "recall_95_ci": [
-            0.804466982096331,
-            0.9671162431819074
+            0.858730790419084,
+            0.9454744098170405
           ],
           "precision_95_ci": [
-            0.5034185628665809,
-            0.7237282654806431
+            0.421539685959148,
+            0.5296562364310373
           ],
-          "f1": 0.7394957983193278,
-          "f2": 0.8365019011406845,
-          "balanced_accuracy": 0.950588066551922,
-          "mcc": 0.7459085678844588,
-          "relative_cost": 107.0
+          "f1": 0.6247464503042597,
+          "f2": 0.77,
+          "balanced_accuracy": 0.9416868755456398,
+          "mcc": 0.6462556091374984,
+          "relative_cost": 470.0
         }
-      ]
+      ],
+      "validation_source": "Phase 4C second-seed development out-of-fold predictions"
     }
   },
   "POST /api/v1/stability/simulate": {
@@ -768,25 +1229,23 @@
       ]
     },
     "response": {
-      "observation_stability": 0.8333333333333334,
+      "observation_stability": 1.0,
       "valid_scenarios": 6,
-      "agreeing_scenarios": 5,
+      "agreeing_scenarios": 6,
       "minimum_valid_scenarios": 3,
       "review_rules": {
         "agreement_threshold": 1.0,
         "width_threshold_log10": 18.111762227127684,
-        "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+        "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
       },
-      "human_review_required": true,
-      "review_reasons": [
-        "DECISION_UNSTABLE"
-      ],
+      "human_review_required": false,
+      "review_reasons": [],
       "event_id": "349",
       "horizon_hours": 48,
-      "model_version": "og-2e70d0fd4733-48h",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
       "seed": 7,
-      "original_recommendation": "NO_MANOEUVRE",
-      "original_dangerous_event_probability": 0.031920772045850754,
+      "original_recommendation": "MANOEUVRE",
+      "original_dangerous_event_probability": 0.20357588618011405,
       "data_quality_warnings": [
         "WIDE_PREDICTION_INTERVAL"
       ],
@@ -796,11 +1255,11 @@
           "description": "Remove the latest eligible CDM.",
           "status": "valid",
           "removed_cdms": 1,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.1201784536242485,
-          "probability_change": 0.08825768157839775,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.2707948229937805,
+          "probability_change": 0.06721893681366645,
           "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL",
@@ -812,11 +1271,11 @@
           "description": "Keep about 60% of eligible CDMs with seeded sampling.",
           "status": "valid",
           "removed_cdms": 6,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.0856129601597786,
-          "probability_change": 0.05369218811392784,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.2157704349397482,
+          "probability_change": 0.01219454875963416,
           "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL",
@@ -828,16 +1287,15 @@
           "description": "Repeat the subsampling with a separate reproducible random stream.",
           "status": "valid",
           "removed_cdms": 6,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.2092808187007904,
-          "probability_change": 0.17736004665493965,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.2829258009540619,
+          "probability_change": 0.07934991477394784,
           "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL",
-            "MODEL_DISAGREEMENT",
-            "NEAR_DECISION_THRESHOLD"
+            "MODEL_DISAGREEMENT"
           ]
         },
         {
@@ -845,11 +1303,11 @@
           "description": "Mask object type, radar cross section estimates and observation counts.",
           "status": "valid",
           "removed_cdms": 0,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.05370163545012474,
-          "probability_change": 0.021780863404273987,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.21669290802434946,
+          "probability_change": 0.01311702184423541,
           "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL"
@@ -860,11 +1318,11 @@
           "description": "Add independent uniform log10 risk jitter within \u00b10.3 dex and cap at log10 risk zero.",
           "status": "valid",
           "removed_cdms": 0,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.03412851691246033,
-          "probability_change": 0.0022077448666095734,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.18911609579580183,
+          "probability_change": -0.014459790384312221,
           "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL"
@@ -875,12 +1333,12 @@
           "description": "Exclude eligible CDMs within 24 hours of the cutoff.",
           "status": "valid",
           "removed_cdms": 3,
-          "original_recommendation": "NO_MANOEUVRE",
+          "original_recommendation": "MANOEUVRE",
           "scenario_recommendation": "MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.49509334564208984,
-          "probability_change": 0.4631725735962391,
-          "decision_flip": true,
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.6155095811072064,
+          "probability_change": 0.4119336949270924,
+          "decision_flip": false,
           "data_quality_warnings": [
             "STALE_RISK",
             "WIDE_PREDICTION_INTERVAL",
@@ -893,11 +1351,11 @@
           "scenario_name": "validation_cost_ratio",
           "status": "valid",
           "miss_to_false_positive_cost_ratio": 5.0,
-          "decision_threshold": 0.20930558443069458,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.031920772045850754,
+          "decision_threshold": 0.17448967094454637,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.20357588618011405,
           "probability_change": 0.0,
           "decision_flip": false,
           "data_quality_warnings": [
@@ -908,11 +1366,11 @@
           "scenario_name": "validation_cost_ratio",
           "status": "valid",
           "miss_to_false_positive_cost_ratio": 20.0,
-          "decision_threshold": 0.20930558443069458,
-          "original_recommendation": "NO_MANOEUVRE",
-          "scenario_recommendation": "NO_MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.031920772045850754,
+          "decision_threshold": 0.06099217107438958,
+          "original_recommendation": "MANOEUVRE",
+          "scenario_recommendation": "MANOEUVRE",
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.20357588618011405,
           "probability_change": 0.0,
           "decision_flip": false,
           "data_quality_warnings": [
@@ -923,13 +1381,13 @@
           "scenario_name": "validation_cost_ratio",
           "status": "valid",
           "miss_to_false_positive_cost_ratio": 40.0,
-          "decision_threshold": 0.021635834127664566,
-          "original_recommendation": "NO_MANOEUVRE",
+          "decision_threshold": 0.04507235219899425,
+          "original_recommendation": "MANOEUVRE",
           "scenario_recommendation": "MANOEUVRE",
-          "original_dangerous_event_probability": 0.031920772045850754,
-          "scenario_dangerous_event_probability": 0.031920772045850754,
+          "original_dangerous_event_probability": 0.20357588618011405,
+          "scenario_dangerous_event_probability": 0.20357588618011405,
           "probability_change": 0.0,
-          "decision_flip": true,
+          "decision_flip": false,
           "data_quality_warnings": [
             "WIDE_PREDICTION_INTERVAL"
           ]
@@ -1301,74 +1759,70 @@
     }
   },
   "POST /api/v1/decisions/{audit_id}/operator": {
-    "path": "/api/v1/decisions/1/operator",
+    "path": "/api/v1/decisions/2/operator",
     "request": {
       "action": "override",
-      "decision": "MANOEUVRE",
+      "decision": "NO_MANOEUVRE",
       "reason": "Simulated operator review for API documentation"
     },
     "response": {
-      "audit_id": 1,
+      "audit_id": 2,
       "event_id": "349",
-      "model_version": "og-2e70d0fd4733-48h",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
       "horizon_hours": 48,
-      "original_recommendation": "NO_MANOEUVRE",
+      "original_recommendation": "MANOEUVRE",
       "action": "override",
-      "operator_decision": "MANOEUVRE",
+      "operator_decision": "NO_MANOEUVRE",
       "reason": "Simulated operator review for API documentation",
-      "recorded_at_utc": "2026-12-12T13:47:20.227891+00:00",
+      "recorded_at_utc": "2026-12-12T16:28:19.189747+00:00",
       "physical_risk_threshold_probability": 1e-06,
-      "decision_threshold": 0.20930558443069458,
+      "decision_threshold": 0.06099217107438958,
       "miss_cost": 20.0,
       "unnecessary_cost": 1.0,
       "stability": {
-        "observation_stability": 0.6666666666666666,
+        "observation_stability": 1.0,
         "valid_scenarios": 6,
-        "agreeing_scenarios": 4,
+        "agreeing_scenarios": 6,
         "minimum_valid_scenarios": 3,
         "review_rules": {
           "agreement_threshold": 1.0,
           "width_threshold_log10": 18.111762227127684,
-          "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
         },
-        "human_review_required": true,
-        "review_reasons": [
-          "DECISION_UNSTABLE"
-        ]
+        "human_review_required": false,
+        "review_reasons": []
       },
       "advisory": true
     }
   },
   "GET /api/v1/decisions/{audit_id}/operator": {
-    "path": "/api/v1/decisions/1/operator",
+    "path": "/api/v1/decisions/2/operator",
     "response": {
-      "audit_id": 1,
+      "audit_id": 2,
       "event_id": "349",
-      "model_version": "og-2e70d0fd4733-48h",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
       "horizon_hours": 48,
-      "original_recommendation": "NO_MANOEUVRE",
+      "original_recommendation": "MANOEUVRE",
       "action": "override",
-      "operator_decision": "MANOEUVRE",
+      "operator_decision": "NO_MANOEUVRE",
       "reason": "Simulated operator review for API documentation",
-      "recorded_at_utc": "2026-12-12T13:47:20.227891+00:00",
+      "recorded_at_utc": "2026-12-12T16:28:19.189747+00:00",
       "physical_risk_threshold_probability": 1e-06,
-      "decision_threshold": 0.20930558443069458,
+      "decision_threshold": 0.06099217107438958,
       "miss_cost": 20.0,
       "unnecessary_cost": 1.0,
       "stability": {
-        "observation_stability": 0.6666666666666666,
+        "observation_stability": 1.0,
         "valid_scenarios": 6,
-        "agreeing_scenarios": 4,
+        "agreeing_scenarios": 6,
         "minimum_valid_scenarios": 3,
         "review_rules": {
           "agreement_threshold": 1.0,
           "width_threshold_log10": 18.111762227127684,
-          "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
         },
-        "human_review_required": true,
-        "review_reasons": [
-          "DECISION_UNSTABLE"
-        ]
+        "human_review_required": false,
+        "review_reasons": []
       },
       "advisory": true
     }
@@ -1547,9 +2001,9 @@
             "latest_observed_risk_probability": 3.162277660168379e-07,
             "predicted_final_risk_log10": -16.838757514953613,
             "predicted_final_risk_probability": 1.4495809902420927e-17,
-            "dangerous_event_probability": 0.0004076675686519593,
-            "probability_calibration": "independent_sigmoid",
-            "recommendation_confidence": 0.999592332431348,
+            "dangerous_event_probability": 0.0351505131717535,
+            "probability_calibration": "post_gate_sigmoid",
+            "recommendation_confidence": 0.9648494868282464,
             "prediction_interval": {
               "lower_log10": -25.894638628517455,
               "upper_log10": -7.782876401389771,
@@ -1561,7 +2015,7 @@
             "recommendation": "NO_MANOEUVRE",
             "physical_risk_threshold_log10": -6.0,
             "physical_risk_threshold_probability": 1e-06,
-            "decision_threshold": 0.20930558443069458,
+            "decision_threshold": 0.06099217107438958,
             "miss_cost": 20.0,
             "unnecessary_cost": 1.0,
             "data_quality_warnings": [
@@ -1569,12 +2023,12 @@
               "MODEL_DISAGREEMENT"
             ],
             "human_review_required": true,
-            "model_version": "og-2e70d0fd4733-48h",
-            "model_name": "xgboost",
+            "model_version": "og-phase4c-6bcce1e51daf-48h",
+            "model_name": "catboost_persistence_gate",
             "risk_model_name": "residual",
             "advisory": true,
             "explanation": null,
-            "audit_id": 3,
+            "audit_id": 4,
             "stability": {
               "observation_stability": 1.0,
               "valid_scenarios": 5,
@@ -1583,7 +2037,7 @@
               "review_rules": {
                 "agreement_threshold": 1.0,
                 "width_threshold_log10": 18.111762227127684,
-                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+                "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
               },
               "human_review_required": false,
               "review_reasons": []
@@ -1602,9 +2056,9 @@
                 "MODEL_DISAGREEMENT"
               ],
               "recommendation": "NO_MANOEUVRE",
-              "dangerous_event_probability": 0.0004076675686519593,
+              "dangerous_event_probability": 0.0351505131717535,
               "observation_stability": 1.0,
-              "recommendation_confidence": 0.999592332431348
+              "recommendation_confidence": 0.9648494868282464
             }
           },
           "eligible_cdm_count": 5,
@@ -1650,7 +2104,7 @@
             "risk_model_name": "residual",
             "advisory": true,
             "explanation": null,
-            "audit_id": 4,
+            "audit_id": 5,
             "stability": {
               "observation_stability": 1.0,
               "valid_scenarios": 5,
@@ -1727,7 +2181,7 @@
             "risk_model_name": "residual",
             "advisory": true,
             "explanation": null,
-            "audit_id": 5,
+            "audit_id": 6,
             "stability": {
               "observation_stability": 1.0,
               "valid_scenarios": 5,
@@ -1807,7 +2261,7 @@
             "risk_model_name": "residual",
             "advisory": true,
             "explanation": null,
-            "audit_id": 6,
+            "audit_id": 7,
             "stability": {
               "observation_stability": 1.0,
               "valid_scenarios": 3,
@@ -1882,9 +2336,9 @@
             "latest_observed_risk_probability": 1e-11,
             "predicted_final_risk_log10": -22.76566791534424,
             "predicted_final_risk_probability": 1.7152683916089447e-23,
-            "dangerous_event_probability": 0.00011087369784945622,
-            "probability_calibration": "independent_sigmoid",
-            "recommendation_confidence": 0.9998891263021505,
+            "dangerous_event_probability": 2.801097178268037e-05,
+            "probability_calibration": "post_gate_sigmoid",
+            "recommendation_confidence": 0.9999719890282173,
             "prediction_interval": {
               "lower_log10": -31.82154902890808,
               "upper_log10": -13.709786801780396,
@@ -1896,7 +2350,7 @@
             "recommendation": "NO_MANOEUVRE",
             "physical_risk_threshold_log10": -6.0,
             "physical_risk_threshold_probability": 1e-06,
-            "decision_threshold": 0.20930558443069458,
+            "decision_threshold": 0.06099217107438958,
             "miss_cost": 20.0,
             "unnecessary_cost": 1.0,
             "data_quality_warnings": [
@@ -1906,12 +2360,12 @@
               "STABILITY_LOW_DATA_QUALITY"
             ],
             "human_review_required": true,
-            "model_version": "og-2e70d0fd4733-48h",
-            "model_name": "xgboost",
+            "model_version": "og-phase4c-6bcce1e51daf-48h",
+            "model_name": "catboost_persistence_gate",
             "risk_model_name": "residual",
             "advisory": true,
             "explanation": null,
-            "audit_id": 7,
+            "audit_id": 8,
             "stability": {
               "observation_stability": 1.0,
               "valid_scenarios": 3,
@@ -1920,7 +2374,7 @@
               "review_rules": {
                 "agreement_threshold": 1.0,
                 "width_threshold_log10": 18.111762227127684,
-                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+                "source": "Historical review rules carried forward with the retained 48h interval. Phase 4 classifier review performance is unmeasured."
               },
               "human_review_required": true,
               "review_reasons": [
@@ -1946,9 +2400,9 @@
                 "STABILITY_LOW_DATA_QUALITY"
               ],
               "recommendation": "NO_MANOEUVRE",
-              "dangerous_event_probability": 0.00011087369784945622,
+              "dangerous_event_probability": 2.801097178268037e-05,
               "observation_stability": 1.0,
-              "recommendation_confidence": 0.9998891263021505
+              "recommendation_confidence": 0.9999719890282173
             }
           },
           "eligible_cdm_count": 2,
@@ -1988,9 +2442,9 @@
     "limit": 2,
     "items": [
       {
-        "audit_id": 6,
+        "audit_id": 7,
         "event_id": "test-fixture-alpha",
-        "predicted_at_utc": "2026-12-12T13:47:21.149686+00:00",
+        "predicted_at_utc": "2026-12-12T16:28:20.247454+00:00",
         "model_recommendation": "NO_MANOEUVRE",
         "operator_action": null,
         "selected_action": null,
@@ -2029,9 +2483,9 @@
         "advisory": true
       },
       {
-        "audit_id": 5,
+        "audit_id": 6,
         "event_id": "test-fixture-alpha",
-        "predicted_at_utc": "2026-12-12T13:47:21.149630+00:00",
+        "predicted_at_utc": "2026-12-12T16:28:20.247396+00:00",
         "model_recommendation": "NO_MANOEUVRE",
         "operator_action": null,
         "selected_action": null,
@@ -2069,17 +2523,17 @@
     ]
   },
   "GET /api/v1/decisions/{audit_id}/assessment": {
-    "path": "/api/v1/decisions/1/assessment",
+    "path": "/api/v1/decisions/2/assessment",
     "blind": {
       "request_include_outcome": false,
       "content_type": "text/html; charset=utf-8",
-      "content_disposition": "attachment; filename=\"orbitguard-assessment-1.html\"",
+      "content_disposition": "attachment; filename=\"orbitguard-assessment-2.html\"",
       "includes_revealed_outcome": false
     },
     "after_reveal": {
       "request_include_outcome": true,
       "content_type": "text/html; charset=utf-8",
-      "content_disposition": "attachment; filename=\"orbitguard-assessment-1.html\"",
+      "content_disposition": "attachment; filename=\"orbitguard-assessment-2.html\"",
       "includes_revealed_outcome": true
     }
   },
@@ -2123,6 +2577,44 @@
           "message": "Input should be greater than or equal to 1",
           "type": "greater_than_equal"
         }
+      ]
+    }
+  },
+  "GET /api/v1/metrics (locked classifier projection)": {
+    "locked_classifier_evaluation": {
+      "cohort": "Event-disjoint, risk-enriched ESA Kelvins competition test within the same ESA collection",
+      "model_version": "og-phase4c-6bcce1e51daf-48h",
+      "horizon_hours": 48,
+      "events": 2167,
+      "dangerous_events": 150,
+      "target": "final recorded CDM risk",
+      "recall": 0.8066666666666666,
+      "false_negatives": 29,
+      "false_positives": 80,
+      "decision_cost": 660.0,
+      "persistence_decision_cost": 763.0,
+      "previous_deployed_decision_cost": 1655.0,
+      "cost_reduction_vs_previous_percent": 60.1,
+      "cost_reduction_vs_persistence_percent": 13.5,
+      "dangerous_miss_reduction_vs_previous_percent": 64.2,
+      "paired_cost_difference_95_ci": {
+        "deployed": [
+          -1226.15,
+          -770.0
+        ],
+        "persistence": [
+          -207.0,
+          -21.0
+        ]
+      },
+      "paired_cost_difference_direction": "Phase 4 minus comparator",
+      "retained_regression_log10_mae": 3.7984847170139466,
+      "retained_interval_coverage": 0.8241808952468851,
+      "retained_interval_nominal_coverage": 0.9,
+      "limitations": [
+        "The existing regression and intervals are retained. Interval coverage was below nominal on this cohort.",
+        "Separate development mission holdouts showed mixed classification results.",
+        "This risk-enriched cohort supports retrospective comparison within ESA. Operational prevalence and cross-provider performance remain unmeasured."
       ]
     }
   }

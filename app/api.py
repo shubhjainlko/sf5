@@ -59,7 +59,9 @@ def dashboard(backend: Backend):
             "replay_event_count": len(backend.index[48]) if available else 0,
             "physical_risk_threshold_log10": benchmark["physical_risk_threshold_log10"] if benchmark else None,
             "baseline": benchmark["baseline"] if benchmark else None,
-            "classifier": benchmark["classifier"] if benchmark else None}
+            "classifier": benchmark["classifier"] if benchmark else None,
+            "active_48h_model_version": backend.model(48)["version"] if available else None,
+            "benchmark_scope": "Frozen Phase 1 internal holdout for the original model set" if benchmark else None}
 
 
 @router.get("/events", response_model=EventPage, tags=["Catalog"])
@@ -112,22 +114,32 @@ def forecast_csv(event_id: EventId, upload: Annotated[CSVUpload, Depends(csv_upl
     return backend.custom_forecast(event_id, rows, include_explanation, upload.preview.raw_file_sha256)
 
 
-@router.get("/models", response_model=Models, tags=["Benchmark"])
+@router.get("/models", response_model=Models, response_model_exclude_unset=True, tags=["Benchmark"])
 def models(backend: Backend):
     items = []
     for horizon in backend.available_horizons:
         model = backend.model(horizon)
-        items.append({"model_version": model["version"], "horizon_hours": horizon,
-                      "classifier": model["classifier_name"], "risk_regression": model["risk_model"],
-                      "physical_risk_threshold_log10": model["risk_threshold"],
-                      "decision_threshold": model["decision_threshold"], "calibration_method": model["calibration_method"],
-                      "nominal_coverage": model["coverage"], "features": model["features"]})
-    return {"status": "ready" if items else "unavailable", "items": items}
+        item = {"model_version": model["version"], "horizon_hours": horizon,
+                "classifier": model["classifier_name"], "risk_regression": model["risk_model"],
+                "physical_risk_threshold_log10": model["risk_threshold"],
+                "decision_threshold": model["decision_threshold"], "calibration_method": model["calibration_method"],
+                "nominal_coverage": model["coverage"], "features": model["features"]}
+        if "regression_model_version" in model:
+            item.update(regression_model_version=model["regression_model_version"], classifier_features=model["classifier"].features)
+        items.append(item)
+    result = {"status": "ready" if items else "unavailable", "items": items}
+    if items:
+        result["classifier_release_status"] = backend.classifier_release_status
+    return result
 
 
-@router.get("/metrics", response_model=Metrics, tags=["Benchmark"])
+@router.get("/metrics", response_model=Metrics, response_model_exclude_unset=True, tags=["Benchmark"])
 def metrics(backend: Backend):
-    return backend.ready()["metrics"]
+    result = backend.ready()["metrics"]
+    if backend.locked_classifier_metrics is not None:
+        return {**result, "historical_benchmark_scope": "Frozen Phase 1 internal holdout for the original model set",
+                "locked_classifier_evaluation": backend.locked_classifier_metrics}
+    return result
 
 
 @router.get("/events/{event_id}/explanation", response_model=Explanation, tags=["Predictions"])

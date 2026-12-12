@@ -20,6 +20,7 @@ from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
+DEFAULT_CLASSIFIER_RELEASE = ROOT / "artifacts/releases/phase4d.json"
 LOGGER = logging.getLogger(__name__)
 
 
@@ -31,16 +32,23 @@ def positive_setting(name: str, default: int) -> int:
 
 
 def create_app(model_path: Path | None = None, database: Path | None = None,
-               stability_metrics: Path | None = None) -> FastAPI:
+               stability_metrics: Path | None = None, classifier_release: Path | None = None) -> FastAPI:
     directory = Path(os.environ.get("ORBITGUARD_MODEL_DIR", ROOT / "artifacts" / "models"))
     artifact = model_path if model_path is not None else directory / "orbitguard.joblib"
     audit_db = database if database is not None else Path(
         os.environ.get("ORBITGUARD_AUDIT_DB", ROOT / "artifacts" / "decisions.sqlite"))
     metrics_path = stability_metrics if stability_metrics is not None else ROOT / "artifacts" / "metrics" / "stability_phase2.json"
+    release_setting = os.environ.get("ORBITGUARD_CLASSIFIER_RELEASE", "").strip()
+    if classifier_release is not None:
+        release = classifier_release
+    elif release_setting.casefold() == "legacy" or (model_path is not None and not release_setting):
+        release = None
+    else:
+        release = Path(release_setting) if release_setting else DEFAULT_CLASSIFIER_RELEASE
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        application.state.orbitguard = OrbitGuard(artifact, audit_db, metrics_path)
+        application.state.orbitguard = OrbitGuard(artifact, audit_db, metrics_path, release)
         yield
         application.state.orbitguard.catalog_prediction.cache_clear()
         application.state.orbitguard.catalog_stability.cache_clear()

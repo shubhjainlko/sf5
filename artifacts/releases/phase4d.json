@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "release": "phase4d",
+  "horizon_hours": 48,
+  "model_version": "og-phase4c-6bcce1e51daf-48h",
+  "regression_model_version": "og-2e70d0fd4733-48h",
+  "base_bundle_sha256": "0ce3b00795d04ee290b149325cabc730323013f8d9e5d004f2909b4bf9a95f2b",
+  "feature_pipeline_sha256": "ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682",
+  "rollback_bundle": "rollback/orbitguard.pre-phase4d.joblib",
+  "files": {
+    "candidate": {
+      "path": "releases/phase4d/final_candidate_48h.joblib",
+      "sha256": "6bcce1e51daff4ce5f9962ad6b6c8cfd79eb0a05e3e349a1ed546287a9484ad5"
+    },
+    "protocol": {
+      "path": "releases/phase4d/locked_evaluation_protocol.json",
+      "sha256": "ae23af53e73259e37542286d6ff01e1c985a5fefaf708a9f211302a0133c870e"
+    },
+    "benchmark": {
+      "path": "releases/phase4d/locked_evaluation_benchmark.json",
+      "sha256": "ce908c75c24372fcf536b1fa16033da79f98fc92da32c6206c667b0e71e3e244"
+    },
+    "paired_uncertainty": {
+      "path": "releases/phase4d/paired_uncertainty.json",
+      "sha256": "502de173eb4a0124eb424a9c3764887e8e052fdc89da92b8de7a1ae2e5672a49"
+    },
+    "development_policy": {
+      "path": "releases/phase4d/second_seed_development_oof.csv.gz",
+      "sha256": "52de1b09b1c78449b9a291be82639dc172496d93c4803d0996580064f25d5159"
+    }
+  }
+}
