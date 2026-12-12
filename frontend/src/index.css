@@ -78,6 +78,13 @@ input[type="range"].cost-slider {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .animate-replay-mask-sweep {
     animation-duration: 0.15s;
   }

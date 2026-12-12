@@ -9,6 +9,7 @@ export type ConsoleTab =
   | "event"
   | "replay"
   | "stability"
+  | "tradeoff"
   | "evaluation"
   | "audit";
 

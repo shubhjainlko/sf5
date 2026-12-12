@@ -96,7 +96,7 @@ export function MissionControlView({
 
       {/* Left Compact Queue + Center Interactive 3D Conjunction Stage */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="h-[520px] lg:col-span-4 xl:col-span-3">
+        <div className="h-[280px] lg:col-span-4 lg:h-[520px] xl:col-span-3">
           <EventList
             events={events}
             selectedEventId={activeSummary?.event_id ?? null}

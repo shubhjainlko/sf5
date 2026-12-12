@@ -10,6 +10,7 @@ import {
   Info,
   Orbit,
   PlayCircle,
+  Scale,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
@@ -23,6 +24,7 @@ import type { ConsoleTab, CuratedDemos, HealthResponse } from "../types/api";
 interface AppShellProps {
   activeTab: ConsoleTab;
   onTabChange: (tab: ConsoleTab) => void;
+  onOpenDetails: () => void;
   auditCount: number;
   apiOnline: boolean;
   isMockMode: boolean;
@@ -43,6 +45,7 @@ interface NavItem {
 export function AppShell({
   activeTab,
   onTabChange,
+  onOpenDetails,
   auditCount,
   apiOnline,
   isMockMode,
@@ -66,8 +69,8 @@ export function AppShell({
     { id: "event", label: "Event View", icon: Activity },
     { id: "replay", label: "Replay", icon: PlayCircle },
     { id: "stability", label: "Stability Lab", icon: FlaskConical },
+    { id: "tradeoff", label: "Trade-off", icon: Scale },
     { id: "evaluation", label: "Evaluation", icon: BarChart3 },
-    { id: "audit", label: `Details (${auditCount})`, icon: SlidersHorizontal },
   ];
 
   const liteTooltip = prefersReducedMotion
@@ -82,7 +85,7 @@ export function AppShell({
     <MotionConfig reducedMotion={motionReduced ? "always" : "user"}>
       <div className="min-h-screen bg-[#070C16] text-[#F1F5F9]">
         {/* Persistent Mission Header */}
-        <header className="sticky top-0 z-30 border-b border-[#243554] bg-[#070C16]/95 backdrop-blur-md">
+        <header className="z-30 border-b border-[#243554] bg-[#070C16]/95 backdrop-blur-md lg:sticky lg:top-0">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             {/* Wordmark + Navigation */}
             <div className="flex flex-wrap items-center gap-4">
@@ -127,18 +130,13 @@ export function AppShell({
               )}
             </div>
 
-            {/* Right Status & Lite Mode Control */}
+            {/* Right Status & Controls */}
             <div className="flex flex-wrap items-center gap-2">
               {!isLanding && (
-                <>
-                  <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#243554] bg-[#111A2D] px-3 font-mono text-xs font-medium text-[#CBD5E1]">
-                    <UserCheck className="h-3.5 w-3.5 text-[#5CC2F2]" aria-hidden="true" />
-                    {resolvedCallsign}
-                  </span>
-                  <span className="inline-flex min-h-[36px] items-center rounded-full border border-[#243554] bg-[#111A2D] px-3 font-mono text-xs font-medium text-[#CBD5E1] tabular-nums">
-                    T-{health.cutoff_hours}h Cutoff
-                  </span>
-                </>
+                <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#243554] bg-[#111A2D] px-3 font-mono text-xs font-medium text-[#CBD5E1]">
+                  <UserCheck className="h-3.5 w-3.5 text-[#5CC2F2]" aria-hidden="true" />
+                  {resolvedCallsign}
+                </span>
               )}
 
               <span
@@ -165,7 +163,7 @@ export function AppShell({
                 onClick={toggleLiteMode}
                 aria-pressed={liteMode}
                 title={liteTooltip}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                   liteMode
                     ? "border-[#F2A93B]/60 bg-[#F2A93B]/15 text-[#F2A93B]"
                     : "border-[#243554] bg-[#111A2D] text-[#CBD5E1] hover:border-[#354C75] hover:text-[#F1F5F9]"
@@ -178,6 +176,19 @@ export function AppShell({
                 )}
                 <span>{liteMode ? "Lite Mode: On" : "Lite Mode"}</span>
               </motion.button>
+
+              {!isLanding && (
+                <motion.button
+                  type="button"
+                  data-testid="details-drawer-btn"
+                  {...pressProps}
+                  onClick={onOpenDetails}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#243554] bg-[#111A2D] px-3 py-2 text-xs font-semibold text-[#CBD5E1] hover:border-[#5CC2F2] hover:text-[#F1F5F9]"
+                >
+                  <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#5CC2F2]" aria-hidden="true" />
+                  <span>Details{auditCount > 0 ? ` (${auditCount})` : ""}</span>
+                </motion.button>
+              )}
 
               {isLanding && (
                 <motion.button
@@ -249,7 +260,8 @@ export function AppShell({
                 </div>
 
                 <span className="font-mono text-xs text-[#94A3B8]">
-                  {health.is_synthetic ? "Kelvins Schema · Synthetic Benchmark" : "ESA Kelvins Archive"}
+                  T-{health.cutoff_hours}h Cutoff ·{" "}
+                  {health.is_synthetic ? "Kelvins Schema (Synthetic)" : "ESA Kelvins Archive"}
                 </span>
               </div>
             </div>

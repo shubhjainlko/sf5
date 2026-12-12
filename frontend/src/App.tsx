@@ -9,10 +9,10 @@ import {
 } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import { AuditToast, type AuditToastData } from "./components/AuditToast";
-import { EconomicsPanel } from "./components/EconomicsPanel";
+import { DetailsDrawer, type DetailsSection } from "./components/DetailsDrawer";
 import { EventDetail } from "./components/EventDetail";
 import { EventList } from "./components/EventList";
-import { AuditLogView } from "./views/AuditLogView";
+import { TradeoffSlider } from "./components/TradeoffSlider";
 import { EvaluationView } from "./views/EvaluationView";
 import { LandingView } from "./views/LandingView";
 import { MissionControlView } from "./views/MissionControlView";
@@ -20,7 +20,6 @@ import { MissionReplayView } from "./views/MissionReplayView";
 import { StabilityLabView } from "./views/StabilityLabView";
 import {
   MOCK_CURATED_DEMOS,
-  MOCK_EVALUATION,
   MOCK_EVENT_DETAILS,
   MOCK_EVENT_SUMMARIES,
   MOCK_HEALTH,
@@ -73,15 +72,17 @@ export function App() {
   const [filter, setFilter] = useState<EventQueueFilter>("all");
   const [search, setSearch] = useState("");
   const [costRatio, setCostRatio] = useState<number>(50);
-  const [activeThreshold, setActiveThreshold] = useState<number>(MOCK_HEALTH.decision_threshold);
 
   const [evaluationReport, setEvaluationReport] =
-    useState<EvaluationReportResponse | null>(MOCK_EVALUATION);
+    useState<EvaluationReportResponse | null>(null);
   const [loadingEvaluation, setLoadingEvaluation] = useState(false);
+  const [evaluationError, setEvaluationError] = useState<string | null>(null);
 
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [auditToast, setAuditToast] = useState<AuditToastData | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsSection, setDetailsSection] = useState<DetailsSection>("cdm");
 
   useEffect(() => {
     let active = true;
@@ -90,7 +91,6 @@ export function App() {
         if (!active) return;
         setHealth(res);
         setCostRatio(res.default_cost_ratio);
-        setActiveThreshold(res.decision_threshold);
         setApiOnline(!mockMode);
       })
       .catch(() => {
@@ -112,7 +112,6 @@ export function App() {
         setTotalEvents(res.total);
         setManoeuvreCount(res.manoeuvre_count);
         setFlaggedCount(res.flagged_count);
-        setActiveThreshold(res.decision_threshold);
         setCuratedDemos(res.curated_demos);
         setSelectedEventId((prev) => {
           if (prev) return prev;
@@ -122,7 +121,14 @@ export function App() {
       .catch(() => {
         if (!active) return;
         setApiOnline(false);
-        const filtered = MOCK_EVENT_SUMMARIES.filter((ev) => {
+        const threshold = 1 / (1 + costRatio);
+        const updatedMock = MOCK_EVENT_SUMMARIES.map((ev) => ({
+          ...ev,
+          decision: (ev.manoeuvre_probability >= threshold ? "MANOEUVRE" : "SAFE") as
+            | "MANOEUVRE"
+            | "SAFE",
+        }));
+        const filtered = updatedMock.filter((ev) => {
           const matchesSearch = ev.event_id.toLowerCase().includes(search.toLowerCase());
           const matchesFilter =
             filter === "all" ||
@@ -133,11 +139,13 @@ export function App() {
         });
         setEvents(filtered);
         setTotalEvents(filtered.length);
-        setManoeuvreCount(
-          MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length
-        );
-        setFlaggedCount(
-          MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length
+        setCuratedDemos(MOCK_CURATED_DEMOS);
+        setManoeuvreCount(updatedMock.filter((e) => e.decision === "MANOEUVRE").length);
+        setFlaggedCount(updatedMock.filter((e) => e.stability_status !== "FIRM").length);
+        setSelectedEventId((prev) =>
+          prev && MOCK_EVENT_DETAILS[prev]
+            ? prev
+            : (MOCK_CURATED_DEMOS.rising_risk_event_id ?? updatedMock[0]?.event_id ?? null)
         );
       });
     return () => {
@@ -153,7 +161,23 @@ export function App() {
 
     let active = true;
     if (!apiOnline && !mockMode) {
-      setDetail(MOCK_EVENT_DETAILS[selectedEventId] ?? null);
+      const mockDetail = MOCK_EVENT_DETAILS[selectedEventId] ?? null;
+      if (!mockDetail) {
+        setDetail(null);
+        return;
+      }
+      const threshold = 1 / (1 + costRatio);
+      const nextDecision =
+        mockDetail.summary.manoeuvre_probability >= threshold ? "MANOEUVRE" : "SAFE";
+      setDetail({
+        ...mockDetail,
+        summary: { ...mockDetail.summary, decision: nextDecision },
+        baseline_comparison: {
+          ...mockDetail.baseline_comparison,
+          orbitguard_decision: nextDecision,
+        },
+        decision_threshold: threshold,
+      });
       return;
     }
 
@@ -176,16 +200,38 @@ export function App() {
     };
   }, [selectedEventId, costRatio, apiOnline, mockMode]);
 
+  function runEvaluationFetch() {
+    setLoadingEvaluation(true);
+    setEvaluationError(null);
+    fetchEvaluation()
+      .then((res) => {
+        setEvaluationReport(res);
+        if (!mockMode) setApiOnline(true);
+      })
+      .catch((err: unknown) => {
+        setEvaluationReport(null);
+        setEvaluationError(
+          err instanceof Error
+            ? `${err.message} — start backend (:8000) or enable VITE_USE_MOCK=true`
+            : "Evaluation backend offline"
+        );
+      })
+      .finally(() => {
+        setLoadingEvaluation(false);
+      });
+  }
+
   useEffect(() => {
     if (!apiOnline && !mockMode) return;
     let active = true;
     setLoadingEvaluation(true);
+    setEvaluationError(null);
     fetchEvaluation()
       .then((res) => {
         if (active) setEvaluationReport(res);
       })
       .catch(() => {
-        // Retain mock fallback if offline
+        if (active) setEvaluationReport(null);
       })
       .finally(() => {
         if (active) setLoadingEvaluation(false);
@@ -210,7 +256,11 @@ export function App() {
   }, [apiOnline, mockMode]);
 
   function handleSelectDemo(eventId: string) {
-    if (activeTab === "mission" || activeTab === "evaluation" || activeTab === "audit") {
+    if (
+      activeTab === "mission" ||
+      activeTab === "evaluation" ||
+      activeTab === "audit"
+    ) {
       setActiveTab("event");
     }
     setFilter("all");
@@ -220,7 +270,19 @@ export function App() {
 
   function handleInspectEvent(eventId: string, targetTab: ConsoleTab = "event") {
     setSelectedEventId(eventId);
+    if (targetTab === "audit") {
+      openDetailsDrawer("audit");
+      return;
+    }
     setActiveTab(targetTab);
+  }
+
+  function openDetailsDrawer(section: DetailsSection = "cdm") {
+    setDetailsSection(section);
+    setDetailsOpen(true);
+    if (section === "audit") {
+      refreshAuditLogs();
+    }
   }
 
   function handleAuditRecorded(entry: AuditLogEntry) {
@@ -245,7 +307,13 @@ export function App() {
   }
 
   const showSplitQueue =
-    activeTab === "event" || activeTab === "replay" || activeTab === "stability";
+    activeTab === "event" ||
+    activeTab === "replay" ||
+    activeTab === "stability" ||
+    activeTab === "tradeoff";
+
+  const selectedSummary =
+    events.find((ev) => ev.event_id === selectedEventId) ?? detail?.summary ?? null;
 
   function handleCallsignChange(next: string) {
     setCallsign(next);
@@ -259,10 +327,11 @@ export function App() {
   }
 
   function handleTabChange(tab: ConsoleTab) {
-    setActiveTab(tab);
     if (tab === "audit") {
-      refreshAuditLogs();
+      openDetailsDrawer("audit");
+      return;
     }
+    setActiveTab(tab);
   }
 
   return (
@@ -270,6 +339,7 @@ export function App() {
       <AppShell
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        onOpenDetails={() => openDetailsDrawer("cdm")}
         auditCount={auditEntries.length}
         apiOnline={apiOnline}
         isMockMode={mockMode}
@@ -285,15 +355,6 @@ export function App() {
             onCallsignChange={handleCallsignChange}
             onEnterMissionControl={() => handleTabChange("mission")}
             showingIllustrative={mockMode || !apiOnline}
-          />
-        )}
-
-        {(activeTab === "stability" || activeTab === "evaluation") && (
-          <EconomicsPanel
-            activeCostRatio={costRatio}
-            defaultCostRatio={health.default_cost_ratio}
-            activeThreshold={activeThreshold}
-            onCostRatioChange={setCostRatio}
           />
         )}
 
@@ -317,7 +378,7 @@ export function App() {
 
         {showSplitQueue && (
           <div className="grid gap-4 lg:grid-cols-12">
-            <div className="h-[520px] lg:col-span-4 xl:col-span-3 xl:h-[600px]">
+            <div className="h-[280px] lg:col-span-4 lg:h-[560px] xl:col-span-3 xl:h-[600px]">
               <EventList
                 events={events}
                 selectedEventId={selectedEventId}
@@ -360,7 +421,21 @@ export function App() {
                   evaluationReport={evaluationReport}
                   loading={loadingDetail}
                   apiOnline={apiOnline}
+                  isMockMode={mockMode}
                   activeCostRatio={costRatio}
+                />
+              )}
+
+              {activeTab === "tradeoff" && (
+                <TradeoffSlider
+                  activeCostRatio={costRatio}
+                  defaultCostRatio={health.default_cost_ratio}
+                  onCostRatioChange={setCostRatio}
+                  selectedEvent={selectedSummary}
+                  evaluationReport={evaluationReport}
+                  loadingEvaluation={loadingEvaluation}
+                  showingIllustrative={mockMode || !apiOnline}
+                  onRunEvaluation={runEvaluationFetch}
                 />
               )}
             </div>
@@ -371,20 +446,28 @@ export function App() {
           <EvaluationView
             report={evaluationReport}
             loading={loadingEvaluation}
+            error={evaluationError}
             activeCostRatio={costRatio}
-          />
-        )}
-
-        {activeTab === "audit" && (
-          <AuditLogView
-            entries={auditEntries}
-            loading={loadingAudit}
-            activeCostRatio={costRatio}
-            onRefresh={refreshAuditLogs}
-            onInspectEvent={(eventId) => handleInspectEvent(eventId, "event")}
+            showingIllustrative={mockMode || !apiOnline}
+            onRunEvaluation={runEvaluationFetch}
+            onOpenBenchmarks={() => openDetailsDrawer("benchmarks")}
           />
         )}
       </AppShell>
+
+      <DetailsDrawer
+        open={detailsOpen}
+        initialSection={detailsSection}
+        detail={detail}
+        auditEntries={auditEntries}
+        loadingAudit={loadingAudit}
+        evaluationReport={evaluationReport}
+        activeCostRatio={costRatio}
+        showingIllustrative={mockMode || !apiOnline}
+        onClose={() => setDetailsOpen(false)}
+        onRefreshAudit={refreshAuditLogs}
+        onInspectEvent={(eventId) => handleInspectEvent(eventId, "event")}
+      />
 
       <AuditToast toast={auditToast} onDismiss={() => setAuditToast(null)} />
     </>
