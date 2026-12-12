@@ -1,300 +1,171 @@
-"""Decision Stability Lab: 5 pitch-aligned perturbation & cross-model consistency checks."""
-
-from __future__ import annotations
+"""Seeded cutoff-safe scenario analysis for an existing advisory model."""
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
-from ml.config import CUTOFF_DAYS
-from ml.data_loader import truncate_at_cutoff
-from ml.predict import ConjunctionPredictor, EventPrediction, decide_action
+from ml.evaluation import choose_threshold
+from ml.features import RISK, InsufficientHistory, extract_features
+from ml.inference import forecast_frame, quality_warnings
+from ml.stress import degraded
+
+DEFAULT_SEED = 42
+DEFAULT_RATIOS = (5., 10., 40.)
+MIN_VALID_SCENARIOS = 3
+NONCRITICAL = ("c_object_type", "t_rcs_estimate", "c_rcs_estimate", "t_obs_used", "c_obs_used")
+QUALITY_CODES = frozenset({
+    "SPARSE_HISTORY", "STALE_RISK", "MISSING_RISK", "MISSING_CRITICAL_FEATURES",
+    "ABNORMAL_MEASUREMENTS", "OUT_OF_DISTRIBUTION", "CALIBRATION_INSUFFICIENT",
+})
+REVIEW_WARNINGS = {
+    "DECISION_UNSTABLE": "Agreement across valid observation scenarios is below the review threshold.",
+    "STABILITY_INSUFFICIENT_SCENARIOS": "Fewer than three distinct eligible observation scenarios produced a prediction.",
+    "STABILITY_LOW_DATA_QUALITY": "The original history has at least one significant data-quality warning.",
+    "STABILITY_EXCESSIVE_UNCERTAINTY": "The original risk interval exceeds the Lab's review width.",
+    "SCENARIO_NO_USABLE_CDM": "The intervention left no usable risk sample before the cutoff.",
+}
+SCENARIOS = {
+    "latest_cdm_removed": "Remove the latest eligible CDM.",
+    "random_cdm_removal_1": "Keep about 60% of eligible CDMs with seeded sampling.",
+    "random_cdm_removal_2": "Repeat the subsampling with a separate reproducible random stream.",
+    "noncritical_features_missing": "Mask object type, radar cross section estimates and observation counts.",
+    "synthetic_risk_perturbation": "Add independent uniform log10 risk jitter within ±0.3 dex and cap at log10 risk zero.",
+    "stale_history": "Exclude eligible CDMs within 24 hours of the cutoff.",
+}
 
 
-@dataclass(frozen=True)
-class StabilityCheck:
-    """Outcome of a single perturbation stress test on an event's decision."""
-
+@dataclass
+class Scenario:
     name: str
-    perturbed_probability: float
-    perturbed_decision: str
-    flipped: bool
-    detail: str
-    delta_probability: float = 0.0
+    status: str
+    removed_cdms: int
+    features: dict[str, float] | None = None
 
 
-@dataclass(frozen=True)
-class StabilityReport:
-    """Overall Decision Stability Lab verdict for a conjunction event."""
-
-    status: str  # "FIRM" | "BORDERLINE" | "FRAGILE"
-    score: float
-    flipped_any: bool
-    checks: list[StabilityCheck]
-    summary: str
-
-
-def _drop_cdms_check(
-    predictor: ConjunctionPredictor,
-    ordered: pd.DataFrame,
-    drop_n: int,
-    label: str,
-    base_decision: str,
-    base_prob: float,
-    threshold_override: float | None,
-    cost_ratio: float | None,
-) -> StabilityCheck:
-    """Drop the latest `drop_n` pre-48h CDMs and evaluate whether XGBoost decision flips."""
-    required = drop_n + 1
-    if len(ordered) < required:
-        return StabilityCheck(
-            name=label,
-            perturbed_probability=base_prob,
-            perturbed_decision=base_decision,
-            flipped=False,
-            detail=f"Only {len(ordered)} pre-48h CDM(s) available; drop-{drop_n} skipped.",
-            delta_probability=0.0,
-        )
-
-    dropped_df = ordered.iloc[:-drop_n].copy()
-    drop_pred = predictor.predict_events(
-        dropped_df,
-        threshold_override=threshold_override,
-        cost_ratio=cost_ratio,
-        compute_drivers=False,
-    )[0]
-    flipped = drop_pred.decision != base_decision
-    oldest_dropped_tca = float(ordered.iloc[-drop_n]["time_to_tca"])
-    delta_prob = round(drop_pred.manoeuvre_probability - base_prob, 4)
-    return StabilityCheck(
-        name=label,
-        perturbed_probability=drop_pred.manoeuvre_probability,
-        perturbed_decision=drop_pred.decision,
-        flipped=flipped,
-        detail=(
-            f"Dropped {drop_n} CDM(s) since T-{oldest_dropped_tca:.2f}d; "
-            f"probability shifted {base_prob:.2%} -> {drop_pred.manoeuvre_probability:.2%}."
-        ),
-        delta_probability=delta_prob,
-    )
+def scenario_features(rows: pd.DataFrame, horizon: int, risk_threshold: float,
+                      seed: int = DEFAULT_SEED) -> tuple[dict[str, float], list[Scenario]]:
+    original = extract_features(rows, horizon, risk_threshold)
+    clean = original.rows.reset_index(drop=True)
+    seen = [clean]
+    scenarios = []
+    for index, name in enumerate(SCENARIOS):
+        rng = np.random.default_rng(np.random.SeedSequence([seed, index]))
+        if name.startswith("random_cdm_removal"):
+            perturbed = degraded(clean, "random_cdm_removal", horizon, rng)
+            if len(clean) == 2:
+                perturbed = clean.iloc[[int(rng.integers(2))]]
+        elif name == "noncritical_features_missing":
+            mask = {column: None if column == "c_object_type" else np.nan for column in NONCRITICAL
+                    if clean[column].notna().any()}
+            perturbed = clean.assign(**mask)
+        elif name == "synthetic_risk_perturbation":
+            risk = clean[RISK].where(clean[RISK].le(0))
+            perturbed = clean.assign(risk=np.minimum(risk + rng.uniform(-.3, .3, len(clean)), 0.))
+        else:
+            perturbed = degraded(clean, name, horizon, rng)
+        removed = len(clean) - len(perturbed)
+        try:
+            event = extract_features(perturbed, horizon, risk_threshold)
+        except InsufficientHistory:
+            scenarios.append(Scenario(name, "insufficient_history", removed))
+            continue
+        canonical = event.rows.reset_index(drop=True)
+        if any(canonical.equals(previous) for previous in seen):
+            status = "unchanged" if canonical.equals(clean) else "duplicate"
+            scenarios.append(Scenario(name, status, removed))
+            continue
+        seen.append(canonical)
+        scenarios.append(Scenario(name, "valid", removed, event.values))
+    return original.values, scenarios
 
 
-def evaluate_event_stability(
-    predictor: ConjunctionPredictor,
-    event_df: pd.DataFrame,
-    threshold_override: float | None = None,
-    cost_ratio: float | None = None,
-) -> StabilityReport:
-    """Run all 5 Decision Stability Lab scenarios from the OrbitGuard pitch spec.
-
-    Scenarios:
-      1. Drop Latest Pre-48h CDM
-      2. Drop Latest Two CDMs (Stale)
-      3. High-Risk Threshold -5.5 (calibrated exceedance probability vs Bayes cutoff)
-      4. High-Risk Threshold -6.5 (calibrated exceedance probability vs Bayes cutoff)
-      5. LightGBM Regressor Alone (calibrated LightGBM probability vs Bayes cutoff)
-    """
-    pre_df, _ = truncate_at_cutoff(event_df, cutoff_days=CUTOFF_DAYS)
-    if pre_df.empty:
-        raise ValueError("Cannot evaluate stability without pre-cutoff CDMs (time_to_tca >= 2.0).")
-
-    ordered = pre_df.sort_values("time_to_tca", ascending=False).reset_index(drop=True)
-    base_pred = predictor.predict_events(
-        ordered,
-        threshold_override=threshold_override,
-        cost_ratio=cost_ratio,
-        compute_drivers=False,
-    )[0]
-    base_decision = base_pred.decision
-    base_prob = base_pred.manoeuvre_probability
-    active_threshold = base_pred.decision_threshold
-    pred_log10 = base_pred.predicted_final_log10_risk
-
-    # 1 & 2: CDM dropout stress tests
-    drop_1 = _drop_cdms_check(
-        predictor,
-        ordered,
-        drop_n=1,
-        label="1. Drop Latest Pre-48h CDM",
-        base_decision=base_decision,
-        base_prob=base_prob,
-        threshold_override=threshold_override,
-        cost_ratio=cost_ratio,
-    )
-    drop_2 = _drop_cdms_check(
-        predictor,
-        ordered,
-        drop_n=2,
-        label="2. Drop Latest Two CDMs (Stale)",
-        base_decision=base_decision,
-        base_prob=base_prob,
-        threshold_override=threshold_override,
-        cost_ratio=cost_ratio,
-    )
-
-    # 3 & 4: Calibrated threshold perturbations (-5.5 stricter, -6.5 looser) vs Base
-    p55 = base_pred.prob_threshold_55
-    strict_dec = decide_action(p55, active_threshold)
-    strict_check = StabilityCheck(
-        name="3. High-Risk Threshold -5.5",
-        perturbed_probability=p55,
-        perturbed_decision=strict_dec,
-        flipped=strict_dec != base_decision,
-        detail=(
-            f"Calibrated P(risk >= -5.5) = {p55:.2%} vs {active_threshold:.2%} cutoff "
-            f"-> {strict_dec}."
-        ),
-        delta_probability=round(p55 - base_prob, 4),
-    )
-
-    p65 = base_pred.prob_threshold_65
-    loose_dec = decide_action(p65, active_threshold)
-    loose_check = StabilityCheck(
-        name="4. High-Risk Threshold -6.5",
-        perturbed_probability=p65,
-        perturbed_decision=loose_dec,
-        flipped=loose_dec != base_decision,
-        detail=(
-            f"Calibrated P(risk >= -6.5) = {p65:.2%} vs {active_threshold:.2%} cutoff "
-            f"-> {loose_dec}."
-        ),
-        delta_probability=round(p65 - base_prob, 4),
-    )
-
-    # 5: Calibrated LightGBM regressor alone vs XGBoost calibrated Bayes call
-    plgb = base_pred.lgbm_probability
-    lgb_dec = decide_action(plgb, active_threshold)
-    disagreement_check = StabilityCheck(
-        name="5. LightGBM Regressor Alone",
-        perturbed_probability=plgb,
-        perturbed_decision=lgb_dec,
-        flipped=lgb_dec != base_decision,
-        detail=(
-            f"LightGBM forecast ({pred_log10:.2f} -> P={plgb:.2%} -> {lgb_dec}) "
-            f"vs Base ({base_prob:.2%})."
-        ),
-        delta_probability=round(plgb - base_prob, 4),
-    )
-
-    checks = [drop_1, drop_2, strict_check, loose_check, disagreement_check]
-    cdm_flips = int(drop_1.flipped) + int(drop_2.flipped)
-    secondary_flips = (
-        int(strict_check.flipped)
-        + int(loose_check.flipped)
-        + int(disagreement_check.flipped)
-    )
-    total_flips = cdm_flips + secondary_flips
-    flipped_any = total_flips > 0
-
-    if cdm_flips > 0 or total_flips >= 2:
-        status = "FRAGILE"
-    elif total_flips == 1:
-        status = "BORDERLINE"
-    else:
-        status = "FIRM"
-
-    score = max(0.0, round(1.0 - (cdm_flips * 0.25) - (secondary_flips * 0.15), 2))
-    if status == "FIRM":
-        summary = (
-            "All 5 scenarios held: CDM dropouts, -5.5/-6.5 thresholds, and "
-            "LightGBM/XGBoost agree."
-        )
-    elif status == "BORDERLINE":
-        summary = (
-            "Stable under CDM dropout, with 1 sensitivity flag across threshold or "
-            "model checks."
-        )
-    else:
-        summary = f"Fragile call: {total_flips} of 5 Stability Lab checks flipped or disagreed."
-
-    return StabilityReport(
-        status=status,
-        score=score,
-        flipped_any=flipped_any,
-        checks=checks,
-        summary=summary,
-    )
+def stability_score(original: bool, decisions: list[bool]) -> float | None:
+    if len(decisions) < MIN_VALID_SCENARIOS:
+        return None
+    return sum(decision == original for decision in decisions) / len(decisions)
 
 
-@dataclass(frozen=True)
-class BatchDropProbabilities:
-    """Batched drop-1 and drop-2 pre-48h probabilities cached for rapid O(1) stability lookup."""
-
-    drop1_probs: dict[str, float]
-    drop2_probs: dict[str, float]
-
-
-def precompute_drop_probabilities(
-    predictor: ConjunctionPredictor,
-    raw_df: pd.DataFrame,
-) -> BatchDropProbabilities:
-    """Run vectorized drop-1 and drop-2 CDM sweeps once so /api/events stays O(N)."""
-    pre_df, _ = truncate_at_cutoff(raw_df, cutoff_days=CUTOFF_DAYS)
-    if pre_df.empty:
-        return BatchDropProbabilities(drop1_probs={}, drop2_probs={})
-
-    sorted_pre = pre_df.sort_values(
-        ["event_id", "time_to_tca"],
-        ascending=[True, False],
-        kind="mergesort",
-    ).reset_index(drop=True)
-    pos_in_group = sorted_pre.groupby("event_id", sort=False).cumcount()
-    group_sizes = sorted_pre.groupby("event_id", sort=False)["event_id"].transform("size")
-    remain_from_end = group_sizes - 1 - pos_in_group
-
-    drop1_df = sorted_pre.loc[remain_from_end >= 1].reset_index(drop=True)
-    drop2_df = sorted_pre.loc[remain_from_end >= 2].reset_index(drop=True)
-
-    drop1_probs: dict[str, float] = {}
-    if not drop1_df.empty:
-        for pred in predictor.predict_events(drop1_df, compute_drivers=False):
-            drop1_probs[pred.event_id] = pred.manoeuvre_probability
-
-    drop2_probs: dict[str, float] = {}
-    if not drop2_df.empty:
-        for pred in predictor.predict_events(drop2_df, compute_drivers=False):
-            drop2_probs[pred.event_id] = pred.manoeuvre_probability
-
-    return BatchDropProbabilities(drop1_probs=drop1_probs, drop2_probs=drop2_probs)
+def review_reasons(score: float | None, warnings: list[str], width: float, rules: dict) -> list[str]:
+    reasons = []
+    if score is None:
+        reasons.append("STABILITY_INSUFFICIENT_SCENARIOS")
+    elif score < rules["agreement_threshold"]:
+        reasons.append("DECISION_UNSTABLE")
+    if QUALITY_CODES.intersection(warnings):
+        reasons.append("STABILITY_LOW_DATA_QUALITY")
+    if width > rules["width_threshold_log10"]:
+        reasons.append("STABILITY_EXCESSIVE_UNCERTAINTY")
+    return reasons
 
 
-def evaluate_cached_stability(
-    pred: EventPrediction,
-    drop_cache: BatchDropProbabilities,
-    threshold: float,
-) -> tuple[str, float, int]:
-    """Compute 5-scenario stability (status, score, passed_count) from cached probabilities."""
-    base_decision = decide_action(pred.manoeuvre_probability, threshold)
+def recommendation(flag: bool) -> str:
+    return "MANOEUVRE" if flag else "NO_MANOEUVRE"
 
-    drop1_prob = drop_cache.drop1_probs.get(pred.event_id)
-    drop1_flipped = (
-        False
-        if drop1_prob is None
-        else (decide_action(drop1_prob, threshold) != base_decision)
-    )
 
-    drop2_prob = drop_cache.drop2_probs.get(pred.event_id)
-    drop2_flipped = (
-        False
-        if drop2_prob is None
-        else (decide_action(drop2_prob, threshold) != base_decision)
-    )
+def assess(model: dict, event_id: str, rows: pd.DataFrame, rules: dict,
+           seed: int = DEFAULT_SEED, ratios: tuple[float, ...] = DEFAULT_RATIOS) -> dict:
+    horizon = model["horizon_hours"]
+    initial, all_scenarios = scenario_features(rows, horizon, model["risk_threshold"], seed)
+    features = [initial, *(scenario.features for scenario in all_scenarios if scenario.features is not None)]
+    forecasts = forecast_frame(model, pd.DataFrame(features))
+    threshold = model["decision_threshold"]
+    probabilities = forecasts.score
+    original_probability = float(probabilities[0])
+    original = bool(original_probability >= threshold)
 
-    strict_flipped = decide_action(pred.prob_threshold_55, threshold) != base_decision
-    loose_flipped = decide_action(pred.prob_threshold_65, threshold) != base_decision
-    disagreement_flipped = decide_action(pred.lgbm_probability, threshold) != base_decision
+    def warnings_at(index: int) -> list[str]:
+        return quality_warnings(model, features[index], probabilities[index],
+                                forecasts.lower[index], forecasts.upper[index],
+                                forecasts.estimates["direct"][index], forecasts.estimates["residual"][index])
 
-    cdm_flips = int(drop1_flipped) + int(drop2_flipped)
-    secondary_flips = int(strict_flipped) + int(loose_flipped) + int(disagreement_flipped)
-    total_flips = cdm_flips + secondary_flips
+    observation = []
+    valid_decisions = []
+    for scenario in all_scenarios:
+        probability = decision = changed = None
+        warnings = ["SCENARIO_NO_USABLE_CDM"] if scenario.status == "insufficient_history" else []
+        if scenario.status == "valid":
+            position = len(valid_decisions) + 1
+            probability = float(probabilities[position])
+            selected = probability >= threshold
+            valid_decisions.append(selected)
+            decision, changed = recommendation(selected), selected != original
+            warnings = warnings_at(position)
+        observation.append({
+            "scenario_name": scenario.name, "description": SCENARIOS[scenario.name],
+            "status": scenario.status, "removed_cdms": scenario.removed_cdms,
+            "original_recommendation": recommendation(original), "scenario_recommendation": decision,
+            "original_dangerous_event_probability": original_probability,
+            "scenario_dangerous_event_probability": probability,
+            "probability_change": None if probability is None else probability - original_probability,
+            "decision_flip": changed, "data_quality_warnings": warnings,
+        })
 
-    if cdm_flips > 0 or total_flips >= 2:
-        status = "FRAGILE"
-    elif total_flips == 1:
-        status = "BORDERLINE"
-    else:
-        status = "FIRM"
-
-    score = max(0.0, round(1.0 - (cdm_flips * 0.25) - (secondary_flips * 0.15), 2))
-    passed_count = 5 - total_flips
-    return status, score, passed_count
+    original_warnings = warnings_at(0)
+    agreement = stability_score(original, valid_decisions)
+    reasons = review_reasons(agreement, original_warnings, float(forecasts.upper[0] - forecasts.lower[0]), rules)
+    cost_sensitivity = []
+    for ratio in dict.fromkeys(ratios):
+        alternate = choose_threshold(model["validation_scores"], model["validation_labels"], ratio, 1.)
+        alternate_action = original_probability >= alternate
+        cost_sensitivity.append({
+            "scenario_name": "validation_cost_ratio", "status": "valid",
+            "miss_to_false_positive_cost_ratio": ratio, "decision_threshold": alternate,
+            "original_recommendation": recommendation(original),
+            "scenario_recommendation": recommendation(alternate_action),
+            "original_dangerous_event_probability": original_probability,
+            "scenario_dangerous_event_probability": original_probability,
+            "probability_change": 0., "decision_flip": alternate_action != original,
+            "data_quality_warnings": original_warnings,
+        })
+    return {
+        "event_id": event_id, "horizon_hours": horizon, "model_version": model["version"],
+        "seed": seed, "original_recommendation": recommendation(original),
+        "original_dangerous_event_probability": original_probability,
+        "observation_stability": agreement, "valid_scenarios": len(valid_decisions),
+        "agreeing_scenarios": sum(decision == original for decision in valid_decisions),
+        "minimum_valid_scenarios": MIN_VALID_SCENARIOS, "review_rules": rules,
+        "human_review_required": bool(reasons), "review_reasons": reasons,
+        "data_quality_warnings": original_warnings, "observation_scenarios": observation,
+        "cost_policy_scenarios": cost_sensitivity,
+    }

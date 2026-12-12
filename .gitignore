@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Python environments & caches
 .venv/
 venv/
@@ -85,3 +86,17 @@ data/skills/
 # OS files
 .DS_Store
 Thumbs.db
+=======
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+data/raw/
+data/processed/
+/external_datasets/
+artifacts/models/
+artifacts/*.sqlite*
+*.log
+*.part
+>>>>>>> origin/sanjay-backend

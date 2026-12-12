@@ -1,1 +1,1 @@
-"""Machine learning pipeline for T-48h orbital collision risk prediction."""
+"""Offline training and shared inference for OrbitGuard AI."""

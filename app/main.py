@@ -1,0 +1,110 @@
+"""ASGI application and startup configuration."""
+
+from contextlib import asynccontextmanager
+import logging
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from app.api import Backend, router
+from app.errors import ServiceError
+from app.ingest import CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS
+from app.limits import RequestBodyLimit
+from app.schemas import Health
+from app.service import OrbitGuard
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
+DEFAULT_CLASSIFIER_RELEASE = ROOT / "artifacts/releases/phase4d.json"
+LOGGER = logging.getLogger(__name__)
+
+
+def positive_setting(name: str, default: int) -> int:
+    value = int(os.environ.get(name, default))
+    if value < 1:
+        raise ValueError(f"{name} must be a positive integer")
+    return value
+
+
+def create_app(model_path: Path | None = None, database: Path | None = None,
+               stability_metrics: Path | None = None, classifier_release: Path | None = None) -> FastAPI:
+    directory = Path(os.environ.get("ORBITGUARD_MODEL_DIR", ROOT / "artifacts" / "models"))
+    artifact = model_path if model_path is not None else directory / "orbitguard.joblib"
+    audit_db = database if database is not None else Path(
+        os.environ.get("ORBITGUARD_AUDIT_DB", ROOT / "artifacts" / "decisions.sqlite"))
+    metrics_path = stability_metrics if stability_metrics is not None else ROOT / "artifacts" / "metrics" / "stability_phase2.json"
+    release_setting = os.environ.get("ORBITGUARD_CLASSIFIER_RELEASE", "").strip()
+    if classifier_release is not None:
+        release = classifier_release
+    elif release_setting.casefold() == "legacy" or (model_path is not None and not release_setting):
+        release = None
+    else:
+        release = Path(release_setting) if release_setting else DEFAULT_CLASSIFIER_RELEASE
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        application.state.orbitguard = OrbitGuard(artifact, audit_db, metrics_path, release)
+        yield
+        application.state.orbitguard.catalog_prediction.cache_clear()
+        application.state.orbitguard.catalog_stability.cache_clear()
+
+    application = FastAPI(title="OrbitGuard AI", version="1.1.0", lifespan=lifespan,
+                          description="Advisory forecasts of final recorded conjunction risk before TCA.")
+    application.state.csv_max_rows = positive_setting("ORBITGUARD_CSV_MAX_ROWS", DEFAULT_CSV_MAX_ROWS)
+
+    @application.middleware("http")
+    async def unexpected_error(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception:
+            LOGGER.exception("Unexpected OrbitGuard request error")
+            return JSONResponse(status_code=500, content={"error": {"code": "SERVER_ERROR",
+                                "message": "An unexpected server error occurred."}})
+
+    application.add_middleware(RequestBodyLimit, api_prefix=router.prefix,
+                               csv_paths={router.prefix + route for route in (CSV_PREVIEW_ROUTE, CSV_FORECAST_ROUTE)},
+                               csv_bytes=positive_setting("ORBITGUARD_CSV_MAX_BYTES", DEFAULT_CSV_MAX_BYTES),
+                               json_bytes=positive_setting("ORBITGUARD_JSON_MAX_BYTES", 2 * 1024 * 1024))
+    origins = [origin.strip() for origin in os.environ.get("ORBITGUARD_CORS_ORIGINS", DEFAULT_CORS).split(",")
+               if origin.strip()]
+    application.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
+                               allow_headers=["Content-Type"], allow_credentials=False)
+
+    @application.exception_handler(ServiceError)
+    async def service_error(_request: Request, error: ServiceError) -> JSONResponse:
+        detail = {"code": error.code, "message": error.message}
+        if error.fields is not None:
+            detail["fields"] = error.fields
+        return JSONResponse(status_code=error.status, content={"error": detail})
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+        fields = [{"location": list(item["loc"]), "message": item["msg"], "type": item["type"]}
+                  for item in error.errors()]
+        return JSONResponse(status_code=422, content={"error": {"code": "INVALID_REQUEST",
+                            "message": "Request validation failed.", "fields": fields}})
+
+    @application.exception_handler(HTTPException)
+    async def http_error(_request: Request, error: HTTPException) -> JSONResponse:
+        return JSONResponse(status_code=error.status_code, headers=error.headers,
+                            content={"error": {"code": f"HTTP_{error.status_code}", "message": str(error.detail)}})
+
+    @application.get("/health", response_model=Health, tags=["Service"])
+    def health(backend: Backend):
+        models_ready = bool(backend.available_horizons)
+        audit_ready = backend.audit is not None
+        return {"status": "ok" if models_ready and audit_ready else "degraded",
+                "model_status": "ready" if models_ready else "unavailable",
+                "available_horizons": backend.available_horizons,
+                "audit_status": "ready" if audit_ready else "unavailable"}
+
+    application.include_router(router)
+    return application
+
+
+app = create_app()

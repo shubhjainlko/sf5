@@ -1,191 +1,145 @@
-"""Leakage-guarded event-level feature engineering from pre-cutoff CDMs."""
+"""One cutoff and feature implementation for training, replay and inference."""
 
-from __future__ import annotations
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 
-from ml.config import CUTOFF_DAYS
-
-FEATURE_COLUMNS: tuple[str, ...] = (
-    "cdm_count",
-    "earliest_time_to_tca",
-    "latest_time_to_tca",
-    "observation_span_days",
-    "last_risk",
-    "first_risk",
-    "max_risk",
-    "min_risk",
-    "mean_risk",
-    "std_risk",
-    "risk_delta",
-    "risk_slope",
-    "last_two_risk_delta",
-    "last_miss_distance",
-    "min_miss_distance",
-    "miss_distance_delta",
-    "last_relative_speed",
-    "last_mahalanobis_distance",
-    "min_mahalanobis_distance",
-    "last_c_sigma_r",
-    "last_c_sigma_t",
-    "last_c_sigma_n",
-    "last_t_sigma_r",
-    "last_t_sigma_t",
-    "last_t_sigma_n",
-    "cov_volume_log10",
-    "cov_shrinkage_ratio",
-    "last_max_risk_estimate",
-    "max_max_risk_estimate",
+HORIZONS = (48, 72, 96, 120)
+DEFAULT_RISK_THRESHOLD = -6.0
+TIME = "time_to_tca"
+RISK = "risk"
+MEASUREMENTS = (
+    "miss_distance", "relative_speed", "max_risk_estimate", "max_risk_scaling",
+    "t_sigma_r", "t_sigma_t", "t_sigma_n", "c_sigma_r", "c_sigma_t", "c_sigma_n",
+    "t_ct_r", "t_cn_r", "c_ct_r", "c_cn_r",
+    "t_span", "c_span", "t_obs_used", "c_obs_used",
+    "t_rcs_estimate", "c_rcs_estimate",
 )
-
-OPTIONAL_NUMERIC_DEFAULTS: dict[str, float] = {
-    "c_sigma_r": 25.0,
-    "c_sigma_t": 300.0,
-    "c_sigma_n": 45.0,
-    "t_sigma_r": 25.0,
-    "t_sigma_t": 300.0,
-    "t_sigma_n": 45.0,
-    "max_risk_estimate": -12.0,
-    "mahalanobis_distance": 5.0,
-}
-_OPTIONAL_NUMERIC_DEFAULTS = OPTIONAL_NUMERIC_DEFAULTS
+OBJECT_TYPE = "c_object_type"
+OBSERVATION_COLUMNS = (TIME, RISK, *MEASUREMENTS, OBJECT_TYPE)
+CRITICAL = ("miss_distance", "relative_speed", "t_sigma_r", "c_sigma_r")
 
 
-def compute_default_max_risk_estimate(risk: float) -> float:
-    """Compute fallback max_risk_estimate from log10(risk) matching synthetic CDM bounds."""
-    return float(np.clip(float(risk) + 0.6, -30.0, -0.2))
+class InsufficientHistory(ValueError):
+    """The history has no usable risk sample at the requested cutoff."""
 
 
-def _safe_series(group: pd.DataFrame, col: str) -> np.ndarray:
-    """Return float numpy array for a column, filling missing columns or NaNs safely."""
-    if col not in group.columns:
-        default = _OPTIONAL_NUMERIC_DEFAULTS.get(col, 0.0)
-        return np.full(len(group), default, dtype=float)
-    arr = pd.to_numeric(group[col], errors="coerce").to_numpy(dtype=float)
-    if np.isnan(arr).all():
-        default = _OPTIONAL_NUMERIC_DEFAULTS.get(col, 0.0)
-        return np.full(len(group), default, dtype=float)
-    if np.isnan(arr).any():
-        median_val = float(np.nanmedian(arr))
-        arr = np.where(np.isnan(arr), median_val, arr)
-    return np.asarray(arr, dtype=np.float64)
+@dataclass(frozen=True)
+class EventFeatures:
+    values: dict[str, float]
+    rows: pd.DataFrame
 
 
-def _compute_cov_volume_proxy(
-    c_r: float,
-    c_t: float,
-    c_n: float,
-    t_r: float,
-    t_t: float,
-    t_n: float,
-) -> float:
-    """Compute log10 proxy of combined 3D uncertainty ellipsoid volume."""
-    combined_r = np.hypot(c_r, t_r)
-    combined_t = np.hypot(c_t, t_t)
-    combined_n = np.hypot(c_n, t_n)
-    return float(np.log10(max(combined_r * combined_t * combined_n, 1.0)))
+def eligible_rows(rows: pd.DataFrame, horizon_hours: int) -> pd.DataFrame:
+    if horizon_hours not in HORIZONS:
+        raise ValueError("Unsupported prediction horizon")
+    if TIME not in rows:
+        raise InsufficientHistory("time_to_tca is required")
+    days = pd.to_numeric(rows[TIME], errors="coerce")
+    mask = np.isfinite(days) & days.ge(horizon_hours / 24)
+    selected = rows.loc[mask].reindex(columns=OBSERVATION_COLUMNS).copy()
+    selected[TIME] = days.loc[mask]
+    numeric_columns = [RISK, *MEASUREMENTS]
+    for column in numeric_columns:
+        if not pd.api.types.is_numeric_dtype(selected[column]):
+            selected[column] = pd.to_numeric(selected[column], errors="coerce")
+    selected[numeric_columns] = selected[numeric_columns].replace([np.inf, -np.inf], np.nan)
+    # Preserve the source's message ordering for exact timestamp ties.
+    return selected.drop_duplicates().sort_values(TIME, ascending=False, kind="stable")
 
 
-def _compute_risk_slope(tca_desc: np.ndarray, risk_vals: np.ndarray) -> float:
-    """Compute linear slope of risk with respect to forward time (-time_to_tca)."""
-    if len(tca_desc) < 2:
-        return 0.0
-    elapsed = tca_desc[0] - tca_desc
-    span = float(elapsed[-1] - elapsed[0])
-    if span <= 1e-6:
-        return 0.0
-    slope, _ = np.polyfit(elapsed, risk_vals, deg=1)
-    return float(slope)
+def slope(elapsed_days: np.ndarray, readings: np.ndarray, weights: np.ndarray | None = None) -> float:
+    if len(elapsed_days) < 2:
+        return np.nan
+    centered = elapsed_days - np.average(elapsed_days, weights=weights)
+    weighted_centered = centered if weights is None else weights * centered
+    denominator = np.dot(centered, weighted_centered)
+    if denominator <= 1e-12:
+        return np.nan
+    return float(np.dot(weighted_centered, readings - np.average(readings, weights=weights)) / denominator)
 
 
-def build_event_features(
-    truncated_df: pd.DataFrame,
-    cutoff_days: float = CUTOFF_DAYS,
-) -> pd.DataFrame:
-    """Aggregate pre-cutoff CDM rows into one feature vector per event_id.
+def extract_features(
+    rows: pd.DataFrame,
+    horizon_hours: int,
+    risk_threshold: float = DEFAULT_RISK_THRESHOLD,
+) -> EventFeatures:
+    eligible = eligible_rows(rows, horizon_hours)
+    matrix = eligible[[RISK, *MEASUREMENTS]].to_numpy(dtype=float)
+    days = eligible[TIME].to_numpy(dtype=float)
+    valid_risk = np.isfinite(matrix[:, 0]) & (matrix[:, 0] <= 0)
+    risk = matrix[valid_risk, 0]
+    if len(risk) == 0:
+        raise InsufficientHistory("No valid risk observation at or before the cutoff")
+    risk_days = days[valid_risk]
+    risk_elapsed = risk_days[0] - risk_days
+    gaps = -np.diff(days) * 24
+    changes = np.diff(risk)
+    risk_gaps = np.diff(risk_elapsed)
+    rates = np.divide(changes, risk_gaps, out=np.full_like(changes, np.nan), where=risk_gaps > 1e-6)
+    time_weights = (np.r_[0., risk_gaps] + np.r_[risk_gaps, 0.]) / 2
+    valid_rates = np.isfinite(rates)
+    weights = np.exp2(risk_days[-1] - risk_days)
+    recent = risk_days <= risk_days[-1] + 1.0
+    covered_hours = (days[0] - days[-1]) * 24
+    features = {
+        "risk_latest": risk[-1],
+        "risk_earliest": risk[0],
+        "risk_min": risk.min(),
+        "risk_max": risk.max(),
+        "risk_mean": risk.mean(),
+        "risk_median": np.median(risk),
+        "risk_std": risk.std(),
+        "risk_total_change": risk[-1] - risk[0],
+        "risk_last_change": changes[-1] if len(changes) else np.nan,
+        "risk_abs_change_mean": np.abs(changes).mean() if len(changes) else np.nan,
+        "risk_slope_per_day": slope(risk_elapsed, risk),
+        "risk_time_weighted_slope_per_day": (
+            slope(risk_elapsed, risk, time_weights) if time_weights.sum() > 0 else np.nan
+        ),
+        "risk_recent_slope_per_day": slope(risk_elapsed[recent], risk[recent]),
+        "risk_acceleration_per_day2": (
+            slope((risk_elapsed[1:] + risk_elapsed[:-1])[valid_rates] / 2, rates[valid_rates])
+            if valid_rates.any() else np.nan
+        ),
+        "risk_ew_mean": np.average(risk, weights=weights),
+        "risk_recent_minus_history": (
+            risk[recent].mean() - risk[~recent].mean() if (~recent).any() else np.nan
+        ),
+        "risk_threshold_crossings": np.count_nonzero(np.diff(risk >= risk_threshold)),
+        "risk_fraction_above_threshold": np.mean(risk >= risk_threshold),
+        "cdm_count": len(days),
+        "cdm_span_hours": covered_hours,
+        "cdm_observations_per_day": (len(days) - 1) * 24 / covered_hours if covered_hours else np.nan,
+        "cdm_mean_gap_hours": gaps.mean() if len(gaps) else np.nan,
+        "cdm_std_gap_hours": gaps.std() if len(gaps) else np.nan,
+        "cdm_max_gap_hours": gaps.max() if len(gaps) else np.nan,
+        "cdm_latest_gap_hours": gaps[-1] if len(gaps) else np.nan,
+        "cdm_risk_freshness_hours": max(0.0, risk_days[-1] * 24 - horizon_hours),
+        "cdm_latest_freshness_hours": max(0.0, days[-1] * 24 - horizon_hours),
+        "risk_missing_fraction": 1 - valid_risk.mean(),
+        "measurement_missing_fraction": 1 - np.isfinite(matrix[:, 1:]).mean(),
+    }
+    physical_series = {"miss_distance", "t_sigma_r", "c_sigma_r", "t_sigma_t", "c_sigma_t"}
+    for index, column in enumerate(MEASUREMENTS, 1):
+        series = matrix[:, index]
+        valid = np.isfinite(series)
+        clean = series[valid]
+        features[f"{column}_latest"] = series[-1]
+        features[f"{column}_missing_fraction"] = 1 - valid.mean()
+        if column in physical_series:
+            features[f"{column}_mean"] = clean.mean() if len(clean) else np.nan
+            features[f"{column}_std"] = clean.std() if len(clean) else np.nan
+            features[f"{column}_min"] = clean.min() if len(clean) else np.nan
+            features[f"{column}_slope_per_day"] = slope(-days[valid], clean) if len(clean) else np.nan
+    object_type = str(eligible[OBJECT_TYPE].iloc[-1]).upper()
+    for name in ("DEBRIS", "PAYLOAD", "ROCKET BODY"):
+        features[f"object_type_{name.lower().replace(' ', '_')}"] = float(object_type == name)
+    features["object_type_other_or_missing"] = float(object_type not in ("DEBRIS", "PAYLOAD", "ROCKET BODY"))
+    return EventFeatures({key: float(value) if np.isfinite(value) else np.nan
+                          for key, value in features.items()}, eligible)
 
-    Raises:
-        ValueError: If any row violates the T-cutoff_days temporal boundary.
-    """
-    if truncated_df.empty:
-        return pd.DataFrame(columns=["event_id", *FEATURE_COLUMNS])
 
-    if (truncated_df["time_to_tca"] < cutoff_days).any():
-        bad_min = float(truncated_df["time_to_tca"].min())
-        raise ValueError(
-            f"Temporal leakage detected: CDM time_to_tca={bad_min:.4f} < {cutoff_days:.4f}"
-        )
-
-    ordered = truncated_df.sort_values(["event_id", "time_to_tca"], ascending=[True, False])
-    rows: list[dict[str, float | str]] = []
-
-    for event_id, grp in ordered.groupby("event_id", sort=False):
-        tca = grp["time_to_tca"].to_numpy(dtype=float)
-        risk = grp["risk"].to_numpy(dtype=float)
-        miss = grp["miss_distance"].to_numpy(dtype=float)
-        rel_speed = grp["relative_speed"].to_numpy(dtype=float)
-
-        c_r = _safe_series(grp, "c_sigma_r")
-        c_t = _safe_series(grp, "c_sigma_t")
-        c_n = _safe_series(grp, "c_sigma_n")
-        t_r = _safe_series(grp, "t_sigma_r")
-        t_t = _safe_series(grp, "t_sigma_t")
-        t_n = _safe_series(grp, "t_sigma_n")
-        mahal = _safe_series(grp, "mahalanobis_distance")
-        default_max_risk = np.clip(risk + 0.6, -30.0, -0.2)
-        if "max_risk_estimate" in grp.columns:
-            raw_max_risk = pd.to_numeric(grp["max_risk_estimate"], errors="coerce").to_numpy(
-                dtype=float
-            )
-            max_risk_est = np.where(np.isnan(raw_max_risk), default_max_risk, raw_max_risk)
-        else:
-            max_risk_est = default_max_risk
-
-        first_cov_vol = _compute_cov_volume_proxy(
-            c_r[0], c_t[0], c_n[0], t_r[0], t_t[0], t_n[0]
-        )
-        last_cov_vol = _compute_cov_volume_proxy(
-            c_r[-1], c_t[-1], c_n[-1], t_r[-1], t_t[-1], t_n[-1]
-        )
-
-        last_two_delta = float(risk[-1] - risk[-2]) if len(risk) >= 2 else 0.0
-        cov_shrinkage = float(10.0 ** np.clip(last_cov_vol - first_cov_vol, -6.0, 6.0))
-
-        rows.append(
-            {
-                "event_id": str(event_id),
-                "cdm_count": float(len(grp)),
-                "earliest_time_to_tca": float(tca[0]),
-                "latest_time_to_tca": float(tca[-1]),
-                "observation_span_days": float(tca[0] - tca[-1]),
-                "last_risk": float(risk[-1]),
-                "first_risk": float(risk[0]),
-                "max_risk": float(np.max(risk)),
-                "min_risk": float(np.min(risk)),
-                "mean_risk": float(np.mean(risk)),
-                "std_risk": float(np.std(risk)) if len(risk) > 1 else 0.0,
-                "risk_delta": float(risk[-1] - risk[0]),
-                "risk_slope": _compute_risk_slope(tca, risk),
-                "last_two_risk_delta": last_two_delta,
-                "last_miss_distance": float(miss[-1]),
-                "min_miss_distance": float(np.min(miss)),
-                "miss_distance_delta": float(miss[-1] - miss[0]),
-                "last_relative_speed": float(rel_speed[-1]),
-                "last_mahalanobis_distance": float(mahal[-1]),
-                "min_mahalanobis_distance": float(np.min(mahal)),
-                "last_c_sigma_r": float(c_r[-1]),
-                "last_c_sigma_t": float(c_t[-1]),
-                "last_c_sigma_n": float(c_n[-1]),
-                "last_t_sigma_r": float(t_r[-1]),
-                "last_t_sigma_t": float(t_t[-1]),
-                "last_t_sigma_n": float(t_n[-1]),
-                "cov_volume_log10": last_cov_vol,
-                "cov_shrinkage_ratio": cov_shrinkage,
-                "last_max_risk_estimate": float(max_risk_est[-1]),
-                "max_max_risk_estimate": float(np.max(max_risk_est)),
-            }
-        )
-
-    result = pd.DataFrame.from_records(rows)
-    return result[["event_id", *FEATURE_COLUMNS]]
+def probability(log10_risk: float) -> float:
+    return 10.0 ** min(float(log10_risk), 0.0)

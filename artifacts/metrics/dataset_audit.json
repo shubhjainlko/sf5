@@ -1,0 +1,527 @@
+{
+  "source": "https://kelvins.esa.int/collision-avoidance-challenge/data/",
+  "archive_catalog": "https://doi.org/10.5281/zenodo.4463683",
+  "license": "CC BY 4.0",
+  "archive_name": "train_data.zip",
+  "archive_size_bytes": 87718091,
+  "sha256": "68362fe5629cc80f17291f2d73f733bf4e922675e37b91a8ee79afadb46f3edc",
+  "records": 162634,
+  "events": 13154,
+  "column_count": 103,
+  "columns": {
+    "event_id": {
+      "dtype": "int64",
+      "missing": 0
+    },
+    "time_to_tca": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "mission_id": {
+      "dtype": "int64",
+      "missing": 0
+    },
+    "risk": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "max_risk_estimate": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "max_risk_scaling": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "miss_distance": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_speed": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_position_r": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_position_t": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_position_n": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_velocity_r": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_velocity_t": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "relative_velocity_n": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_time_lastob_start": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_time_lastob_end": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_recommended_od_span": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_actual_od_span": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_obs_available": {
+      "dtype": "int64",
+      "missing": 0
+    },
+    "t_obs_used": {
+      "dtype": "int64",
+      "missing": 0
+    },
+    "t_residuals_accepted": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_weighted_rms": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_rcs_estimate": {
+      "dtype": "float64",
+      "missing": 3277
+    },
+    "t_cd_area_over_mass": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_cr_area_over_mass": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_sedr": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_j2k_sma": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_j2k_ecc": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_j2k_inc": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_ct_r": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_cn_r": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_cn_t": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_crdot_r": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_crdot_t": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_crdot_n": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_ctdot_r": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_ctdot_t": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_ctdot_n": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_ctdot_rdot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_cndot_r": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_cndot_t": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_cndot_n": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_cndot_rdot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "t_cndot_tdot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "c_object_type": {
+      "dtype": "str",
+      "missing": 0
+    },
+    "c_time_lastob_start": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_time_lastob_end": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_recommended_od_span": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_actual_od_span": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_obs_available": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_obs_used": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_residuals_accepted": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_weighted_rms": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_rcs_estimate": {
+      "dtype": "float64",
+      "missing": 52841
+    },
+    "c_cd_area_over_mass": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_cr_area_over_mass": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_sedr": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_j2k_sma": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_j2k_ecc": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_j2k_inc": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_ct_r": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_cn_r": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_cn_t": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "c_crdot_r": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_crdot_t": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_crdot_n": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_ctdot_r": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_ctdot_t": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_ctdot_n": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_ctdot_rdot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_cndot_r": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_cndot_t": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_cndot_n": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_cndot_rdot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "c_cndot_tdot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "t_span": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_span": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_h_apo": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_h_per": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_h_apo": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_h_per": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "geocentric_latitude": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "azimuth": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "elevation": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "mahalanobis_distance": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_position_covariance_det": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_position_covariance_det": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "t_sigma_r": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_sigma_r": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "t_sigma_t": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_sigma_t": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "t_sigma_n": {
+      "dtype": "float64",
+      "missing": 0
+    },
+    "c_sigma_n": {
+      "dtype": "float64",
+      "missing": 11
+    },
+    "t_sigma_rdot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "c_sigma_rdot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "t_sigma_tdot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "c_sigma_tdot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "t_sigma_ndot": {
+      "dtype": "float64",
+      "missing": 9230
+    },
+    "c_sigma_ndot": {
+      "dtype": "float64",
+      "missing": 9241
+    },
+    "F10": {
+      "dtype": "float64",
+      "missing": 6822
+    },
+    "F3M": {
+      "dtype": "float64",
+      "missing": 6822
+    },
+    "SSN": {
+      "dtype": "float64",
+      "missing": 6822
+    },
+    "AP": {
+      "dtype": "float64",
+      "missing": 6822
+    }
+  },
+  "exact_duplicate_records": 0,
+  "extra_rows_sharing_event_and_tca": 0,
+  "messages_per_event": {
+    "0.0": 1.0,
+    "0.25": 5.0,
+    "0.5": 13.0,
+    "0.75": 20.0,
+    "1.0": 23.0
+  },
+  "mean_messages_per_event": 12.363843697734529,
+  "consecutive_message_gap_hours": {
+    "0.0": 0.24277249999998674,
+    "0.25": 7.030052013888898,
+    "0.5": 8.06861138888889,
+    "0.75": 9.223884861111124,
+    "1.0": 166.29481722222226
+  },
+  "time_to_tca_days": {
+    "0.0": -0.1498081018518518,
+    "0.25": 1.5880821672453707,
+    "0.5": 3.297623755787037,
+    "0.75": 5.083665205439814,
+    "1.0": 6.993832407407408
+  },
+  "recorded_risk_log10": {
+    "0.0": -30.0,
+    "0.25": -30.0,
+    "0.5": -17.870632404277014,
+    "0.75": -9.173293661904289,
+    "1.0": -1.4428538576816372
+  },
+  "final_targets": 13154,
+  "final_high_risk": 365,
+  "final_low_risk": 12789,
+  "risk_threshold_log10": -6.0,
+  "eligibility": {
+    "48": {
+      "events_with_eligible_risk": 11942,
+      "events_with_final_target": 11942,
+      "high_risk": 323,
+      "low_risk": 11619,
+      "low_to_high_ratio": 35.972136222910216,
+      "final_message_after_cutoff": 8892
+    },
+    "72": {
+      "events_with_eligible_risk": 11273,
+      "events_with_final_target": 11273,
+      "high_risk": 302,
+      "low_risk": 10971,
+      "low_to_high_ratio": 36.32781456953642,
+      "final_message_after_cutoff": 8772
+    },
+    "96": {
+      "events_with_eligible_risk": 10481,
+      "events_with_final_target": 10481,
+      "high_risk": 285,
+      "low_risk": 10196,
+      "low_to_high_ratio": 35.77543859649123,
+      "final_message_after_cutoff": 8652
+    },
+    "120": {
+      "events_with_eligible_risk": 9484,
+      "events_with_final_target": 9484,
+      "high_risk": 248,
+      "low_risk": 9236,
+      "low_to_high_ratio": 37.24193548387097,
+      "final_message_after_cutoff": 8440
+    }
+  },
+  "absolute_timestamp_available": false,
+  "event_id": "Anonymized event key, excluded from training and temporal ordering",
+  "time_unit": "Days from CDM creation to TCA; actual receipt timestamps are unavailable",
+  "risk_unit": "Base-10 log of recorded probability",
+  "official_split": "Hand-selected and enriched for danger; official test inputs are cutoff-censored",
+  "leakage_controls": "Explicit observed-field allowlist; event_id, mission_id and final fields excluded",
+  "orbital_state": "RTN relative components and covariance descriptors; no absolute object ephemeris",
+  "used_cdm_columns": [
+    "time_to_tca",
+    "risk",
+    "miss_distance",
+    "relative_speed",
+    "max_risk_estimate",
+    "max_risk_scaling",
+    "t_sigma_r",
+    "t_sigma_t",
+    "t_sigma_n",
+    "c_sigma_r",
+    "c_sigma_t",
+    "c_sigma_n",
+    "t_ct_r",
+    "t_cn_r",
+    "c_ct_r",
+    "c_cn_r",
+    "t_span",
+    "c_span",
+    "t_obs_used",
+    "c_obs_used",
+    "t_rcs_estimate",
+    "c_rcs_estimate",
+    "c_object_type"
+  ],
+  "missing_optional_cdm_columns": []
+}
