@@ -1,0 +1,546 @@
+{
+  "GET /health": {
+    "status": "ok",
+    "model_status": "ready",
+    "available_horizons": [
+      48,
+      72,
+      96,
+      120
+    ],
+    "audit_status": "ready"
+  },
+  "GET /api/v1/dashboard": {
+    "name": "OrbitGuard AI",
+    "tagline": "Predict Early. Decide Wisely. Protect Space.",
+    "status": "ready",
+    "available_horizons": [
+      48,
+      72,
+      96,
+      120
+    ],
+    "replay_event_count": 1792,
+    "default_horizon_hours": 48,
+    "physical_risk_threshold_log10": -6.0,
+    "baseline": {
+      "events": 1792,
+      "high_risk_events": 49,
+      "recall": 0.9183673469387755,
+      "precision": 0.569620253164557,
+      "missed_dangerous_events": 4,
+      "unnecessary_manoeuvre_proxy": 34,
+      "pr_auc": 0.6321075404468538
+    },
+    "classifier": {
+      "events": 1792,
+      "high_risk_events": 49,
+      "recall": 0.8979591836734694,
+      "precision": 0.7586206896551724,
+      "missed_dangerous_events": 5,
+      "unnecessary_manoeuvre_proxy": 14,
+      "pr_auc": 0.8376233259817782
+    }
+  },
+  "GET /api/v1/events?q=349&risk=elevated&limit=1": {
+    "horizon_hours": 48,
+    "total": 1,
+    "offset": 0,
+    "limit": 1,
+    "items": [
+      {
+        "event_id": "349",
+        "eligible_cdm_count": 15,
+        "latest_observed_risk_log10": -5.475603877896159,
+        "latest_observed_risk_probability": 3.344999999999994e-06,
+        "latest_observation_time_to_tca_hours": 50.17024722222222,
+        "latest_risk_elevated": true
+      }
+    ]
+  },
+  "GET /api/v1/events/349/replay": {
+    "history": {
+      "event_id": "349",
+      "horizon_hours": 48,
+      "cutoff_time_to_tca_hours": 48,
+      "items": [
+        {
+          "time_to_tca_hours": 165.2767286111111,
+          "risk_log10": -5.556580538217183,
+          "risk_probability": 2.7759999999999972e-06,
+          "miss_distance_m": 20201.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 155.1550561111111,
+          "risk_log10": -5.551448260798422,
+          "risk_probability": 2.8090000000000014e-06,
+          "miss_distance_m": 20458.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 145.70812555555557,
+          "risk_log10": -5.547293773488972,
+          "risk_probability": 2.8359999999999924e-06,
+          "miss_distance_m": 21006.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 141.28644111111115,
+          "risk_log10": -5.50779854860746,
+          "risk_probability": 3.1060000000000013e-06,
+          "miss_distance_m": 20478.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 132.24700361111113,
+          "risk_log10": -5.560036064079095,
+          "risk_probability": 2.7540000000000002e-06,
+          "miss_distance_m": 20588.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 124.4225525,
+          "risk_log10": -5.5485205948751375,
+          "risk_probability": 2.8280000000000045e-06,
+          "miss_distance_m": 20431.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 116.71755694444442,
+          "risk_log10": -5.556737012541305,
+          "risk_probability": 2.775e-06,
+          "miss_distance_m": 20531.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 107.83144583333336,
+          "risk_log10": -5.636200054520892,
+          "risk_probability": 2.310999999999991e-06,
+          "miss_distance_m": 20092.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 99.79977972222221,
+          "risk_log10": -5.664542099310617,
+          "risk_probability": 2.164999999999996e-06,
+          "miss_distance_m": 20262.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 90.12339277777778,
+          "risk_log10": -5.648396927580872,
+          "risk_probability": 2.2469999999999973e-06,
+          "miss_distance_m": 19986.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 82.425525,
+          "risk_log10": -5.592609095529269,
+          "risk_probability": 2.554999999999995e-06,
+          "miss_distance_m": 3666.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 74.94496972222221,
+          "risk_log10": -5.585528050370697,
+          "risk_probability": 2.597000000000002e-06,
+          "miss_distance_m": 3694.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 68.0733013888889,
+          "risk_log10": -5.455311977697322,
+          "risk_probability": 3.5050000000000024e-06,
+          "miss_distance_m": 3598.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 58.79441472222223,
+          "risk_log10": -5.534319788401722,
+          "risk_probability": 2.9220000000000023e-06,
+          "miss_distance_m": 3667.0,
+          "relative_speed_mps": 8262.0
+        },
+        {
+          "time_to_tca_hours": 50.17024722222222,
+          "risk_log10": -5.475603877896159,
+          "risk_probability": 3.344999999999994e-06,
+          "miss_distance_m": 3655.0,
+          "relative_speed_mps": 8262.0
+        }
+      ]
+    },
+    "baseline_final_risk_log10": -5.475603877896159,
+    "baseline_final_risk_probability": 3.344999999999994e-06,
+    "prediction": {
+      "event_id": "349",
+      "horizon_hours": 48,
+      "cutoff_time_to_tca_hours": 48,
+      "eligible_cdm_count": 15,
+      "latest_observed_risk_log10": -5.475603877896159,
+      "latest_observed_risk_probability": 3.344999999999994e-06,
+      "predicted_final_risk_log10": -21.247733890408366,
+      "predicted_final_risk_probability": 5.652832403568094e-22,
+      "dangerous_event_probability": 0.031920772045850754,
+      "probability_calibration": "independent_sigmoid",
+      "recommendation_confidence": 0.9680792279541492,
+      "prediction_interval": {
+        "lower_log10": -30.303615003972208,
+        "upper_log10": -12.191852776844524,
+        "lower_probability": 4.970327388309512e-31,
+        "upper_probability": 6.429056214282432e-13,
+        "nominal_coverage": 0.9,
+        "method": "split_conformal_log10"
+      },
+      "recommendation": "NO_MANOEUVRE",
+      "physical_risk_threshold_log10": -6.0,
+      "physical_risk_threshold_probability": 1e-06,
+      "decision_threshold": 0.20930558443069458,
+      "miss_cost": 20.0,
+      "unnecessary_cost": 1.0,
+      "data_quality_warnings": [
+        "WIDE_PREDICTION_INTERVAL"
+      ],
+      "human_review_required": true,
+      "model_version": "og-2e70d0fd4733-48h",
+      "model_name": "xgboost",
+      "risk_model_name": "residual",
+      "advisory": true,
+      "explanation": {
+        "method": "tree_shap_xgboost",
+        "scale": "uncalibrated_log_odds",
+        "reference_output": -1.5712227821350098,
+        "model_version": "og-2e70d0fd4733-48h",
+        "main_contributing_factors": [
+          {
+            "feature": "risk_latest",
+            "value": -5.475603877896159,
+            "contribution": 2.3465492725372314,
+            "direction": "increases",
+            "description": "Risk latest increases the classifier score relative to its reference."
+          },
+          {
+            "feature": "risk_ew_mean",
+            "value": -5.542263797103434,
+            "contribution": 0.7359805107116699,
+            "direction": "increases",
+            "description": "Risk ew mean increases the classifier score relative to its reference."
+          },
+          {
+            "feature": "cdm_span_hours",
+            "value": 115.10648138888888,
+            "contribution": -0.6780291199684143,
+            "direction": "decreases",
+            "description": "Cdm span hours decreases the classifier score relative to its reference."
+          },
+          {
+            "feature": "cdm_risk_freshness_hours",
+            "value": 2.1702472222222227,
+            "contribution": -0.6574245095252991,
+            "direction": "decreases",
+            "description": "Cdm risk freshness hours decreases the classifier score relative to its reference."
+          },
+          {
+            "feature": "c_obs_used_latest",
+            "value": 33.0,
+            "contribution": -0.3620668649673462,
+            "direction": "decreases",
+            "description": "C obs used latest decreases the classifier score relative to its reference."
+          },
+          {
+            "feature": "c_sigma_r_latest",
+            "value": 65.93980588385139,
+            "contribution": -0.335795134305954,
+            "direction": "decreases",
+            "description": "C sigma r latest decreases the classifier score relative to its reference."
+          },
+          {
+            "feature": "max_risk_scaling_latest",
+            "value": 4.50826387356034,
+            "contribution": -0.2647663354873657,
+            "direction": "decreases",
+            "description": "Max risk scaling latest decreases the classifier score relative to its reference."
+          },
+          {
+            "feature": "t_cn_r_latest",
+            "value": 0.2589538227403887,
+            "contribution": -0.2169691026210785,
+            "direction": "decreases",
+            "description": "T cn r latest decreases the classifier score relative to its reference."
+          }
+        ],
+        "global_importance": {
+          "method": "estimator_feature_importances",
+          "features": [
+            {
+              "feature": "risk_latest",
+              "importance": 0.30909299850463867
+            },
+            {
+              "feature": "risk_ew_mean",
+              "importance": 0.18562480807304382
+            },
+            {
+              "feature": "risk_fraction_above_threshold",
+              "importance": 0.02154608443379402
+            },
+            {
+              "feature": "risk_max",
+              "importance": 0.019878476858139038
+            },
+            {
+              "feature": "risk_earliest",
+              "importance": 0.01428055576980114
+            },
+            {
+              "feature": "c_obs_used_latest",
+              "importance": 0.013690386898815632
+            },
+            {
+              "feature": "max_risk_scaling_latest",
+              "importance": 0.01322383526712656
+            },
+            {
+              "feature": "t_cn_r_latest",
+              "importance": 0.012209576554596424
+            },
+            {
+              "feature": "risk_recent_slope_per_day",
+              "importance": 0.011300453916192055
+            },
+            {
+              "feature": "t_sigma_t_std",
+              "importance": 0.011193784885108471
+            },
+            {
+              "feature": "risk_mean",
+              "importance": 0.011145331896841526
+            },
+            {
+              "feature": "max_risk_estimate_latest",
+              "importance": 0.010728232562541962
+            },
+            {
+              "feature": "cdm_risk_freshness_hours",
+              "importance": 0.010091262869536877
+            },
+            {
+              "feature": "t_sigma_t_mean",
+              "importance": 0.010001685470342636
+            },
+            {
+              "feature": "cdm_mean_gap_hours",
+              "importance": 0.009680837392807007
+            }
+          ]
+        },
+        "interpretation": "Contributions describe model associations with the classifier score."
+      },
+      "audit_id": 3
+    },
+    "outcome_url": "/api/v1/events/349/outcome"
+  },
+  "GET /api/v1/events/349/outcome": {
+    "event_id": "349",
+    "final_risk_log10": -7.773142429711276,
+    "final_risk_probability": 1.6860000000000007e-08,
+    "final_time_to_tca_hours": 2.0593844444444445,
+    "dangerous": false,
+    "physical_risk_threshold_log10": -6.0,
+    "target": "final_recorded_cdm_risk"
+  },
+  "POST /api/v1/predict": {
+    "request": {
+      "event_id": "349",
+      "include_explanation": false
+    },
+    "response": {
+      "event_id": "349",
+      "horizon_hours": 48,
+      "cutoff_time_to_tca_hours": 48,
+      "eligible_cdm_count": 15,
+      "latest_observed_risk_log10": -5.475603877896159,
+      "latest_observed_risk_probability": 3.344999999999994e-06,
+      "predicted_final_risk_log10": -21.247733890408366,
+      "predicted_final_risk_probability": 5.652832403568094e-22,
+      "dangerous_event_probability": 0.031920772045850754,
+      "probability_calibration": "independent_sigmoid",
+      "recommendation_confidence": 0.9680792279541492,
+      "prediction_interval": {
+        "lower_log10": -30.303615003972208,
+        "upper_log10": -12.191852776844524,
+        "lower_probability": 4.970327388309512e-31,
+        "upper_probability": 6.429056214282432e-13,
+        "nominal_coverage": 0.9,
+        "method": "split_conformal_log10"
+      },
+      "recommendation": "NO_MANOEUVRE",
+      "physical_risk_threshold_log10": -6.0,
+      "physical_risk_threshold_probability": 1e-06,
+      "decision_threshold": 0.20930558443069458,
+      "miss_cost": 20.0,
+      "unnecessary_cost": 1.0,
+      "data_quality_warnings": [
+        "WIDE_PREDICTION_INTERVAL"
+      ],
+      "human_review_required": true,
+      "model_version": "og-2e70d0fd4733-48h",
+      "model_name": "xgboost",
+      "risk_model_name": "residual",
+      "advisory": true,
+      "explanation": null,
+      "audit_id": 4
+    }
+  },
+  "POST /api/v1/decision/simulate": {
+    "request": {
+      "thresholds": [
+        0.05,
+        0.1
+      ]
+    },
+    "response": {
+      "partition": "validation",
+      "horizon_hours": 48,
+      "model_version": "og-2e70d0fd4733-48h",
+      "probability_calibration": "independent_sigmoid",
+      "physical_risk_threshold_log10": -6.0,
+      "miss_cost": 20.0,
+      "unnecessary_cost": 1.0,
+      "probability_cost_threshold": 0.047619047619047616,
+      "validation_optimal": {
+        "events": 1791,
+        "high_risk_events": 48,
+        "recall": 0.9166666666666666,
+        "precision": 0.7457627118644068,
+        "missed_dangerous_events": 4,
+        "unnecessary_manoeuvre_proxy": 15,
+        "threshold": 0.20930558443069458,
+        "true_positives": 44,
+        "true_negatives": 1728,
+        "false_positives": 15,
+        "false_negatives": 4,
+        "confusion_matrix": [
+          [
+            1728,
+            15
+          ],
+          [
+            4,
+            44
+          ]
+        ],
+        "recall_95_ci": [
+          0.804466982096331,
+          0.9671162431819074
+        ],
+        "precision_95_ci": [
+          0.622038559710731,
+          0.8394402242676289
+        ],
+        "f1": 0.822429906542056,
+        "f2": 0.8764940239043825,
+        "balanced_accuracy": 0.9540304073436603,
+        "mcc": 0.8216451530672249,
+        "relative_cost": 95.0
+      },
+      "points": [
+        {
+          "events": 1791,
+          "high_risk_events": 48,
+          "recall": 0.9375,
+          "precision": 0.5056179775280899,
+          "missed_dangerous_events": 3,
+          "unnecessary_manoeuvre_proxy": 44,
+          "threshold": 0.05,
+          "true_positives": 45,
+          "true_negatives": 1699,
+          "false_positives": 44,
+          "false_negatives": 3,
+          "confusion_matrix": [
+            [
+              1699,
+              44
+            ],
+            [
+              3,
+              45
+            ]
+          ],
+          "recall_95_ci": [
+            0.8316456194505404,
+            0.9785167670916102
+          ],
+          "precision_95_ci": [
+            0.40368555240975973,
+            0.6070854976437656
+          ],
+          "f1": 0.656934306569343,
+          "f2": 0.800711743772242,
+          "balanced_accuracy": 0.9561280837636259,
+          "mcc": 0.6779713462377902,
+          "relative_cost": 104.0
+        },
+        {
+          "events": 1791,
+          "high_risk_events": 48,
+          "recall": 0.9166666666666666,
+          "precision": 0.6197183098591549,
+          "missed_dangerous_events": 4,
+          "unnecessary_manoeuvre_proxy": 27,
+          "threshold": 0.1,
+          "true_positives": 44,
+          "true_negatives": 1716,
+          "false_positives": 27,
+          "false_negatives": 4,
+          "confusion_matrix": [
+            [
+              1716,
+              27
+            ],
+            [
+              4,
+              44
+            ]
+          ],
+          "recall_95_ci": [
+            0.804466982096331,
+            0.9671162431819074
+          ],
+          "precision_95_ci": [
+            0.5034185628665809,
+            0.7237282654806431
+          ],
+          "f1": 0.7394957983193278,
+          "f2": 0.8365019011406845,
+          "balanced_accuracy": 0.950588066551922,
+          "mcc": 0.7459085678844588,
+          "relative_cost": 107.0
+        }
+      ]
+    }
+  },
+  "HTTP 404": {
+    "error": {
+      "code": "EVENT_NOT_FOUND",
+      "message": "The held-out replay event was not found."
+    }
+  },
+  "HTTP 422": {
+    "error": {
+      "code": "INVALID_REQUEST",
+      "message": "Request validation failed.",
+      "fields": [
+        {
+          "location": [
+            "query",
+            "limit"
+          ],
+          "message": "Input should be greater than or equal to 1",
+          "type": "greater_than_equal"
+        }
+      ]
+    }
+  }
+}

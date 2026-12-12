@@ -14,7 +14,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The existing workspace virtual environment can be used directly with the last command. Open [Swagger](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/health).
+The existing workspace virtual environment can be used directly with the last command. If the Windows Store alias intercepts `python`, invoke the installed Python executable when creating the virtual environment. On the development laptop that executable is `$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe`. Open [Swagger](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/health).
 
 ## Train from ESA data
 

@@ -31,14 +31,17 @@ def main() -> None:
     health = request("/health")
     if health["model_status"] != "ready":
         raise RuntimeError("Start the API with trained models before capturing examples")
-    listing = request("/api/v1/events?risk=elevated&limit=1")
-    event_id = listing["items"][0]["event_id"]
+    candidates = request("/api/v1/events?risk=elevated&limit=100")["items"]
+    event = next((item for item in candidates if item["eligible_cdm_count"] >= 3
+                  and item["latest_observation_time_to_tca_hours"] <= 72), candidates[0])
+    event_id = event["event_id"]
+    listing_path = f"/api/v1/events?q={event_id}&risk=elevated&limit=1"
     prefix = f"/api/v1/events/{event_id}"
     replay = request(prefix + "/replay")
     examples = {
         "GET /health": health,
         "GET /api/v1/dashboard": request("/api/v1/dashboard"),
-        "GET /api/v1/events?risk=elevated&limit=1": listing,
+        f"GET {listing_path}": request(listing_path),
         f"GET {prefix}/replay": replay,
         f"GET {prefix}/outcome": request(replay["outcome_url"]),
         "POST /api/v1/predict": {"request": {"event_id": event_id, "include_explanation": False},

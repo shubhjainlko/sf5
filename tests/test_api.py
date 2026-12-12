@@ -113,6 +113,14 @@ def test_real_frontend_workflow_and_sqlite_audit(authentic_bundle, tmp_path):
         assert client.get(base + "/forecast").json()["forecasts"]
         for path in ("dashboard", "models", "metrics", "data-quality", "reliability"):
             assert client.get(f"/api/v1/{path}").status_code == 200
+        reliability = client.get("/api/v1/reliability").json()["horizons"]
+        for horizon in reliability.values():
+            for name, warning in (("critical_features_missing", "MISSING_CRITICAL_FEATURES"),
+                                  ("single_message", "SPARSE_HISTORY"), ("stale_history", "STALE_RISK")):
+                degraded = horizon["scenarios"][name]["degraded"]
+                if degraded["events"]:
+                    assert degraded["warning_counts"][warning] == degraded["events"]
+                    assert degraded["human_review_events"] == degraded["events"]
         metrics_snapshot = client.get("/api/v1/metrics").json()
         tuning = client.post("/api/v1/decision/simulate", json={"miss_cost": 30, "thresholds": [.04, .09]})
         assert tuning.status_code == 200, tuning.text

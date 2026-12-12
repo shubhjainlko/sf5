@@ -33,7 +33,7 @@ The default horizon is 48 hours before TCA. The other supported horizons are 72,
 - `POST /decision/simulate` accepts `horizon_hours`, positive `miss_cost` and `unnecessary_cost`, and up to 100 `thresholds` from 0 to 1. It returns validation-only confusion matrices, counts, precision, recall and cost. The recommendation confidence reflects the supported class probability even when cost-sensitive actions choose a class below 0.5.
 - `GET /events/{event_id}/forecast` returns entries for trained horizons with either a prediction or `insufficient_history`. `GET /data-quality` maps warning codes to human-readable messages.
 
-The [OpenAPI export](docs/openapi.json) defines the typed schemas. [Captured HTTP responses](docs/api_examples.json) include health, dashboard, listing, replay, outcome, prediction, simulation and errors.
+The [OpenAPI export](docs/openapi.json) defines the typed schemas. [Captured HTTP responses](docs/api_examples.json) come from held-out event 349 and include health, dashboard, listing, replay, outcome, prediction, simulation and errors. Both the schema and API responses are served locally. The optional interactive Swagger UI loads its standard static assets from a CDN.
 
 ## Error responses
 
@@ -58,9 +58,10 @@ Run the server from the repository root with:
 For trusted LAN access, use the backend laptop's private Wi-Fi address and the exact URL from which the frontend is served. When each teammate serves the UI locally, the browser origin remains `http://localhost:5173`. Add the teammate's LAN origin if they serve the UI by private address.
 
 ```powershell
-Get-NetIPAddress -AddressFamily IPv4 | Select-Object InterfaceAlias,IPAddress
-$env:ORBITGUARD_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://<frontend-private-ip>:5173"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host <backend-private-ip> --port 8000
+ipconfig
+$orbitLanIp = Read-Host "IPv4 address of the private Wi-Fi adapter"
+$env:ORBITGUARD_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host $orbitLanIp --port 8000
 ```
 
 Set the frontend API base URL to `http://<backend-private-ip>:8000` and confirm the teammate can load `/health`. The service is designed for local and same-network development without authentication. Keep it on the private network.
