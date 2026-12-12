@@ -49,6 +49,9 @@ const SCENARIO_LABELS: Record<string, string> = {
   random_cdm_removal_1: "Subsample CDMs (60% Seeded A)",
   random_cdm_removal_2: "Subsample CDMs (60% Seeded B)",
   random_cdm_removal_3: "Subsample CDMs (60% Seeded C)",
+  noncritical_features_missing: "Mask Non-Critical Telemetry",
+  synthetic_risk_perturbation: "Synthetic Risk Perturbation",
+  stale_history: "Stale History Dropout",
   gaussian_perturbation_1: "Covariance Jitter Perturbation A",
   gaussian_perturbation_2: "Covariance Jitter Perturbation B",
   gaussian_perturbation_3: "Covariance Jitter Perturbation C",
@@ -236,6 +239,21 @@ interface BackendAuditItem {
     raw_file_sha256?: string | null;
     eligible_observations_sha256?: string | null;
   } | null;
+}
+
+interface BackendOperatorDecisionResponse {
+  audit_id: number;
+  event_id: string;
+  model_version: string;
+  horizon_hours: number;
+  original_recommendation: "MANOEUVRE" | "NO_MANOEUVRE";
+  action: "approve" | "override";
+  operator_decision: "MANOEUVRE" | "NO_MANOEUVRE";
+  reason: string | null;
+  recorded_at_utc: string;
+  decision_threshold?: number;
+  miss_cost?: number;
+  unnecessary_cost?: number;
 }
 
 interface BackendAuditListResponse {
@@ -1032,6 +1050,41 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
   };
 }
 
+function mapOperatorDecisionResponse(
+  res: BackendOperatorDecisionResponse,
+  fallbackNote?: string
+): AuditLogEntry {
+  const recommended = mapDecision(res.original_recommendation);
+  const selected = mapDecision(res.operator_decision);
+  const action = res.action === "override" ? "OVERRIDE" : "APPROVE";
+  const cached = rawDetailCache.get(res.event_id);
+  const ratio =
+    res.miss_cost && res.unnecessary_cost && res.unnecessary_cost > 0
+      ? Math.round(res.miss_cost / res.unnecessary_cost)
+      : 20;
+  return {
+    id: res.audit_id,
+    event_id: res.event_id,
+    action,
+    recommended_decision: recommended,
+    final_decision: selected,
+    manoeuvre_probability: cached?.prediction.dangerous_event_probability ?? 0,
+    predicted_final_log10_risk: cached?.prediction.predicted_final_risk_log10 ?? -6.0,
+    decision_threshold:
+      res.decision_threshold ?? cached?.prediction.decision_threshold ?? 0.2093,
+    cost_ratio: ratio,
+    model_version: res.model_version,
+    data_hash: cached?.dataHash ?? "sha256:unavailable",
+    operator_note:
+      res.reason ??
+      fallbackNote ??
+      (action === "APPROVE"
+        ? "Approved advisory recommendation."
+        : "Overridden by operator."),
+    created_at: res.recorded_at_utc,
+  };
+}
+
 export async function submitAuditAction(
   payload: AuditActionRequest
 ): Promise<AuditLogEntry> {
@@ -1100,14 +1153,14 @@ export async function submitAuditAction(
     body.decision = toBackendDecision(overrideDecision);
   }
 
-  const updated = await requestJson<BackendAuditItem>(
+  const updated = await requestJson<BackendOperatorDecisionResponse>(
     `/api/v1/decisions/${auditId}/operator`,
     {
       method: "POST",
       body: JSON.stringify(body),
     }
   );
-  return mapAuditItem(updated);
+  return mapOperatorDecisionResponse(updated, payload.operator_note.trim() || undefined);
 }
 
 export async function fetchAuditLogs(limit = 100): Promise<AuditLogListResponse> {

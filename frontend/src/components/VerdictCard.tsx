@@ -145,35 +145,47 @@ export function VerdictCard({
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-subtle pt-3">
-          <div>
-            <span className="block text-xs text-secondary">Stability</span>
-            <span
-              className={`mt-0.5 block font-mono text-xs font-semibold ${
-                summary.stability_status === "FIRM"
-                  ? "text-[#0F766E] dark:text-[#2BB3A8]"
-                  : summary.stability_status === "BORDERLINE"
-                    ? "text-[#B45309] dark:text-[#F2A93B]"
-                    : "text-[#B91C1C] dark:text-[#F87171]"
-              }`}
-            >
-              {summary.stability_passed}/5 {summary.stability_status}
-            </span>
-          </div>
+          {(() => {
+            const totalChecks = Math.max(
+              5,
+              summary.stability_score > 0 && summary.stability_passed > 0
+                ? Math.round(summary.stability_passed / summary.stability_score)
+                : summary.stability_passed
+            );
+            return (
+              <>
+                <div>
+                  <span className="block text-xs text-secondary">Stability</span>
+                  <span
+                    className={`mt-0.5 block font-mono text-xs font-semibold ${
+                      summary.stability_status === "FIRM"
+                        ? "text-[#0F766E] dark:text-[#2BB3A8]"
+                        : summary.stability_status === "BORDERLINE"
+                          ? "text-[#B45309] dark:text-[#F2A93B]"
+                          : "text-[#B91C1C] dark:text-[#F87171]"
+                    }`}
+                  >
+                    {summary.stability_passed}/{totalChecks} {summary.stability_status}
+                  </span>
+                </div>
 
-          <div
-            className="flex items-center gap-1.5"
-            title={`${summary.stability_passed} of 5 perturbation checks held (${summary.stability_status})`}
-          >
-            {[0, 1, 2, 3, 4].map((index) => {
-              const passed = index < summary.stability_passed;
-              return (
-                <span
-                  key={index}
-                  className={`h-3 w-3 rounded-full ${passed ? "bg-[#2BB3A8]" : "bg-[#E5533D]"}`}
-                />
-              );
-            })}
-          </div>
+                <div
+                  className="flex items-center gap-1.5"
+                  title={`${summary.stability_passed} of ${totalChecks} perturbation checks held (${summary.stability_status})`}
+                >
+                  {Array.from({ length: totalChecks }, (_, index) => {
+                    const passed = index < summary.stability_passed;
+                    return (
+                      <span
+                        key={index}
+                        className={`h-3 w-3 rounded-full ${passed ? "bg-[#2BB3A8]" : "bg-[#E5533D]"}`}
+                      />
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
         </div>
       </div>
 

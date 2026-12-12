@@ -418,7 +418,7 @@ export function App() {
   }, [mockMode]);
 
   const handleAuditRecorded = useCallback((entry: AuditLogEntry) => {
-    setAuditEntries((prev) => [entry, ...prev]);
+    setAuditEntries((prev) => [entry, ...prev.filter((existing) => existing.id !== entry.id)]);
     setAuditToast({
       id: Date.now(),
       title: entry.action === "APPROVE" ? "Decision Approved" : "Decision Overridden",

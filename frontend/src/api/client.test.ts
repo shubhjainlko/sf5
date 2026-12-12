@@ -298,15 +298,16 @@ describe("api client adapters for Sanjay FastAPI backend", () => {
         return jsonResponse({
           audit_id: 77,
           event_id: "11953",
-          predicted_at_utc: "2026-12-12T20:00:00Z",
-          model_recommendation: "MANOEUVRE",
-          operator_action: "approve",
-          selected_action: "MANOEUVRE",
-          override_reason: "Confirmed in console",
-          operator_recorded_at_utc: "2026-12-12T20:01:00Z",
           model_version: "og-2e70d0fd4733-48h",
           horizon_hours: 48,
-          provenance: { eligible_observations_sha256: "abc123sha256" },
+          original_recommendation: "MANOEUVRE",
+          action: "approve",
+          operator_decision: "MANOEUVRE",
+          reason: "Confirmed in console",
+          recorded_at_utc: "2026-12-12T20:01:00Z",
+          decision_threshold: 0.2093,
+          miss_cost: 20,
+          unnecessary_cost: 1,
         });
       }
       if (url.includes("/api/v1/events/11953/outcome")) {
