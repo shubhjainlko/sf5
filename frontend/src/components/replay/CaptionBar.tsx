@@ -46,11 +46,18 @@ export function CaptionBar({ largeType = false }: CaptionBarProps) {
     }
   }, [tDays, reviewHoldActive]);
 
+  const isSafePassAftermath =
+    tDays <= 0 &&
+    payload?.prediction.decision === "NO_MANOEUVRE" &&
+    !payload.prediction.review_flag;
+
   let caption = "Telemetry streams as approach updates arrive.";
   if (captionOverride) {
     caption = captionOverride;
   } else if (reviewHoldActive && storeCaption) {
     caption = storeCaption;
+  } else if (isSafePassAftermath) {
+    caption = "Safe pass. No fuel spent.";
   } else if (transientCdmCaption) {
     caption = transientCdmCaption;
   } else if (storeCaption) {

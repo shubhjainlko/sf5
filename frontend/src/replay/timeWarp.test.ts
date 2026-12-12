@@ -16,7 +16,12 @@ import {
   toPlaySeconds,
   toTDays,
 } from "./timeWarp";
-import { REVIEW_HOLD_CAPTION, useReplayStore } from "./useReplayStore";
+import {
+  REVIEW_HOLD_CAPTION,
+  SAFE_PASS_AFTERMATH_CAPTION,
+  useReplayStore,
+} from "./useReplayStore";
+import { ALL_SHOT_CAPTIONS } from "./shots";
 
 describe("replay/timeWarp", () => {
   beforeEach(() => {
@@ -212,5 +217,29 @@ describe("replay/timeWarp", () => {
     const before = useReplayStore.getState().missBeforeKm ?? 0;
     const after = useReplayStore.getState().missAfterKm ?? 0;
     expect(after).toBeGreaterThan(before);
+
+    // Harmless pass aftermath caption across setTDays, setPlaySeconds, stepClock & setShotAndCaption
+    const harmless = MOCK_REPLAY_BUNDLES.harmless_pass;
+    useReplayStore.setState({
+      payload: harmless,
+      scene: "harmless_pass",
+      burnApproved: true,
+      didReviewStopForEvent: false,
+    });
+    useReplayStore.getState().resetReplay();
+    useReplayStore.getState().setTDays(-0.01);
+    expect(useReplayStore.getState().cameraShot).toBe("aftermath");
+    expect(useReplayStore.getState().caption).toBe(SAFE_PASS_AFTERMATH_CAPTION);
+
+    useReplayStore.getState().setPlaySeconds(TOTAL_REPLAY_SECONDS);
+    expect(useReplayStore.getState().caption).toBe(SAFE_PASS_AFTERMATH_CAPTION);
+
+    useReplayStore.getState().setShotAndCaption("aftermath", ALL_SHOT_CAPTIONS.aftermath);
+    expect(useReplayStore.getState().caption).toBe(SAFE_PASS_AFTERMATH_CAPTION);
+
+    useReplayStore.getState().setTDays(0.05);
+    useReplayStore.getState().setPlaying(true);
+    useReplayStore.getState().stepClock(5);
+    expect(useReplayStore.getState().caption).toBe(SAFE_PASS_AFTERMATH_CAPTION);
   });
 });

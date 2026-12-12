@@ -24,6 +24,22 @@ import type {
 } from "./types";
 
 export const REVIEW_HOLD_CAPTION = "Decision is fragile. A human reviews.";
+export const SAFE_PASS_AFTERMATH_CAPTION = "Safe pass. No fuel spent.";
+
+function resolveContextualShotCaption(
+  shot: CameraShot,
+  fallbackCaption: string,
+  payload: ReplayPayload | null
+): string {
+  if (
+    shot === "aftermath" &&
+    payload?.prediction.decision === "NO_MANOEUVRE" &&
+    !payload.prediction.review_flag
+  ) {
+    return SAFE_PASS_AFTERMATH_CAPTION;
+  }
+  return fallbackCaption;
+}
 
 export interface ReplayStoreState {
   eventId: string;
@@ -296,7 +312,11 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     const nextTcaHold = isInTcaHold(clamped);
     const resolvedShot = resolveCameraShotId(nextTDays, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = resolveContextualShotCaption(
+      resolvedShot,
+      ALL_SHOT_CAPTIONS[resolvedShot],
+      state.payload
+    );
     const burnMetrics = deriveBurnMetrics(
       state.payload,
       nextTDays,
@@ -384,7 +404,11 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     const ended = nextSec >= TOTAL_REPLAY_SECONDS;
     const resolvedShot = resolveCameraShotId(nextTDays, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = resolveContextualShotCaption(
+      resolvedShot,
+      ALL_SHOT_CAPTIONS[resolvedShot],
+      state.payload
+    );
     const burnMetrics = deriveBurnMetrics(
       state.payload,
       nextTDays,
@@ -437,7 +461,11 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     const nextTcaHold = isInTcaHold(nextPlaySeconds);
     const resolvedShot = resolveCameraShotId(clamped, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = resolveContextualShotCaption(
+      resolvedShot,
+      ALL_SHOT_CAPTIONS[resolvedShot],
+      state.payload
+    );
     const burnMetrics = deriveBurnMetrics(
       state.payload,
       clamped,
@@ -640,10 +668,11 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
 
   setShotAndCaption: (cameraShot, caption) => {
     const state = get();
-    if (state.cameraShot === cameraShot && state.caption === caption) {
+    const nextCaption = resolveContextualShotCaption(cameraShot, caption, state.payload);
+    if (state.cameraShot === cameraShot && state.caption === nextCaption) {
       return;
     }
-    set({ cameraShot, caption });
+    set({ cameraShot, caption: nextCaption });
   },
 
   setBurnSizeScale: (scale) => {

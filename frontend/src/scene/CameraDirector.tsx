@@ -369,7 +369,13 @@ export function CameraDirector({
     }
 
     const shotId = resolveCameraShotId(state.tDays, state.freezeHoldActive);
-    const defaultCaption = ALL_SHOT_CAPTIONS[shotId];
+    const isSafePassAftermath =
+      shotId === "aftermath" &&
+      state.payload?.prediction.decision === "NO_MANOEUVRE" &&
+      !state.payload.prediction.review_flag;
+    const defaultCaption = isSafePassAftermath
+      ? "Safe pass. No fuel spent."
+      : ALL_SHOT_CAPTIONS[shotId];
     if (
       !state.reviewHoldActive &&
       (state.cameraShot !== shotId ||

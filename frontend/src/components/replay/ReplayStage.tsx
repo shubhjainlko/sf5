@@ -675,7 +675,11 @@ export function ReplayStage({
   const impactBurstActive = tDays <= 0.08 && finalRiskVal !== null && finalRiskVal >= -6;
   const showBurnDeltaCallout =
     (burnState === "burning" || burnState === "completed") && missAfterKm !== null;
-  const closestApproachMeters = Math.round((missBeforeKm ?? liveMissKm ?? 0) * 1000);
+  const closestApproachMeters = Math.round(
+    (showBurnDeltaCallout
+      ? (missBeforeKm ?? liveMissKm ?? 0)
+      : (liveMissKm ?? missBeforeKm ?? 0)) * 1000
+  );
 
   const fallbackNode = (
     <StaticReplayFallback
@@ -722,15 +726,66 @@ export function ReplayStage({
         )}
       </div>
 
-      {/* Top-Left Camera Shot + Top-Right Real CDM Telemetry & Dashed Vector Readout */}
+      {/* Top-Left Camera Shot + Callouts Stack & Top-Right Real CDM Telemetry (Zero Collision Flex Bar) */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-        <span
-          data-testid="replay-shot-badge"
-          className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#22D3EE]"
-        >
-          {isEncounterView ? "Encounter View" : "Orbit View"} ·{" "}
-          {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
-        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <span
+            data-testid="replay-shot-badge"
+            className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#22D3EE]"
+          >
+            {isEncounterView ? "Encounter View" : "Orbit View"} ·{" "}
+            {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
+          </span>
+
+          {freezeHoldActive && (
+            <div
+              data-testid="replay-freeze-banner"
+              role="status"
+              className="rounded-full border border-[#F2A93B]/80 bg-[#05080F]/90 px-3.5 py-1 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg"
+            >
+              T-48 h · DATA FROZEN
+            </div>
+          )}
+
+          {reviewHoldActive && (
+            <div
+              data-testid="replay-review-badge-stage"
+              role="status"
+              className={`rounded-full border border-[#F2A93B]/85 bg-[#05080F]/92 px-3.5 py-1 font-mono text-[11px] font-bold tracking-wider text-[#F2A93B] shadow-lg ${
+                allowAmbientMotion ? "animate-pulse" : ""
+              }`}
+            >
+              REVIEW · HUMAN VERIFICATION REQUIRED
+            </div>
+          )}
+
+          {(tcaHoldActive || tDays <= 0.005) && (
+            <div
+              data-testid="replay-tca-callout"
+              role="status"
+              className="glass-overlay rounded-xl border border-[#22D3EE]/60 bg-[#05080F]/90 px-3.5 py-1.5 text-left font-mono text-xs shadow-xl"
+            >
+              <div className="font-bold text-[#F1F5F9]">
+                Closest approach: {closestApproachMeters} m
+              </div>
+              {showBurnDeltaCallout && (
+                <div className="mt-0.5 text-[11px] font-semibold text-[#2BB3A8]">
+                  After burn (Illustrative): {Math.round(missAfterKm * 1000)} m
+                </div>
+              )}
+            </div>
+          )}
+
+          {impactBurstActive && finalRiskVal !== null && (
+            <div
+              data-testid="replay-impact-badge"
+              role="status"
+              className="rounded-xl border border-[#E5533D]/85 bg-[#05080F]/92 px-3 py-1 font-mono text-[11px] font-bold text-[#F87171] shadow-lg"
+            >
+              Without action: high-risk conjunction (log10 risk {finalRiskVal.toFixed(2)})
+            </div>
+          )}
+        </div>
 
         <div
           data-testid="replay-telemetry-badge"
@@ -763,58 +818,6 @@ export function ReplayStage({
             <span>Dashed vector · Sat → Debris</span>
           </div>
         </div>
-      </div>
-
-      {/* Centered Stage Callout Stack (Freeze Hold, Fragile Review Hold, TCA Hold, Impact Warning) */}
-      <div className="pointer-events-none absolute left-1/2 top-14 flex -translate-x-1/2 flex-col items-center gap-2">
-        {freezeHoldActive && (
-          <div
-            data-testid="replay-freeze-banner"
-            role="status"
-            className="rounded-full border border-[#F2A93B]/80 bg-[#05080F]/90 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg"
-          >
-            T-48 h · DATA FROZEN
-          </div>
-        )}
-
-        {reviewHoldActive && (
-          <div
-            data-testid="replay-review-badge-stage"
-            role="status"
-            className={`rounded-full border border-[#F2A93B]/85 bg-[#05080F]/92 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg ${
-              allowAmbientMotion ? "animate-pulse" : ""
-            }`}
-          >
-            REVIEW · HUMAN VERIFICATION REQUIRED
-          </div>
-        )}
-
-        {(tcaHoldActive || tDays <= 0.005) && (
-          <div
-            data-testid="replay-tca-callout"
-            role="status"
-            className="glass-overlay rounded-xl border border-[#22D3EE]/60 bg-[#05080F]/90 px-4 py-2 text-center font-mono text-xs shadow-xl"
-          >
-            <div className="font-bold text-[#F1F5F9]">
-              Closest approach: {closestApproachMeters} m
-            </div>
-            {showBurnDeltaCallout && (
-              <div className="mt-0.5 text-[11px] font-semibold text-[#2BB3A8]">
-                After burn (Illustrative): {Math.round(missAfterKm * 1000)} m
-              </div>
-            )}
-          </div>
-        )}
-
-        {impactBurstActive && finalRiskVal !== null && (
-          <div
-            data-testid="replay-impact-badge"
-            role="status"
-            className="rounded-full border border-[#E5533D]/85 bg-[#05080F]/92 px-4 py-1.5 font-mono text-xs font-bold text-[#F87171] shadow-lg"
-          >
-            Without action: high-risk conjunction (log10 risk {finalRiskVal.toFixed(2)})
-          </div>
-        )}
       </div>
 
       {/* Bottom-Left ScaleBar (Encounter) or Honesty Provenance Chips (Orbit) */}
