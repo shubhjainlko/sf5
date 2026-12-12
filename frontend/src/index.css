@@ -3,31 +3,31 @@
 @tailwind utilities;
 
 :root {
-  /* Light Theme */
-  --bg-canvas: #F4F7FB;
-  --bg-canvas-rgb: 244 247 251;
+  /* Light Theme — Aerospace Daylight Console */
+  --bg-canvas: #E8EEF6;
+  --bg-canvas-rgb: 232 238 246;
   --bg-surface: #FFFFFF;
   --bg-surface-rgb: 255 255 255;
-  --bg-elevated: #EAF0F8;
-  --bg-elevated-rgb: 234 240 248;
-  --border-subtle: #CBD5E1;
-  --border-subtle-rgb: 203 213 225;
-  --text-primary: #0F172A;
-  --text-primary-rgb: 15 23 42;
+  --bg-elevated: #F3F6FB;
+  --bg-elevated-rgb: 243 246 251;
+  --border-subtle: #D5DFEC;
+  --border-subtle-rgb: 213 223 236;
+  --text-primary: #0B1528;
+  --text-primary-rgb: 11 21 40;
   --text-secondary: #475569;
   --text-secondary-rgb: 71 85 105;
   --text-muted: #64748B;
   --text-muted-rgb: 100 116 139;
-  --chart-bg: #F8FAFC;
+  --chart-bg: #FAFBFD;
   --chart-grid: #E2E8F0;
   --chart-axis: #334155;
-  --zone-hidden: rgba(2, 132, 199, 0.12);
-  --accent-cyan: #0284C7;
+  --zone-hidden: rgba(30, 64, 175, 0.09);
+  --accent-cyan: #0369A1;
   --accent-violet: #6D28D9;
-  --accent-amber: #B45309;
-  --accent-red: #B91C1C;
-  --accent-teal: #0F766E;
-  --glass-bg: rgba(255, 255, 255, 0.84);
+  --accent-amber: #D97706;
+  --accent-red: #DC2626;
+  --accent-teal: #0D9488;
+  --glass-bg: rgba(255, 255, 255, 0.90);
   color-scheme: light;
 }
 
@@ -93,6 +93,11 @@ body {
   background-color: var(--glass-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+}
+
+html:not(.dark) main .bg-surface,
+html:not(.dark) main .bg-surface\/95 {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
 }
 
 input[type="range"].cost-slider {

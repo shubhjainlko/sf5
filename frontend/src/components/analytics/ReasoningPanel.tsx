@@ -164,36 +164,43 @@ export function ReasoningPanel({
         </p>
       </div>
 
-      {/* Plain-English SHAP Attribution Bars */}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+      {/* Plain-English SHAP Attribution Rows (Hairline Telemetry in Light Mode) */}
+      <div className="mt-4 divide-y divide-[#E2E8F0] overflow-hidden rounded-xl border border-[#D5DFEC] bg-white dark:grid dark:gap-2.5 dark:divide-none dark:border-none dark:bg-transparent sm:dark:grid-cols-2">
         {visibleDrivers.map((driver) => {
           const pushesManoeuvre = driver.shap_value >= 0;
           const widthPct = Math.round((Math.abs(driver.shap_value) / maxMagnitude) * 100);
           return (
             <div
               key={driver.feature}
-              className="rounded-xl border border-subtle bg-elevated/45 p-3"
+              className="px-3.5 py-3 dark:rounded-xl dark:border dark:border-subtle dark:bg-elevated/45 dark:p-3"
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-ink">
-                  {toPlainEnglishReason(driver).replace(/\.$/, "")}
-                </span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
+                    {driver.feature}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-semibold text-ink">
+                    {toPlainEnglishReason(driver)}
+                  </span>
+                </div>
                 <span
-                  className={`shrink-0 font-mono font-bold tabular-nums ${
+                  className={`shrink-0 font-mono text-xs font-bold tabular-nums ${
                     pushesManoeuvre
-                      ? "text-[#B91C1C] dark:text-[#F87171]"
-                      : "text-[#0F766E] dark:text-[#2BB3A8]"
+                      ? "text-[#DC2626] dark:text-[#F87171]"
+                      : "text-[#0284C7] dark:text-[#2BB3A8]"
                   }`}
                 >
                   {driver.shap_value >= 0 ? "+" : ""}
                   {driver.shap_value.toFixed(2)}
                 </span>
               </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-canvas">
                 <div
                   style={{ width: `${Math.max(8, widthPct)}%` }}
                   className={`h-full rounded-full ${
-                    pushesManoeuvre ? "bg-[#E5533D]" : "bg-[#22D3EE]"
+                    pushesManoeuvre
+                      ? "bg-[#DC2626] dark:bg-[#E5533D]"
+                      : "bg-[#0284C7] dark:bg-[#22D3EE]"
                   }`}
                 />
               </div>

@@ -142,7 +142,7 @@ export function TradeoffSlider({
               >
                 Cost Ratio
               </label>
-              <span className="font-display text-3xl font-bold tabular-nums text-[#B45309] dark:text-[#F2A93B]">
+              <span className="rounded-xl bg-[#0B1528] px-3 py-1 font-display text-2xl font-bold tabular-nums text-white shadow-sm dark:bg-transparent dark:px-0 dark:py-0 dark:text-3xl dark:text-[#F2A93B] dark:shadow-none">
                 {activeCostRatio}:1
               </span>
             </div>
@@ -192,10 +192,10 @@ export function TradeoffSlider({
                     animate={motionReduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: motionReduced ? 0.12 : 0.22, ease: MOTION_EASE_OUT }}
-                    className={`rounded-xl px-4 py-2 font-display text-sm font-bold ${
+                    className={`rounded-xl px-4 py-2 font-display text-sm font-bold shadow-sm dark:shadow-none ${
                       liveDecision === "MANOEUVRE"
-                        ? "bg-[#E5533D] text-white"
-                        : "bg-[#2BB3A8]/15 text-[#0F766E] dark:text-[#2BB3A8]"
+                        ? "bg-[#C81E1E] text-white dark:bg-[#E5533D]"
+                        : "bg-[#0F766E] text-white dark:bg-[#2BB3A8]/15 dark:text-[#2BB3A8]"
                     }`}
                   >
                     {formatDecisionLabel(liveDecision)}

@@ -128,7 +128,7 @@ function EventSelectorRibbon({
   ].filter((p): p is { label: string; id: string } => Boolean(p.id));
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-subtle bg-surface px-4 py-2.5">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2.5 shadow-sm dark:border-subtle dark:bg-surface dark:shadow-none">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
           Presets:
@@ -140,10 +140,10 @@ function EventSelectorRibbon({
               key={preset.label}
               type="button"
               onClick={() => onSelectEvent(preset.id)}
-              className={`min-h-[36px] rounded-xl border px-3 font-mono text-xs font-medium transition ${
+              className={`min-h-[36px] rounded-xl border px-3 font-mono text-xs font-semibold transition ${
                 active
-                  ? "border-accentCyan bg-accentCyan/15 text-ink"
-                  : "border-subtle bg-elevated/60 text-secondary hover:text-ink"
+                  ? "border-[#0B1528] bg-[#0B1528] text-white shadow-sm dark:border-accentCyan dark:bg-accentCyan/15 dark:text-ink dark:shadow-none"
+                  : "border-[#CBD5E1] bg-white text-[#0B1528] hover:border-[#0369A1] dark:border-subtle dark:bg-elevated/60 dark:text-secondary dark:hover:text-ink"
               }`}
             >
               {preset.label} ({preset.id})

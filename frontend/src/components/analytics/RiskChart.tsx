@@ -49,10 +49,10 @@ export function RiskChart({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const isDark = theme === "dark";
 
-  const observedStroke = isDark ? "#22D3EE" : "#0284C7";
-  const dangerStroke = isDark ? "#E5533D" : "#B91C1C";
-  const amberColor = isDark ? "#F2A93B" : "#B45309";
-  const tealStroke = isDark ? "#2BB3A8" : "#0F766E";
+  const observedStroke = isDark ? "#22D3EE" : "#0369A1";
+  const dangerStroke = isDark ? "#E5533D" : "#DC2626";
+  const amberColor = isDark ? "#F2A93B" : "#D97706";
+  const tealStroke = isDark ? "#2BB3A8" : "#0D9488";
 
   const sortedPre = [...cdmHistory].sort((a, b) => b.time_to_tca - a.time_to_tca);
   const sortedPost = revealedPostCutoff
@@ -164,7 +164,7 @@ export function RiskChart({
 
       <div
         style={{ backgroundColor: "var(--chart-bg)" }}
-        className="relative overflow-hidden rounded-xl border border-subtle"
+        className="relative overflow-hidden rounded-xl border border-[#CBD5E1] dark:border-subtle"
       >
         <svg
           key={eventId}
@@ -257,7 +257,7 @@ export function RiskChart({
             <motion.polyline
               fill="none"
               stroke={observedStroke}
-              strokeWidth="2.8"
+              strokeWidth={isDark ? 2.8 : 2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
               points={prePoints}
@@ -352,10 +352,10 @@ export function RiskChart({
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={active ? 6 : 4}
+                  r={active ? 6 : 4.2}
                   fill={observedStroke}
-                  stroke="var(--chart-bg)"
-                  strokeWidth="1.5"
+                  stroke={isDark ? "var(--chart-bg)" : "#FFFFFF"}
+                  strokeWidth={isDark ? 1.5 : 2}
                 />
               </g>
             );
@@ -415,6 +415,15 @@ export function RiskChart({
             );
           })}
         </svg>
+
+        {!lockedOverlay && revealedFinalRisk === null && (
+          <div
+            style={{ right: "4%" }}
+            className="pointer-events-none absolute top-7 whitespace-nowrap rounded-full border border-[#BFDBFE] bg-white/95 px-2.5 py-0.5 font-sans text-[10px] font-semibold text-[#1E3A8A] shadow-sm dark:border-[#1E3A8A]/60 dark:bg-[#0B1324]/85 dark:text-slate-200 dark:shadow-none"
+          >
+            Hidden from Model (Post-Cutoff &lt; 2.0d)
+          </div>
+        )}
 
         <AnimatePresence>
           {lockedOverlay && (

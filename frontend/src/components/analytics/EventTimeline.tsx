@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LayoutGroup, motion } from "framer-motion";
 import { ArrowUpRight, Search } from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
 import { useLiteMode } from "../../context/LiteModeContext";
 import { MOTION_EASE_OUT } from "../../motion";
 import type { EventQueueFilter, EventSummary } from "../../types/api";
@@ -24,41 +25,49 @@ interface EventTimelineProps {
   compact?: boolean;
 }
 
-function riskChipMeta(riskClass: RiskClassKey): {
+function riskChipMeta(
+  riskClass: RiskClassKey,
+  isDark: boolean
+): {
   label: string;
   dot: string;
   badge: string;
+  leftStripe: string;
   stroke: string;
 } {
   if (riskClass === "manoeuvre") {
     return {
       label: "MANOEUVRE",
-      dot: "bg-[#E5533D]",
-      badge: "bg-[#E5533D]/15 text-[#B91C1C] dark:text-[#F87171]",
-      stroke: "#E5533D",
+      dot: "bg-[#DC2626] dark:bg-[#E5533D]",
+      badge: "bg-[#DC2626]/12 text-[#B91C1C] dark:bg-[#E5533D]/15 dark:text-[#F87171]",
+      leftStripe: "border-l-4 border-l-[#DC2626] dark:border-l-[#E5533D]",
+      stroke: isDark ? "#E5533D" : "#DC2626",
     };
   }
   if (riskClass === "review") {
     return {
       label: "REVIEW",
-      dot: "bg-[#F2A93B]",
-      badge: "bg-[#F2A93B]/15 text-[#B45309] dark:text-[#F2A93B]",
-      stroke: "#F2A93B",
+      dot: "bg-[#D97706] dark:bg-[#F2A93B]",
+      badge: "bg-[#D97706]/12 text-[#B45309] dark:bg-[#F2A93B]/15 dark:text-[#F2A93B]",
+      leftStripe: "border-l-4 border-l-[#D97706] dark:border-l-[#F2A93B]",
+      stroke: isDark ? "#F2A93B" : "#D97706",
     };
   }
   if (riskClass === "watch") {
     return {
       label: "WATCH",
-      dot: "bg-[#22D3EE]",
-      badge: "bg-[#22D3EE]/15 text-[#0284C7] dark:text-[#22D3EE]",
-      stroke: "#22D3EE",
+      dot: "bg-[#0284C7] dark:bg-[#22D3EE]",
+      badge: "bg-[#0284C7]/12 text-[#0369A1] dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]",
+      leftStripe: "border-l-4 border-l-[#0284C7] dark:border-l-[#22D3EE]",
+      stroke: isDark ? "#22D3EE" : "#0369A1",
     };
   }
   return {
     label: "SAFE",
-    dot: "bg-[#2BB3A8]",
-    badge: "bg-[#2BB3A8]/15 text-[#0F766E] dark:text-[#2BB3A8]",
-    stroke: "#2BB3A8",
+    dot: "bg-[#0D9488] dark:bg-[#2BB3A8]",
+    badge: "bg-[#0D9488]/12 text-[#0F766E] dark:bg-[#2BB3A8]/15 dark:text-[#2BB3A8]",
+    leftStripe: "border-l-4 border-l-[#0D9488] dark:border-l-[#2BB3A8]",
+    stroke: isDark ? "#2BB3A8" : "#0D9488",
   };
 }
 
@@ -108,7 +117,9 @@ export function EventTimeline({
   compact = false,
 }: EventTimelineProps) {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const { motionReduced } = useLiteMode();
+  const isDark = theme === "dark";
   const instanceId = useId();
 
   const filters: ReadonlyArray<{ id: EventQueueFilter; label: string; count?: number }> = [
@@ -195,15 +206,15 @@ export function EventTimeline({
                 ev.stability_status,
                 ev.risk_tier
               );
-              const meta = riskChipMeta(riskClass);
+              const meta = riskChipMeta(riskClass, isDark);
 
               return (
                 <div
                   key={ev.event_id}
-                  className={`relative flex items-center justify-between gap-2 rounded-xl border p-2.5 transition ${
+                  className={`relative flex items-center justify-between gap-2 rounded-xl border p-2.5 transition ${meta.leftStripe} ${
                     isSelected
-                      ? "border-accentCyan/80 bg-accentCyan/10"
-                      : "border-subtle bg-elevated/45 hover:border-subtle hover:bg-elevated"
+                      ? "border-[#2563EB]/60 bg-[#EFF6FF] shadow-sm dark:border-accentCyan/80 dark:bg-accentCyan/10 dark:shadow-none"
+                      : "border-[#D5DFEC] bg-white hover:bg-[#F3F6FB] dark:border-subtle dark:bg-elevated/45 dark:hover:bg-elevated"
                   }`}
                 >
                   {isSelected && !motionReduced && (
@@ -211,7 +222,7 @@ export function EventTimeline({
                       layoutId={`timeline-active-${instanceId}`}
                       transition={{ duration: 0.22, ease: MOTION_EASE_OUT }}
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-accentCyan/60"
+                      className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-[#2563EB]/40 dark:ring-accentCyan/60"
                     />
                   )}
 

@@ -76,7 +76,7 @@ export function computeConfidenceReadout(
     return {
       label: "HIGH",
       percent,
-      barColorClass: "bg-[#0F766E] dark:bg-[#2BB3A8]",
+      barColorClass: "bg-[#0D9488] dark:bg-[#2BB3A8]",
       textColorClass: "text-[#0F766E] dark:text-[#2BB3A8]",
     };
   }
@@ -84,14 +84,14 @@ export function computeConfidenceReadout(
     return {
       label: "MEDIUM",
       percent,
-      barColorClass: "bg-[#B45309] dark:bg-[#F2A93B]",
+      barColorClass: "bg-[#D97706] dark:bg-[#F2A93B]",
       textColorClass: "text-[#B45309] dark:text-[#F2A93B]",
     };
   }
   return {
     label: "LOW",
     percent,
-    barColorClass: "bg-[#B91C1C] dark:bg-[#F87171]",
+    barColorClass: "bg-[#DC2626] dark:bg-[#F87171]",
     textColorClass: "text-[#B91C1C] dark:text-[#F87171]",
   };
 }
