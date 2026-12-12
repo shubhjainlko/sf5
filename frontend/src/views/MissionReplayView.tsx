@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { interpolateEncounterState } from "../replay/geometry";
-import { SCENE_CONFIG } from "../replay/sceneConfig";
+import { MIN_TDAYS } from "../replay/timeWarp";
 import { useReplayStore } from "../replay/useReplayStore";
 import { CaptionBar } from "../components/replay/CaptionBar";
 import { ReasonDrawer } from "../components/replay/ReasonDrawer";
@@ -62,7 +62,7 @@ export function MissionReplayView({
     }
   }, [isRecordingParam, payload, loadScene]);
 
-  // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, 2.0], 1/2/3)
+  // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, MIN_TDAYS], 1/2/3)
   useEffect(() => {
     if (isRecordingParam) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -79,7 +79,7 @@ export function MissionReplayView({
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
         const state = useReplayStore.getState();
-        setTDays(Math.max(SCENE_CONFIG.FREEZE_DAYS, state.tDays - 0.35));
+        setTDays(Math.max(MIN_TDAYS, state.tDays - 0.35));
       } else if (event.key === "1") {
         void loadScene("rising_threat", { autoplay: true });
       } else if (event.key === "2") {

@@ -15,6 +15,7 @@ export interface DebrisFieldProps {
   liteMode: boolean;
   allowAmbientMotion: boolean;
   satPosition: readonly [number, number, number];
+  opacity?: number;
 }
 
 interface BgFragmentSeed {
@@ -115,6 +116,7 @@ export function DebrisField({
   liteMode,
   allowAmbientMotion,
   satPosition,
+  opacity = 1,
 }: DebrisFieldProps) {
   const heroGroupRef = useRef<THREE.Group>(null);
   const heroMeshRef = useRef<THREE.Mesh>(null);
@@ -131,12 +133,14 @@ export function DebrisField({
   const eventIdRef = useRef(eventId);
   const satPositionRef = useRef(satPosition);
   const allowMotionRef = useRef(allowAmbientMotion);
+  const opacityRef = useRef(opacity);
 
   tDaysRef.current = tDays;
   latestCdmRef.current = latestCdm;
   eventIdRef.current = eventId;
   satPositionRef.current = satPosition;
   allowMotionRef.current = allowAmbientMotion;
+  opacityRef.current = Math.max(0, Math.min(1, opacity));
 
   const activeRisk = latestCdm ? latestCdm.risk_log10 : liveRiskLog10;
   const isHighRisk = activeRisk !== null && activeRisk >= -6;
@@ -237,6 +241,17 @@ export function DebrisField({
   }, [heroMaterial, isHighRisk]);
 
   useEffect(() => {
+    const clampedOp = Math.max(0, Math.min(1, opacity));
+    const isFade = clampedOp < 0.999;
+    heroMaterial.transparent = isFade;
+    heroMaterial.opacity = clampedOp;
+    heroMaterial.depthWrite = !isFade;
+    bgMaterial.transparent = isFade;
+    bgMaterial.opacity = clampedOp;
+    bgMaterial.depthWrite = !isFade;
+  }, [opacity, heroMaterial, bgMaterial]);
+
+  useEffect(() => {
     return () => {
       heroGeometry.dispose();
       bgGeometries[0].dispose();
@@ -276,18 +291,19 @@ export function DebrisField({
 
     // 2. Red pulsing ring sprite enabled cleanly ONLY when latest visible CDM has risk_log10 >= -6
     const sprite = riskSpriteRef.current;
+    const op = opacityRef.current;
     if (sprite) {
       const highRiskActive = isHighRiskRef.current;
-      sprite.visible = highRiskActive;
+      sprite.visible = highRiskActive && op > 0.005;
       if (highRiskActive) {
         if (allowMotionRef.current) {
           const wave = Math.sin(elapsedClockSec * 4.2);
           const pulseScale = 1.2 + wave * 0.25;
           sprite.scale.set(pulseScale, pulseScale, 1);
-          ringMaterial.opacity = 0.72 + wave * 0.22;
+          ringMaterial.opacity = (0.72 + wave * 0.22) * op;
         } else {
           sprite.scale.set(1.2, 1.2, 1);
-          ringMaterial.opacity = 0.88;
+          ringMaterial.opacity = 0.88 * op;
         }
       }
     }
@@ -375,13 +391,14 @@ export function DebrisField({
 
   useLayoutEffect(() => {
     syncScene(0);
-  }, [tDays, latestCdm, eventId, liteMode, liveRiskLog10, allowAmbientMotion, satPosition]);
+  }, [tDays, latestCdm, eventId, liteMode, liveRiskLog10, allowAmbientMotion, satPosition, opacity]);
 
   useFrame((state) => {
     syncScene(state.clock.getElapsedTime());
   });
 
   const lineColor = isHighRisk ? SCENE_CONFIG.COLORS.red : SCENE_CONFIG.COLORS.amber;
+  const clampedOpacity = Math.max(0, Math.min(1, opacity));
 
   return (
     <group>
@@ -435,7 +452,7 @@ export function DebrisField({
         gapSize={0.28}
         lineWidth={1.75}
         transparent
-        opacity={0.88}
+        opacity={0.88 * clampedOpacity}
         depthWrite={false}
         frustumCulled={false}
       />

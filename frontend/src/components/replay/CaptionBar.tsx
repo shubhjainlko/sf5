@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { deriveStageFromTime } from "../../replay/geometry";
+import { ENCOUNTER_START_DAYS } from "../../replay/shots";
 import { useReplayStore } from "../../replay/useReplayStore";
 
 interface CaptionBarProps {
@@ -11,10 +13,46 @@ export function CaptionBar({ largeType = false }: CaptionBarProps) {
   const burnApproved = useReplayStore((s) => s.burnApproved);
   const captionOverride = useReplayStore((s) => s.captionOverride);
   const storeCaption = useReplayStore((s) => s.caption);
+  const cdmIndex = useReplayStore((s) => s.cdmIndex);
+  const cdmPulseAt = useReplayStore((s) => s.cdmPulseAt);
+  const reviewHoldActive = useReplayStore((s) => s.reviewHoldActive);
+
+  const [transientCdmCaption, setTransientCdmCaption] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      cdmPulseAt === null ||
+      cdmIndex < 0 ||
+      tDays > ENCOUNTER_START_DAYS ||
+      reviewHoldActive
+    ) {
+      setTransientCdmCaption(null);
+      return;
+    }
+
+    setTransientCdmCaption(`CDM ${cdmIndex + 1} received. Uncertainty shrinks.`);
+    const timer = window.setTimeout(() => {
+      setTransientCdmCaption(null);
+    }, 1600);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [cdmPulseAt, cdmIndex, reviewHoldActive]);
+
+  useEffect(() => {
+    if (tDays > ENCOUNTER_START_DAYS || reviewHoldActive) {
+      setTransientCdmCaption(null);
+    }
+  }, [tDays, reviewHoldActive]);
 
   let caption = "Telemetry streams as approach updates arrive.";
   if (captionOverride) {
     caption = captionOverride;
+  } else if (reviewHoldActive && storeCaption) {
+    caption = storeCaption;
+  } else if (transientCdmCaption) {
+    caption = transientCdmCaption;
   } else if (storeCaption) {
     caption = storeCaption;
   } else if (payload) {

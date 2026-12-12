@@ -1,5 +1,17 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiteMode } from "../../context/LiteModeContext";
+import { DEMO_CONFIG } from "../../replay/adapter";
+import {
+  applyBurn,
+  combineSigmas,
+  computeAutoScale,
+  computeScaleBarSpec,
+  extractTcaRelPosMeters,
+  riskToColorHex,
+  rtnToScene,
+  secondaryPositionAtTau,
+  type ScaleBarSpec,
+} from "../../replay/encounterMath";
 import type { EncounterFrameState } from "../../replay/geometry";
 import {
   DEFAULT_ORBIT_INCLINATION_RAD,
@@ -7,8 +19,10 @@ import {
   orbitPosition,
 } from "../../replay/orbitMath";
 import { SCENE_CONFIG } from "../../replay/sceneConfig";
-import type { CelestialBody, ReplayCDM } from "../../replay/types";
+import { ENCOUNTER_START_DAYS } from "../../replay/shots";
+import type { CelestialBody, ReplayCDM, ReplayPayload } from "../../replay/types";
 import { useReplayStore } from "../../replay/useReplayStore";
+import { ScaleBar } from "../../scene/ScaleBar";
 import { WebGLBoundary } from "../WebGLBoundary";
 
 const ReplayCanvasStage = lazy(() => import("./ReplayCanvasStage"));
@@ -17,6 +31,19 @@ interface ReplayStageProps {
   frame?: EncounterFrameState;
   compactHeightClass?: string;
 }
+
+const FALLBACK_CDM: ReplayCDM = {
+  time_to_tca: 1.0,
+  risk_log10: -10.0,
+  miss_distance: 500,
+  relative_speed: 12000,
+  rel_pos: [420, 0, 270],
+  rel_vel: [0, 12000, 0],
+  sigma_primary: [20, 260, 35],
+  sigma_secondary: [15, 200, 28],
+  mahalanobis_distance: 3.0,
+  max_risk_estimate: -9.5,
+};
 
 function resolveLatestVisibleCdm(
   cdms: ReadonlyArray<ReplayCDM>,
@@ -44,23 +71,41 @@ function projectOrbitPointToSvg(
   return [x, y];
 }
 
+function projectEncounterPointToSvg(
+  pt: readonly [number, number, number]
+): [number, number] {
+  // Map LVLH [X=R, Y=N, Z=T] onto 2D view centered at (380, 200)
+  const pxPerUnit = 32;
+  return [380 + pt[2] * pxPerUnit * 0.86 + pt[0] * pxPerUnit * 0.35, 200 - pt[0] * pxPerUnit * 0.78 - pt[1] * pxPerUnit * 0.42];
+}
+
 interface StaticReplayFallbackProps {
+  payload: ReplayPayload | null;
   tDays: number;
   eventId: string;
   latestCdm: ReplayCDM | null;
   liveRiskLog10: number | null;
   body: CelestialBody;
+  burnApproved: boolean;
+  burnSizeScale: number;
+  worldScale: number;
   allowAmbientMotion: boolean;
 }
 
 function StaticReplayFallback({
+  payload,
   tDays,
   eventId,
   latestCdm,
   liveRiskLog10,
   body,
+  burnApproved,
+  burnSizeScale,
+  worldScale,
   allowAmbientMotion,
 }: StaticReplayFallbackProps) {
+  const isEncounter = tDays <= ENCOUNTER_START_DAYS;
+
   const orbitRingPath = useMemo(() => {
     const pts: string[] = [];
     const steps = 72;
@@ -77,6 +122,221 @@ function StaticReplayFallback({
     }
     return pts.join(" ");
   }, []);
+
+  if (isEncounter) {
+    const activeCdm = latestCdm ?? payload?.cdms[payload.cdms.length - 1] ?? FALLBACK_CDM;
+    const relPosTcaM = extractTcaRelPosMeters(activeCdm);
+    const relPosRaw = rtnToScene(relPosTcaM);
+    const relPosScene: [number, number, number] = [
+      relPosRaw[0] * worldScale,
+      relPosRaw[1] * worldScale,
+      relPosRaw[2] * worldScale,
+    ];
+    const velRaw = rtnToScene(activeCdm.rel_vel);
+    const vMag = Math.hypot(velRaw[0], velRaw[1], velRaw[2]) || 1;
+    const velDir: [number, number, number] = [velRaw[0] / vMag, velRaw[1] / vMag, velRaw[2] / vMag];
+
+    const pTauM = secondaryPositionAtTau(relPosTcaM, activeCdm.rel_vel, -tDays * 86400);
+    const pTauRaw = rtnToScene(pTauM);
+    const dX = (pTauRaw[0] - relPosRaw[0]) * worldScale;
+    const dY = (pTauRaw[1] - relPosRaw[1]) * worldScale;
+    const dZ = (pTauRaw[2] - relPosRaw[2]) * worldScale;
+    const dMag = Math.hypot(dX, dY, dZ);
+    const dirX = dMag > 1e-6 ? dX / dMag : -velDir[0];
+    const dirY = dMag > 1e-6 ? dY / dMag : -velDir[1];
+    const dirZ = dMag > 1e-6 ? dZ / dMag : -velDir[2];
+    const signAlign = dirX * velDir[0] + dirY * velDir[1] + dirZ * velDir[2];
+    const aX = signAlign >= 0 ? dirX : -dirX;
+    const aY = signAlign >= 0 ? dirY : -dirY;
+    const aZ = signAlign >= 0 ? dirZ : -dirZ;
+
+    const approachScalar =
+      tDays >= 0
+        ? -5.4 * Math.pow(Math.min(1.4, tDays / ENCOUNTER_START_DAYS), 0.72)
+        : 2.2 * Math.min(1, -tDays / 0.025);
+    const secPosScene: [number, number, number] = [
+      relPosScene[0] + aX * approachScalar,
+      relPosScene[1] + aY * approachScalar,
+      relPosScene[2] + aZ * approachScalar,
+    ];
+
+    const trackStart: [number, number, number] = [
+      relPosScene[0] - velDir[0] * 5.2,
+      relPosScene[1] - velDir[1] * 5.2,
+      relPosScene[2] - velDir[2] * 5.2,
+    ];
+    const trackEnd: [number, number, number] = [
+      relPosScene[0] + velDir[0] * 5.2,
+      relPosScene[1] + velDir[1] * 5.2,
+      relPosScene[2] + velDir[2] * 5.2,
+    ];
+
+    const isReviewPaused = Boolean(payload?.prediction.review_flag && !burnApproved);
+    const ellipCdm =
+      isReviewPaused && payload && payload.cdms[0] ? payload.cdms[0] : activeCdm;
+    const sigM = combineSigmas(ellipCdm.sigma_primary, ellipCdm.sigma_secondary);
+    const rxPx = Math.max(18, Math.min(160, 3 * sigM[1] * worldScale * 28));
+    const ryPx = Math.max(14, Math.min(120, 3 * sigM[0] * worldScale * 28));
+
+    const shouldBurn = Boolean(
+      payload &&
+        payload.prediction.decision === "MANOEUVRE" &&
+        (!payload.prediction.review_flag || burnApproved)
+    );
+    const defaultOffsetKm = DEMO_CONFIG.default_burn_offset_km ?? 0.45;
+    const burnRes = applyBurn(
+      [relPosTcaM[0] / 1000, relPosTcaM[1] / 1000, relPosTcaM[2] / 1000],
+      [activeCdm.rel_vel[0] / 1000, activeCdm.rel_vel[1] / 1000, activeCdm.rel_vel[2] / 1000],
+      shouldBurn ? defaultOffsetKm * burnSizeScale : 0
+    );
+    const offRaw = rtnToScene(burnRes.primaryOffsetKm);
+    const alteredEnd: [number, number, number] = [
+      offRaw[0] * 1000 * worldScale,
+      offRaw[1] * 1000 * worldScale,
+      offRaw[2] * 1000 * worldScale,
+    ];
+    const cutoff = payload?.cutoff_days ?? 2.0;
+    const burnP =
+      shouldBurn && tDays < cutoff
+        ? Math.max(0, Math.min(1, (cutoff - tDays) / Math.max(0.2, cutoff - 0.45)))
+        : 0;
+    const ramp = burnP * burnP * (3 - 2 * burnP);
+    const primaryPos: [number, number, number] = [
+      alteredEnd[0] * ramp,
+      alteredEnd[1] * ramp,
+      alteredEnd[2] * ramp,
+    ];
+
+    const [originX, originY] = projectEncounterPointToSvg([0, 0, 0]);
+    const [primX, primY] = projectEncounterPointToSvg(primaryPos);
+    const [tcaX, tcaY] = projectEncounterPointToSvg(relPosScene);
+    const [secX, secY] = projectEncounterPointToSvg(secPosScene);
+    const [t0X, t0Y] = projectEncounterPointToSvg(trackStart);
+    const [t1X, t1Y] = projectEncounterPointToSvg(trackEnd);
+    const [altX, altY] = projectEncounterPointToSvg(alteredEnd);
+
+    const riskColor = isReviewPaused
+      ? SCENE_CONFIG.COLORS.amber
+      : riskToColorHex(activeCdm.risk_log10);
+    const finalRisk = payload?.outcome?.final_log10 ?? payload?.prediction.final_log10 ?? -30;
+    const impactBurstActive = tDays <= 0.08 && finalRisk >= -6;
+
+    return (
+      <div
+        data-testid="replay-2d-fallback"
+        className="flex h-full w-full items-center justify-center bg-[#05080F] p-4"
+      >
+        <svg
+          viewBox="0 0 760 400"
+          className="h-full max-h-[420px] w-full max-w-[760px]"
+          role="img"
+          aria-label="Schematic 2D LVLH encounter conjunction fallback"
+        >
+          {/* Faint LVLH grid crosshairs */}
+          <line x1="60" y1="200" x2="700" y2="200" stroke="#1B2A44" strokeWidth="1" />
+          <line x1="380" y1="30" x2="380" y2="370" stroke="#1B2A44" strokeWidth="1" />
+
+          {/* Combined 3-sigma relative ellipsoid */}
+          <ellipse
+            cx={tcaX}
+            cy={tcaY}
+            rx={rxPx}
+            ry={ryPx}
+            fill={riskColor}
+            fillOpacity="0.16"
+            stroke={riskColor}
+            strokeDasharray="6 4"
+            strokeWidth="1.6"
+            className={isReviewPaused && allowAmbientMotion ? "animate-pulse" : undefined}
+          />
+
+          {/* Straight secondary closing path p(tau) */}
+          <line
+            x1={t0X}
+            y1={t0Y}
+            x2={t1X}
+            y2={t1Y}
+            stroke={riskColor}
+            strokeWidth="1.8"
+            strokeOpacity="0.72"
+          />
+
+          {/* Dashed miss vector origin -> TCA relPos */}
+          <line
+            x1={originX}
+            y1={originY}
+            x2={tcaX}
+            y2={tcaY}
+            stroke={SCENE_CONFIG.COLORS.amber}
+            strokeDasharray="5 4"
+            strokeWidth="1.8"
+          />
+
+          {/* Burn ghost & evasive curve */}
+          {shouldBurn && tDays <= cutoff && (
+            <g>
+              <line
+                x1={originX - 42}
+                y1={originY}
+                x2={originX + 42}
+                y2={originY}
+                stroke={SCENE_CONFIG.COLORS.red}
+                strokeDasharray="4 4"
+                strokeWidth="1.4"
+              />
+              <line
+                x1={originX}
+                y1={originY}
+                x2={altX}
+                y2={altY}
+                stroke={SCENE_CONFIG.COLORS.teal}
+                strokeWidth="2"
+              />
+              <circle
+                cx={originX}
+                cy={originY}
+                r="7"
+                fill="none"
+                stroke={SCENE_CONFIG.COLORS.red}
+                strokeDasharray="2 2"
+                strokeWidth="1.5"
+              />
+            </g>
+          )}
+
+          {/* High-risk impact burst at unburned origin near TCA */}
+          {impactBurstActive && (
+            <g>
+              <circle
+                cx={originX}
+                cy={originY}
+                r="16"
+                fill={SCENE_CONFIG.COLORS.red}
+                fillOpacity="0.45"
+                stroke={SCENE_CONFIG.COLORS.amber}
+                strokeWidth="1.8"
+                className={allowAmbientMotion ? "animate-pulse" : undefined}
+              />
+            </g>
+          )}
+
+          {/* Primary spacecraft */}
+          <circle cx={primX} cy={primY} r="7.5" fill={SCENE_CONFIG.COLORS.cyan} />
+
+          {/* TCA ring + moving secondary dot */}
+          <circle
+            cx={tcaX}
+            cy={tcaY}
+            r="9"
+            fill="none"
+            stroke={SCENE_CONFIG.COLORS.amber}
+            strokeWidth="1.5"
+          />
+          <circle cx={secX} cy={secY} r="6.5" fill={riskColor} />
+        </svg>
+      </div>
+    );
+  }
 
   const satState = orbitPosition(
     tDays,
@@ -126,7 +386,6 @@ function StaticReplayFallback({
           </radialGradient>
         </defs>
 
-        {/* Subtle starfield backdrop dots */}
         <g opacity="0.45">
           <circle cx="92" cy="58" r="1.3" fill="#E2E8F0" />
           <circle cx="170" cy="312" r="1.1" fill="#22D3EE" />
@@ -137,7 +396,6 @@ function StaticReplayFallback({
           <circle cx="118" cy="195" r="1.0" fill="#94A3B8" />
         </g>
 
-        {/* Orbital ring (R=10, dashed cyan) */}
         <polyline
           points={orbitRingPath}
           fill="none"
@@ -147,7 +405,6 @@ function StaticReplayFallback({
           strokeDasharray="6 4"
         />
 
-        {/* Earth atmosphere rim (Earth only; Moon has none) */}
         {body === "earth" && (
           <circle
             cx="380"
@@ -160,7 +417,6 @@ function StaticReplayFallback({
           />
         )}
 
-        {/* Central body (Earth or Moon) */}
         <circle cx="380" cy="200" r={planetRadiusPx} fill="url(#og-fallback-planet)" />
 
         {body === "moon" && (
@@ -171,7 +427,6 @@ function StaticReplayFallback({
           </g>
         )}
 
-        {/* Dashed connector line: satellite -> hero debris */}
         <line
           x1={satX}
           y1={satY}
@@ -183,7 +438,6 @@ function StaticReplayFallback({
           strokeOpacity="0.9"
         />
 
-        {/* Satellite velocity tangent indicator + spacecraft marker */}
         <line
           x1={satX}
           y1={satY}
@@ -195,7 +449,6 @@ function StaticReplayFallback({
         />
         <circle cx={satX} cy={satY} r="7" fill={SCENE_CONFIG.COLORS.cyan} />
 
-        {/* High-risk red ring around hero debris ONLY when risk_log10 >= -6 */}
         {isHighRisk && (
           <circle
             cx={debX}
@@ -209,7 +462,6 @@ function StaticReplayFallback({
           />
         )}
 
-        {/* Hero debris fragment diamond */}
         <polygon
           points={`${debX},${debY - 7} ${debX + 7},${debY} ${debX},${debY + 7} ${debX - 7},${debY}`}
           fill={isHighRisk ? SCENE_CONFIG.COLORS.red : SCENE_CONFIG.COLORS.amber}
@@ -236,20 +488,40 @@ export function ReplayStage({
   const payload = useReplayStore((s) => s.payload);
   const eventId = useReplayStore((s) => s.eventId);
   const tDays = useReplayStore((s) => s.tDays);
+  const mode = useReplayStore((s) => s.mode);
   const cameraShot = useReplayStore((s) => s.cameraShot);
   const freeOrbit = useReplayStore((s) => s.freeOrbit);
   const body = useReplayStore((s) => s.body);
   const playing = useReplayStore((s) => s.playing);
   const freezeHoldActive = useReplayStore((s) => s.freezeHoldActive);
+  const tcaHoldActive = useReplayStore((s) => s.tcaHoldActive);
+  const reviewHoldActive = useReplayStore((s) => s.reviewHoldActive);
   const liveMissKm = useReplayStore((s) => s.liveMissKm);
   const liveRiskLog10 = useReplayStore((s) => s.liveRiskLog10);
   const cdmIndex = useReplayStore((s) => s.cdmIndex);
+  const burnApproved = useReplayStore((s) => s.burnApproved);
+  const burnSizeScale = useReplayStore((s) => s.burnSizeScale);
+  const burnState = useReplayStore((s) => s.burnState);
+  const missBeforeKm = useReplayStore((s) => s.missBeforeKm);
+  const missAfterKm = useReplayStore((s) => s.missAfterKm);
+  const revealedOutcome = useReplayStore((s) => s.revealedOutcome);
   const stepClock = useReplayStore((s) => s.stepClock);
   const setLiveReadout = useReplayStore((s) => s.setLiveReadout);
+  const revealFinalOutcome = useReplayStore((s) => s.revealFinalOutcome);
 
   const [devFps, setDevFps] = useState<number>(60);
+  const [sceneScaleBar, setSceneScaleBar] = useState<ScaleBarSpec | null>(null);
 
-  // Unified simulation clock ticker bounded cleanly to [7, 2] via stepClock
+  const handleScaleBarChange = useCallback((spec: ScaleBarSpec) => {
+    setSceneScaleBar(spec);
+  }, []);
+
+  // Reset cached 3D scale bar when switching events
+  useEffect(() => {
+    setSceneScaleBar(null);
+  }, [eventId]);
+
+  // Unified simulation clock ticker bounded cleanly to [7.0, MIN_TDAYS] via stepClock
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -267,6 +539,19 @@ export function ReplayStage({
       window.cancelAnimationFrame(rafId);
     };
   }, [playing, stepClock]);
+
+  // Auto-reveal post-cutoff outcome when non-fragile playback reaches TCA (post-48h hidden pre-TCA)
+  useEffect(() => {
+    if (
+      playing &&
+      payload &&
+      !revealedOutcome &&
+      !payload.prediction.review_flag &&
+      tDays <= 0.05
+    ) {
+      void revealFinalOutcome();
+    }
+  }, [playing, payload, revealedOutcome, tDays, revealFinalOutcome]);
 
   // Dev-only FPS pill sampler
   useEffect(() => {
@@ -292,10 +577,32 @@ export function ReplayStage({
     };
   }, []);
 
+  const includePostCdms = revealedOutcome || mode === "recording";
+
   const visibleCdmInfo = useMemo(() => {
     if (!payload) return { latestCdm: null, cdmIndex: -1 };
-    return resolveLatestVisibleCdm(payload.cdms, tDays);
-  }, [payload, tDays]);
+    const pool = includePostCdms
+      ? [...payload.cdms, ...payload.post_cutoff_cdms]
+      : payload.cdms;
+    return resolveLatestVisibleCdm(pool, tDays);
+  }, [payload, includePostCdms, tDays]);
+
+  const fallbackScaleMetrics = useMemo(() => {
+    if (!payload) {
+      const ws = 0.003;
+      return { worldScale: ws, spec: computeScaleBarSpec(ws) };
+    }
+    const defaultOffsetKm = DEMO_CONFIG.default_burn_offset_km ?? 0.45;
+    const extraBurnMeters = defaultOffsetKm * burnSizeScale * 1000;
+    const pool =
+      payload.post_cutoff_cdms.length > 0
+        ? [...payload.cdms, ...payload.post_cutoff_cdms]
+        : payload.cdms;
+    const ws = computeAutoScale(pool, extraBurnMeters);
+    return { worldScale: ws, spec: computeScaleBarSpec(ws) };
+  }, [payload, burnSizeScale]);
+
+  const activeScaleBar = sceneScaleBar ?? fallbackScaleMetrics.spec;
 
   const prevFallbackReadoutRef = useRef<{
     eventId: string;
@@ -309,7 +616,7 @@ export function ReplayStage({
     risk: null,
   });
 
-  // Ensure Lite 2D fallback updates store CDM telemetry identically when 3D OrbitScene is unmounted
+  // Ensure Lite 2D fallback updates store CDM telemetry identically when 3D scenes are unmounted
   useEffect(() => {
     if (render3D) return;
     const latest = visibleCdmInfo.latestCdm;
@@ -329,7 +636,17 @@ export function ReplayStage({
         missKm: nextMissKm,
         risk: nextRisk,
       };
-      setLiveReadout(nextMissKm, nextRisk, visibleCdmInfo.cdmIndex);
+      const sigmaKm: [number, number, number] | null = latest
+        ? (() => {
+            const sig = combineSigmas(latest.sigma_primary, latest.sigma_secondary);
+            return [
+              Number((sig[0] / 1000).toFixed(4)),
+              Number((sig[1] / 1000).toFixed(4)),
+              Number((sig[2] / 1000).toFixed(4)),
+            ];
+          })()
+        : null;
+      setLiveReadout(nextMissKm, nextRisk, visibleCdmInfo.cdmIndex, sigmaKm);
     }
   }, [render3D, eventId, visibleCdmInfo, setLiveReadout]);
 
@@ -338,11 +655,12 @@ export function ReplayStage({
 
   const freezeDesaturate = freezeHoldActive
     ? 0.45
-    : tDays <= 2.5
+    : tDays <= 2.5 && tDays > ENCOUNTER_START_DAYS
       ? 0.45 * Math.max(0, Math.min(1, (2.5 - tDays) / 0.5))
       : 0;
   const saturateLevel = Number((1 - freezeDesaturate).toFixed(3));
 
+  const isEncounterView = tDays <= ENCOUNTER_START_DAYS;
   const isHighRisk = liveRiskLog10 !== null && liveRiskLog10 >= -6;
   const missMetersText =
     liveMissKm !== null ? `${Math.round(liveMissKm * 1000)} m` : "Awaiting CDM";
@@ -353,13 +671,23 @@ export function ReplayStage({
   const riskText =
     liveRiskLog10 !== null ? `${liveRiskLog10.toFixed(2)} log10` : "—";
 
+  const finalRiskVal = payload?.outcome?.final_log10 ?? payload?.prediction.final_log10 ?? null;
+  const impactBurstActive = tDays <= 0.08 && finalRiskVal !== null && finalRiskVal >= -6;
+  const showBurnDeltaCallout =
+    (burnState === "burning" || burnState === "completed") && missAfterKm !== null;
+  const closestApproachMeters = Math.round((missBeforeKm ?? liveMissKm ?? 0) * 1000);
+
   const fallbackNode = (
     <StaticReplayFallback
+      payload={payload}
       tDays={tDays}
       eventId={eventId}
       latestCdm={visibleCdmInfo.latestCdm}
       liveRiskLog10={liveRiskLog10}
       body={body}
+      burnApproved={burnApproved}
+      burnSizeScale={burnSizeScale}
+      worldScale={fallbackScaleMetrics.worldScale}
       allowAmbientMotion={allowAmbientMotion}
     />
   );
@@ -385,6 +713,7 @@ export function ReplayStage({
                 liteMode={liteMode}
                 allowAmbientMotion={allowAmbientMotion}
                 motionReduced={motionReduced}
+                onScaleBarChange={handleScaleBarChange}
               />
             </Suspense>
           </WebGLBoundary>
@@ -399,7 +728,8 @@ export function ReplayStage({
           data-testid="replay-shot-badge"
           className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#22D3EE]"
         >
-          Orbit View · {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
+          {isEncounterView ? "Encounter View" : "Orbit View"} ·{" "}
+          {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
         </span>
 
         <div
@@ -435,22 +765,71 @@ export function ReplayStage({
         </div>
       </div>
 
-      {/* Amber Freeze Hold Banner */}
-      {freezeHoldActive && (
-        <div
-          data-testid="replay-freeze-banner"
-          role="status"
-          className="pointer-events-none absolute left-1/2 top-14 -translate-x-1/2 rounded-full border border-[#F2A93B]/80 bg-[#05080F]/90 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg"
-        >
-          T-48 h · DATA FROZEN
-        </div>
-      )}
+      {/* Centered Stage Callout Stack (Freeze Hold, Fragile Review Hold, TCA Hold, Impact Warning) */}
+      <div className="pointer-events-none absolute left-1/2 top-14 flex -translate-x-1/2 flex-col items-center gap-2">
+        {freezeHoldActive && (
+          <div
+            data-testid="replay-freeze-banner"
+            role="status"
+            className="rounded-full border border-[#F2A93B]/80 bg-[#05080F]/90 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg"
+          >
+            T-48 h · DATA FROZEN
+          </div>
+        )}
 
-      {/* Bottom-Left Honesty Provenance Chips */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">
-        <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[10px] text-[#CBD5E1]">
-          Scaled for visibility
-        </span>
+        {reviewHoldActive && (
+          <div
+            data-testid="replay-review-badge-stage"
+            role="status"
+            className={`rounded-full border border-[#F2A93B]/85 bg-[#05080F]/92 px-4 py-1.5 font-mono text-xs font-bold tracking-wider text-[#F2A93B] shadow-lg ${
+              allowAmbientMotion ? "animate-pulse" : ""
+            }`}
+          >
+            REVIEW · HUMAN VERIFICATION REQUIRED
+          </div>
+        )}
+
+        {(tcaHoldActive || tDays <= 0.005) && (
+          <div
+            data-testid="replay-tca-callout"
+            role="status"
+            className="glass-overlay rounded-xl border border-[#22D3EE]/60 bg-[#05080F]/90 px-4 py-2 text-center font-mono text-xs shadow-xl"
+          >
+            <div className="font-bold text-[#F1F5F9]">
+              Closest approach: {closestApproachMeters} m
+            </div>
+            {showBurnDeltaCallout && (
+              <div className="mt-0.5 text-[11px] font-semibold text-[#2BB3A8]">
+                After burn (Illustrative): {Math.round(missAfterKm * 1000)} m
+              </div>
+            )}
+          </div>
+        )}
+
+        {impactBurstActive && finalRiskVal !== null && (
+          <div
+            data-testid="replay-impact-badge"
+            role="status"
+            className="rounded-full border border-[#E5533D]/85 bg-[#05080F]/92 px-4 py-1.5 font-mono text-xs font-bold text-[#F87171] shadow-lg"
+          >
+            Without action: high-risk conjunction (log10 risk {finalRiskVal.toFixed(2)})
+          </div>
+        )}
+      </div>
+
+      {/* Bottom-Left ScaleBar (Encounter) or Honesty Provenance Chips (Orbit) */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-end gap-2">
+        {isEncounterView ? (
+          <ScaleBar
+            scaleBarLabel={activeScaleBar.label}
+            scaleBarWidthPx={activeScaleBar.widthPx}
+            isEncounter
+          />
+        ) : (
+          <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[10px] text-[#CBD5E1]">
+            Scaled for visibility
+          </span>
+        )}
 
         {showSchematicRtn && (
           <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[10px] text-[#94A3B8]">

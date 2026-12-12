@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { combineSigmas } from "../replay/encounterMath";
 import { DEFAULT_ORBIT_INCLINATION_RAD, orbitPosition } from "../replay/orbitMath";
 import { SCENE_CONFIG } from "../replay/sceneConfig";
+import { ENCOUNTER_START_DAYS } from "../replay/shots";
 import type { ReplayCDM } from "../replay/types";
 import { useReplayStore } from "../replay/useReplayStore";
-import { CameraDirector } from "./CameraDirector";
 import { DebrisField } from "./DebrisField";
 import { OrbitRing } from "./OrbitRing";
 import { Planet } from "./Planet";
 import { SatelliteModel } from "./SatelliteModel";
-import { Starfield } from "./Starfield";
 
 export interface OrbitSceneProps {
   liteMode: boolean;
   allowAmbientMotion: boolean;
   motionReduced: boolean;
+  opacity?: number;
 }
 
 export function findLatestVisibleCdm(
@@ -34,7 +37,8 @@ export function findLatestVisibleCdm(
 export function OrbitScene({
   liteMode,
   allowAmbientMotion,
-  motionReduced,
+  motionReduced: _motionReduced,
+  opacity = 1,
 }: OrbitSceneProps) {
   const payload = useReplayStore((s) => s.payload);
   const eventId = useReplayStore((s) => s.eventId);
@@ -43,6 +47,13 @@ export function OrbitScene({
   const liveRiskLog10 = useReplayStore((s) => s.liveRiskLog10);
   const freezeHoldActive = useReplayStore((s) => s.freezeHoldActive);
   const setLiveReadout = useReplayStore((s) => s.setLiveReadout);
+
+  const clampedOpacity = Math.max(0, Math.min(1, opacity));
+  const opacityRef = useRef(clampedOpacity);
+  opacityRef.current = clampedOpacity;
+
+  const orbitFadeGroupRef = useRef<THREE.Group>(null);
+  const baseCyanColor = useMemo(() => new THREE.Color(SCENE_CONFIG.COLORS.cyan), []);
 
   const sortedCdms = useMemo<ReadonlyArray<ReplayCDM>>(() => {
     if (!payload) return [];
@@ -66,8 +77,10 @@ export function OrbitScene({
     eventId: "",
   });
 
-  // Update live telemetry in store ONLY when latest visible CDM changes
+  // Update live telemetry in store ONLY when latest visible CDM changes while OrbitScene owns readout
   useEffect(() => {
+    if (tDays <= ENCOUNTER_START_DAYS) return;
+
     const nextMissKm = latestCdm
       ? Number((latestCdm.miss_distance / 1000).toFixed(4))
       : null;
@@ -86,9 +99,19 @@ export function OrbitScene({
         missKm: nextMissKm,
         risk: nextRisk,
       };
-      setLiveReadout(nextMissKm, nextRisk, cdmIndex);
+      const sigmaKm: [number, number, number] | null = latestCdm
+        ? (() => {
+            const sig = combineSigmas(latestCdm.sigma_primary, latestCdm.sigma_secondary);
+            return [
+              Number((sig[0] / 1000).toFixed(4)),
+              Number((sig[1] / 1000).toFixed(4)),
+              Number((sig[2] / 1000).toFixed(4)),
+            ];
+          })()
+        : null;
+      setLiveReadout(nextMissKm, nextRisk, cdmIndex, sigmaKm);
     }
-  }, [eventId, latestCdm, cdmIndex, setLiveReadout]);
+  }, [eventId, latestCdm, cdmIndex, tDays, setLiveReadout]);
 
   const satPosRef = useRef<[number, number, number]>([SCENE_CONFIG.ORBIT_RADIUS, 0, 0]);
   const satVelRef = useRef<[number, number, number]>([0, 0, 0]);
@@ -104,6 +127,41 @@ export function OrbitScene({
     );
   }, [tDays]);
 
+  // Smoothly fade Planet & OrbitRing materials across Orbit <-> Encounter blend without per-frame allocs
+  useFrame(() => {
+    const fadeGroup = orbitFadeGroupRef.current;
+    if (!fadeGroup) return;
+
+    const op = opacityRef.current;
+    const isFading = op < 0.999;
+
+    fadeGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        const mat = obj.material;
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          if (mat.transparent !== isFading) {
+            mat.transparent = isFading;
+            mat.depthWrite = !isFading;
+            mat.needsUpdate = true;
+          }
+          mat.opacity = op;
+        } else if (mat instanceof THREE.ShaderMaterial) {
+          const uColor = mat.uniforms.uColor;
+          if (uColor && uColor.value instanceof THREE.Color) {
+            uColor.value.copy(baseCyanColor).multiplyScalar(op);
+          } else if (mat.uniforms.linewidth && mat.uniforms.opacity) {
+            mat.opacity = 0.72 * op;
+          }
+        } else if (mat instanceof THREE.MeshBasicMaterial) {
+          // OrbitRing updates glowMat/outerHaloMat in its child useFrame before this runs
+          mat.opacity *= op;
+        }
+      } else if (obj instanceof THREE.Sprite) {
+        obj.material.opacity = 0.85 * op;
+      }
+    });
+  });
+
   const activeRisk = latestCdm ? latestCdm.risk_log10 : liveRiskLog10;
   const highRisk = activeRisk !== null && activeRisk >= -6;
 
@@ -116,39 +174,40 @@ export function OrbitScene({
   return (
     <group
       name="orbit-scene-root"
-      userData={{ freezeHoldActive, desaturate: freezeDesaturate }}
+      userData={{ freezeHoldActive, desaturate: freezeDesaturate, opacity: clampedOpacity }}
     >
       <ambientLight
-        intensity={freezeHoldActive ? 0.44 : 0.58}
+        intensity={(freezeHoldActive ? 0.44 : 0.58) * clampedOpacity}
         color={freezeHoldActive ? "#94A3B8" : "#B8D4F5"}
       />
       <directionalLight
         position={[18, 8, 14]}
-        intensity={freezeHoldActive ? 1.85 : 2.35}
+        intensity={(freezeHoldActive ? 1.85 : 2.35) * clampedOpacity}
         color={freezeHoldActive ? "#E2E8F0" : "#F8FAFC"}
       />
       <pointLight
         position={[-14, -5, -12]}
-        intensity={freezeHoldActive ? 0.55 : 0.9}
+        intensity={(freezeHoldActive ? 0.55 : 0.9) * clampedOpacity}
         color={SCENE_CONFIG.COLORS.cyan}
       />
 
-      <Starfield liteMode={liteMode} allowAmbientMotion={allowAmbientMotion} />
+      <group ref={orbitFadeGroupRef}>
+        <Planet
+          body={body}
+          liteMode={liteMode}
+          allowAmbientMotion={allowAmbientMotion}
+        />
 
-      <Planet
-        body={body}
-        liteMode={liteMode}
-        allowAmbientMotion={allowAmbientMotion}
-      />
-
-      <OrbitRing
-        highRisk={highRisk}
-        inclinationRad={DEFAULT_ORBIT_INCLINATION_RAD}
-      />
+        <OrbitRing
+          highRisk={highRisk}
+          inclinationRad={DEFAULT_ORBIT_INCLINATION_RAD}
+        />
+      </group>
 
       <SatelliteModel
         tDays={tDays}
         allowAmbientMotion={allowAmbientMotion}
+        opacity={clampedOpacity}
       />
 
       <DebrisField
@@ -159,9 +218,8 @@ export function OrbitScene({
         liteMode={liteMode}
         allowAmbientMotion={allowAmbientMotion}
         satPosition={satPosRef.current}
+        opacity={clampedOpacity}
       />
-
-      <CameraDirector motionReduced={motionReduced} />
     </group>
   );
 }

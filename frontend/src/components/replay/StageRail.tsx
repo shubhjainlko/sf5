@@ -1,7 +1,9 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
+import { DEMO_CONFIG } from "../../replay/adapter";
+import { estimateIllustrativeDeltaV } from "../../replay/encounterMath";
 import { computeDeltaVMetersPerSec, deriveStageFromTime } from "../../replay/geometry";
 import { SCENE_CONFIG } from "../../replay/sceneConfig";
-import { PHASE_C_TOTAL_SECONDS } from "../../replay/timeWarp";
+import { MIN_TDAYS, TOTAL_REPLAY_SECONDS } from "../../replay/timeWarp";
 import { useReplayStore } from "../../replay/useReplayStore";
 import type { StageKey } from "../../replay/types";
 
@@ -20,6 +22,9 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
   const playing = useReplayStore((s) => s.playing);
   const speed = useReplayStore((s) => s.speed);
   const burnSizeScale = useReplayStore((s) => s.burnSizeScale);
+  const burnState = useReplayStore((s) => s.burnState);
+  const missBeforeKm = useReplayStore((s) => s.missBeforeKm);
+  const missAfterKm = useReplayStore((s) => s.missAfterKm);
   const revealedOutcome = useReplayStore((s) => s.revealedOutcome);
 
   const togglePlay = useReplayStore((s) => s.togglePlay);
@@ -28,12 +33,12 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
   const setSpeed = useReplayStore((s) => s.setSpeed);
   const setBurnSizeScale = useReplayStore((s) => s.setBurnSizeScale);
 
-  const minDays = SCENE_CONFIG.FREEZE_DAYS;
+  const minDays = MIN_TDAYS;
   const scrubSpan = Math.max(0.5, startDays - minDays);
-  const cutoff = payload?.cutoff_days ?? minDays;
+  const cutoff = payload?.cutoff_days ?? SCENE_CONFIG.FREEZE_DAYS;
   const activeStage = deriveStageFromTime(tDays, cutoff);
   const stageIdx = STAGES.findIndex((s) => s.id === activeStage);
-  const replayFinished = playSeconds >= PHASE_C_TOTAL_SECONDS - 0.01;
+  const replayFinished = playSeconds >= TOTAL_REPLAY_SECONDS - 0.01;
 
   const arrivedPool = payload
     ? [
@@ -45,14 +50,27 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
     : [];
 
   const latestMiss = arrivedPool[0]?.miss_distance ?? payload?.cdms[payload.cdms.length - 1]?.miss_distance ?? 500;
-  const dvInfo = computeDeltaVMetersPerSec(
-    payload?.prediction.decision ?? "NO_MANOEUVRE",
-    burnSizeScale,
-    latestMiss
-  );
+  const defaultOffsetKm = DEMO_CONFIG.default_burn_offset_km ?? 0.45;
+  const dvInfo =
+    burnState !== "none" && missBeforeKm !== null
+      ? estimateIllustrativeDeltaV(
+          burnState === "pending_review" ? 0 : defaultOffsetKm * burnSizeScale,
+          missBeforeKm
+        )
+      : computeDeltaVMetersPerSec(
+          payload?.prediction.decision ?? "NO_MANOEUVRE",
+          burnSizeScale,
+          latestMiss
+        );
 
   const countdownLabel =
-    tDays >= 1.0 ? `T-${tDays.toFixed(1)} d` : `T-${(tDays * 24).toFixed(1)} h`;
+    tDays > 0.001
+      ? tDays >= 1.0
+        ? `T-${tDays.toFixed(1)} d`
+        : `T-${(tDays * 24).toFixed(1)} h`
+      : tDays >= -0.001
+        ? "TCA"
+        : `T+${(Math.abs(tDays) * 24).toFixed(1)} h`;
 
   return (
     <aside
@@ -105,7 +123,7 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
           </button>
         </div>
 
-        {/* Time Scrubber (T-7.0d -> T-48h Freeze at 2.0d) */}
+        {/* Time Scrubber (T-7.0d -> TCA -> Aftermath) */}
         <div className="mt-3">
           <label htmlFor="replay-scrubber" className="sr-only">
             Scrub mission timeline
@@ -115,15 +133,16 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
             type="range"
             min={0}
             max={scrubSpan}
-            step={0.05}
-            value={Number(Math.max(0, Math.min(scrubSpan, startDays - tDays)).toFixed(2))}
+            step={0.025}
+            value={Number(Math.max(0, Math.min(scrubSpan, startDays - tDays)).toFixed(3))}
             onChange={(e) => setTDays(startDays - Number(e.target.value))}
             className="cost-slider h-9 w-full cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-[#94A3B8]">
-            <span>T-{startDays.toFixed(1)}d</span>
-            <span>T-{((startDays + minDays) / 2).toFixed(1)}d</span>
-            <span className="text-[#F2A93B]">T-{minDays.toFixed(0)}d Freeze</span>
+            <span>T-{startDays.toFixed(0)}d</span>
+            <span className="text-[#F2A93B]">T-{cutoff.toFixed(0)}d</span>
+            <span>TCA</span>
+            <span>T+{(Math.abs(MIN_TDAYS) * 24).toFixed(1)}h</span>
           </div>
         </div>
 
@@ -203,6 +222,26 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
           <span className="text-[#F1F5F9]">Δv {dvInfo.deltaVms.toFixed(2)} m/s</span>
           <span className="text-[#2BB3A8]">Fuel {dvInfo.fuelPercent.toFixed(1)}%</span>
         </div>
+
+        {burnState !== "none" && missBeforeKm !== null && missAfterKm !== null && (
+          <div
+            data-testid="stage-burn-miss-delta"
+            className="mt-2 space-y-1 border-t border-[#1B2A44] pt-2 font-mono text-[11px]"
+          >
+            <div className="flex items-center justify-between text-[#F2A93B]">
+              <span>Operator approves (demo)</span>
+              <span className="rounded bg-[#F2A93B]/15 px-1.5 py-0.5 text-[9px] uppercase">
+                Illustrative
+              </span>
+            </div>
+            <div className="flex items-center justify-between tabular-nums text-[#CBD5E1]">
+              <span>Miss clearance</span>
+              <span className="font-semibold text-[#2BB3A8]">
+                {Math.round(missBeforeKm * 1000)} m → {Math.round(missAfterKm * 1000)} m
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Live CDM Arrival Log */}
