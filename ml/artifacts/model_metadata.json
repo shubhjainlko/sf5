@@ -1,0 +1,669 @@
+{
+  "model_version": "orbitguard-xgb-platt-lgbm-v2",
+  "dataset_sha256": "f3b40f4adb398ddd92fbc8eaa6c778d8063247d2944fcb5b9a3ee4ea8bc09660",
+  "cutoff_days": 2.0,
+  "high_risk_log10_threshold": -6.0,
+  "calibration_method": "sigmoid",
+  "feature_columns": [
+    "cdm_count",
+    "earliest_time_to_tca",
+    "latest_time_to_tca",
+    "observation_span_days",
+    "last_risk",
+    "first_risk",
+    "max_risk",
+    "min_risk",
+    "mean_risk",
+    "std_risk",
+    "risk_delta",
+    "risk_slope",
+    "last_two_risk_delta",
+    "last_miss_distance",
+    "min_miss_distance",
+    "miss_distance_delta",
+    "last_relative_speed",
+    "last_mahalanobis_distance",
+    "min_mahalanobis_distance",
+    "last_c_sigma_r",
+    "last_c_sigma_t",
+    "last_c_sigma_n",
+    "last_t_sigma_r",
+    "last_t_sigma_t",
+    "last_t_sigma_n",
+    "cov_volume_log10",
+    "cov_shrinkage_ratio",
+    "last_max_risk_estimate",
+    "max_max_risk_estimate"
+  ],
+  "feature_means": {
+    "cdm_count": 6.961393962948568,
+    "earliest_time_to_tca": 5.334620426221014,
+    "latest_time_to_tca": 2.5368532115559015,
+    "observation_span_days": 2.7977672146651122,
+    "last_risk": -28.338904711750224,
+    "first_risk": -26.28819826661485,
+    "max_risk": -25.923037990672363,
+    "min_risk": -28.576301610312218,
+    "mean_risk": -27.398108872670196,
+    "std_risk": 0.9651030998540999,
+    "risk_delta": -2.0507064451353805,
+    "risk_slope": -0.7380717979801912,
+    "last_two_risk_delta": -0.3038238489441638,
+    "last_miss_distance": 4070.178520533748,
+    "min_miss_distance": 3969.6226441248864,
+    "miss_distance_delta": -102.17563155849203,
+    "last_relative_speed": 9493.585241611607,
+    "last_mahalanobis_distance": 15.725866822127218,
+    "min_mahalanobis_distance": 13.833760072548257,
+    "last_c_sigma_r": 19.350225806451615,
+    "last_c_sigma_t": 290.6160054411192,
+    "last_c_sigma_n": 38.0377324783003,
+    "last_t_sigma_r": 15.204477652545666,
+    "last_t_sigma_t": 214.6131822774971,
+    "last_t_sigma_n": 30.434846871356395,
+    "cov_volume_log10": 5.583000947393466,
+    "cov_shrinkage_ratio": 0.22477900350479793,
+    "last_max_risk_estimate": -27.59152724446172,
+    "max_max_risk_estimate": -24.84075622749061
+  },
+  "feature_stds": {
+    "cdm_count": 2.663383513299699,
+    "earliest_time_to_tca": 0.778240081443483,
+    "latest_time_to_tca": 0.5263844784356528,
+    "observation_span_days": 0.8916347922801533,
+    "last_risk": 5.504657008264375,
+    "first_risk": 8.000272438696637,
+    "max_risk": 8.452623015120666,
+    "min_risk": 5.006457401750225,
+    "mean_risk": 6.408411156030463,
+    "std_risk": 2.1532456995087967,
+    "risk_delta": 5.232970499887564,
+    "risk_slope": 1.9773598604808607,
+    "last_two_risk_delta": 2.451630588668672,
+    "last_miss_distance": 2970.4487593616946,
+    "min_miss_distance": 2989.6776304093623,
+    "miss_distance_delta": 255.48573556808103,
+    "last_relative_speed": 3054.912748076276,
+    "last_mahalanobis_distance": 4.407960705578836,
+    "min_mahalanobis_distance": 5.943680914908063,
+    "last_c_sigma_r": 5.7366802423602286,
+    "last_c_sigma_t": 86.1841281132093,
+    "last_c_sigma_n": 11.29621847656317,
+    "last_t_sigma_r": 4.518637462037846,
+    "last_t_sigma_t": 63.728863204218236,
+    "last_t_sigma_n": 9.070566469942449,
+    "cov_volume_log10": 0.37976569346399197,
+    "cov_shrinkage_ratio": 0.14183257188560414,
+    "last_max_risk_estimate": 5.514743625983053,
+    "max_max_risk_estimate": 8.301258592829246
+  },
+  "xgb_feature_importances": {
+    "cdm_count": 0.01415,
+    "earliest_time_to_tca": 0.011731,
+    "latest_time_to_tca": 0.016583,
+    "observation_span_days": 0.017942,
+    "last_risk": 0.022177,
+    "first_risk": 0.009672,
+    "max_risk": 0.020351,
+    "min_risk": 0.013704,
+    "mean_risk": 0.011285,
+    "std_risk": 0.019468,
+    "risk_delta": 0.023217,
+    "risk_slope": 0.018883,
+    "last_two_risk_delta": 0.020704,
+    "last_miss_distance": 0.155617,
+    "min_miss_distance": 0.188671,
+    "miss_distance_delta": 0.045819,
+    "last_relative_speed": 0.017001,
+    "last_mahalanobis_distance": 0.021137,
+    "min_mahalanobis_distance": 0.127323,
+    "last_c_sigma_r": 0.027871,
+    "last_c_sigma_t": 0.006875,
+    "last_c_sigma_n": 0.034618,
+    "last_t_sigma_r": 0.021626,
+    "last_t_sigma_t": 0.032008,
+    "last_t_sigma_n": 0.014947,
+    "cov_volume_log10": 0.045791,
+    "cov_shrinkage_ratio": 0.011602,
+    "last_max_risk_estimate": 0.012249,
+    "max_max_risk_estimate": 0.016977
+  },
+  "cost_ratio_thresholds": {
+    "10": 0.0909,
+    "20": 0.0476,
+    "30": 0.0323,
+    "50": 0.0196,
+    "75": 0.0132,
+    "100": 0.0099
+  },
+  "stability_calibrators": {
+    "threshold_minus_55": {
+      "coef": 1.135683,
+      "intercept": -3.783733
+    },
+    "threshold_minus_65": {
+      "coef": 0.955439,
+      "intercept": -3.039927
+    },
+    "lgbm_risk_to_prob": {
+      "coef": 0.259098,
+      "intercept": 2.748744
+    }
+  },
+  "reliability_bins": [
+    {
+      "mean_pred": 0.0002,
+      "fraction_pos": 0.0,
+      "count": 242
+    },
+    {
+      "mean_pred": 0.0002,
+      "fraction_pos": 0.0,
+      "count": 241
+    },
+    {
+      "mean_pred": 0.0002,
+      "fraction_pos": 0.0,
+      "count": 241
+    },
+    {
+      "mean_pred": 0.0002,
+      "fraction_pos": 0.0,
+      "count": 241
+    },
+    {
+      "mean_pred": 0.0003,
+      "fraction_pos": 0.0,
+      "count": 242
+    },
+    {
+      "mean_pred": 0.0012,
+      "fraction_pos": 0.0041,
+      "count": 241
+    },
+    {
+      "mean_pred": 0.0117,
+      "fraction_pos": 0.0332,
+      "count": 241
+    },
+    {
+      "mean_pred": 0.1231,
+      "fraction_pos": 0.1074,
+      "count": 242
+    }
+  ],
+  "evaluation_report": {
+    "bootstrap_resamples": 1000,
+    "test_event_count": 1931,
+    "test_positive_count": 35,
+    "models": [
+      {
+        "model": "XGBoost (Calibrated)",
+        "f2": 0.323,
+        "recall": 0.7714,
+        "precision": 0.0971,
+        "pr_auc": 0.175,
+        "roc_auc": 0.9262,
+        "brier": 0.0163,
+        "esa_kelvins_score": 4328.1343,
+        "tp": 27,
+        "fp": 251,
+        "fn": 8,
+        "f2_ci": [
+          0.2314,
+          0.4017
+        ],
+        "recall_ci": [
+          0.6216,
+          0.9024
+        ],
+        "pr_auc_ci": [
+          0.1095,
+          0.3076
+        ],
+        "kelvins_ci": [
+          2598.7586,
+          9129.4823
+        ]
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "f2": 0.2868,
+        "recall": 0.8571,
+        "precision": 0.0783,
+        "pr_auc": 0.2194,
+        "roc_auc": 0.9285,
+        "brier": 0.0159,
+        "esa_kelvins_score": 5488.2839,
+        "tp": 30,
+        "fp": 353,
+        "fn": 5,
+        "f2_ci": [
+          0.2123,
+          0.359
+        ],
+        "recall_ci": [
+          0.7272,
+          0.9678
+        ],
+        "pr_auc_ci": [
+          0.1246,
+          0.382
+        ],
+        "kelvins_ci": [
+          3227.9427,
+          10872.0678
+        ]
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "f2": 0.2724,
+        "recall": 0.8857,
+        "precision": 0.0723,
+        "pr_auc": 0.1509,
+        "roc_auc": 0.9068,
+        "brier": 0.0166,
+        "esa_kelvins_score": 6083.8268,
+        "tp": 31,
+        "fp": 398,
+        "fn": 4,
+        "f2_ci": [
+          0.2029,
+          0.343
+        ],
+        "recall_ci": [
+          0.7647,
+          0.9737
+        ],
+        "pr_auc_ci": [
+          0.0822,
+          0.2677
+        ],
+        "kelvins_ci": [
+          3644.1084,
+          11606.9569
+        ]
+      },
+      {
+        "model": "LightGBM Regressor (-6.0)",
+        "f2": 0.0,
+        "recall": 0.0,
+        "precision": 0.0,
+        "pr_auc": 0.1297,
+        "roc_auc": 0.8805,
+        "brier": 0.018,
+        "esa_kelvins_score": 4514562.879,
+        "tp": 0,
+        "fp": 0,
+        "fn": 35,
+        "f2_ci": [
+          0.0,
+          0.0
+        ],
+        "recall_ci": [
+          0.0,
+          0.0
+        ],
+        "pr_auc_ci": [
+          0.07,
+          0.2319
+        ],
+        "kelvins_ci": [
+          3757809.2046,
+          5236026.3865
+        ]
+      },
+      {
+        "model": "Persistence Baseline",
+        "f2": 0.0862,
+        "recall": 0.0857,
+        "precision": 0.0882,
+        "pr_auc": 0.0403,
+        "roc_auc": 0.645,
+        "brier": 0.0181,
+        "esa_kelvins_score": 68873.2457,
+        "tp": 3,
+        "fp": 31,
+        "fn": 32,
+        "f2_ci": [
+          0.0,
+          0.1864
+        ],
+        "recall_ci": [
+          0.0,
+          0.1892
+        ],
+        "pr_auc_ci": [
+          0.0219,
+          0.0855
+        ],
+        "kelvins_ci": [
+          13256.7613,
+          5647107.5528
+        ]
+      }
+    ],
+    "tradeoff_curve": [
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 5,
+        "threshold": 0.1667,
+        "missed_threat_rate": 0.6571,
+        "burn_rate": 0.029,
+        "missed_threats": 23,
+        "false_positives": 44,
+        "f2": 0.3061
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 10,
+        "threshold": 0.0909,
+        "missed_threat_rate": 0.4571,
+        "burn_rate": 0.0627,
+        "missed_threats": 16,
+        "false_positives": 102,
+        "f2": 0.364
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 15,
+        "threshold": 0.0625,
+        "missed_threat_rate": 0.4,
+        "burn_rate": 0.0782,
+        "missed_threats": 14,
+        "false_positives": 130,
+        "f2": 0.3608
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 20,
+        "threshold": 0.0476,
+        "missed_threat_rate": 0.3143,
+        "burn_rate": 0.0932,
+        "missed_threats": 11,
+        "false_positives": 156,
+        "f2": 0.375
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 30,
+        "threshold": 0.0323,
+        "missed_threat_rate": 0.2857,
+        "burn_rate": 0.1139,
+        "missed_threats": 10,
+        "false_positives": 195,
+        "f2": 0.3472
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 50,
+        "threshold": 0.0196,
+        "missed_threat_rate": 0.2286,
+        "burn_rate": 0.144,
+        "missed_threats": 8,
+        "false_positives": 251,
+        "f2": 0.323
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 75,
+        "threshold": 0.0132,
+        "missed_threat_rate": 0.1714,
+        "burn_rate": 0.1683,
+        "missed_threats": 6,
+        "false_positives": 296,
+        "f2": 0.3118
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 100,
+        "threshold": 0.0099,
+        "missed_threat_rate": 0.1143,
+        "burn_rate": 0.1916,
+        "missed_threats": 4,
+        "false_positives": 339,
+        "f2": 0.3039
+      },
+      {
+        "model": "XGBoost (Calibrated)",
+        "cost_ratio": 150,
+        "threshold": 0.0066,
+        "missed_threat_rate": 0.1143,
+        "burn_rate": 0.2175,
+        "missed_threats": 4,
+        "false_positives": 389,
+        "f2": 0.2768
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 5,
+        "threshold": 0.1667,
+        "missed_threat_rate": 0.6857,
+        "burn_rate": 0.0186,
+        "missed_threats": 24,
+        "false_positives": 25,
+        "f2": 0.3125
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 10,
+        "threshold": 0.0909,
+        "missed_threat_rate": 0.5429,
+        "burn_rate": 0.0492,
+        "missed_threats": 19,
+        "false_positives": 79,
+        "f2": 0.3404
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 15,
+        "threshold": 0.0625,
+        "missed_threat_rate": 0.4286,
+        "burn_rate": 0.0761,
+        "missed_threats": 15,
+        "false_positives": 127,
+        "f2": 0.3484
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 20,
+        "threshold": 0.0476,
+        "missed_threat_rate": 0.2571,
+        "burn_rate": 0.1015,
+        "missed_threats": 9,
+        "false_positives": 170,
+        "f2": 0.3869
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 30,
+        "threshold": 0.0323,
+        "missed_threat_rate": 0.2,
+        "burn_rate": 0.1393,
+        "missed_threats": 7,
+        "false_positives": 241,
+        "f2": 0.3423
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 50,
+        "threshold": 0.0196,
+        "missed_threat_rate": 0.1429,
+        "burn_rate": 0.1983,
+        "missed_threats": 5,
+        "false_positives": 353,
+        "f2": 0.2868
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 75,
+        "threshold": 0.0132,
+        "missed_threat_rate": 0.0571,
+        "burn_rate": 0.2361,
+        "missed_threats": 2,
+        "false_positives": 423,
+        "f2": 0.2768
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 100,
+        "threshold": 0.0099,
+        "missed_threat_rate": 0.0286,
+        "burn_rate": 0.2563,
+        "missed_threats": 1,
+        "false_positives": 461,
+        "f2": 0.2677
+      },
+      {
+        "model": "Logistic Regression (Platt)",
+        "cost_ratio": 150,
+        "threshold": 0.0066,
+        "missed_threat_rate": 0.0286,
+        "burn_rate": 0.2828,
+        "missed_threats": 1,
+        "false_positives": 512,
+        "f2": 0.2478
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 5,
+        "threshold": 0.1667,
+        "missed_threat_rate": 0.8571,
+        "burn_rate": 0.0155,
+        "missed_threats": 30,
+        "false_positives": 25,
+        "f2": 0.1471
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 10,
+        "threshold": 0.0909,
+        "missed_threat_rate": 0.6,
+        "burn_rate": 0.059,
+        "missed_threats": 21,
+        "false_positives": 100,
+        "f2": 0.2756
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 15,
+        "threshold": 0.0625,
+        "missed_threat_rate": 0.5143,
+        "burn_rate": 0.0927,
+        "missed_threats": 18,
+        "false_positives": 162,
+        "f2": 0.2665
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 20,
+        "threshold": 0.0476,
+        "missed_threat_rate": 0.4571,
+        "burn_rate": 0.1233,
+        "missed_threats": 16,
+        "false_positives": 219,
+        "f2": 0.2513
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 30,
+        "threshold": 0.0323,
+        "missed_threat_rate": 0.1714,
+        "burn_rate": 0.1595,
+        "missed_threats": 6,
+        "false_positives": 279,
+        "f2": 0.3237
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 50,
+        "threshold": 0.0196,
+        "missed_threat_rate": 0.1143,
+        "burn_rate": 0.2222,
+        "missed_threats": 4,
+        "false_positives": 398,
+        "f2": 0.2724
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 75,
+        "threshold": 0.0132,
+        "missed_threat_rate": 0.0286,
+        "burn_rate": 0.2631,
+        "missed_threats": 1,
+        "false_positives": 474,
+        "f2": 0.2623
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 100,
+        "threshold": 0.0099,
+        "missed_threat_rate": 0.0286,
+        "burn_rate": 0.2817,
+        "missed_threats": 1,
+        "false_positives": 510,
+        "f2": 0.2485
+      },
+      {
+        "model": "Random Forest (Platt)",
+        "cost_ratio": 150,
+        "threshold": 0.0066,
+        "missed_threat_rate": 0.0286,
+        "burn_rate": 0.304,
+        "missed_threats": 1,
+        "false_positives": 553,
+        "f2": 0.2338
+      }
+    ],
+    "empirical_stability": {
+      "stability_score": 0.9363,
+      "firm_count": 1581,
+      "flagged_count": 350,
+      "firm_error_rate": 0.0361,
+      "flagged_error_rate": 0.5771,
+      "error_rate_ratio": 15.99,
+      "firm_missed_threat_rate": 0.25,
+      "flagged_missed_threat_rate": 0.2105
+    }
+  },
+  "metrics": {
+    "model_version": "orbitguard-xgb-platt-lgbm-v2",
+    "dataset_source": "synthetic:synthetic_kelvins.csv",
+    "is_synthetic": true,
+    "total_events": 13154,
+    "predictable_events": 12868,
+    "excluded_late_events": 286,
+    "dropped_post_cutoff_rows": 42255,
+    "positive_rate": 0.01811,
+    "test_positive_rate": 0.01813,
+    "mean_predicted_prob": 0.01718,
+    "uncalibrated_mean_prob": 0.14309,
+    "scale_pos_weight": 54.14,
+    "fn_to_fp_cost_ratio": 50.0,
+    "tuned_threshold": 0.0196,
+    "pr_auc": 0.175,
+    "roc_auc": 0.9262,
+    "brier_score": 0.0163,
+    "uncalibrated_brier_score": 0.0762,
+    "expected_calibration_error": 0.0052,
+    "precision": 0.0971,
+    "recall": 0.7714,
+    "f2_score": 0.323,
+    "esa_kelvins_score": 4328.1343,
+    "tp": 27,
+    "fp": 251,
+    "tn": 1645,
+    "fn": 8,
+    "baseline_precision": 0.0882,
+    "baseline_recall": 0.0857,
+    "baseline_f2": 0.0862,
+    "baseline_kelvins_score": 68873.2457,
+    "baseline_fp": 31,
+    "baseline_fn": 32,
+    "stability_score": 0.9363,
+    "regressor_rmse": 3.4533,
+    "regressor_mae": 1.0763,
+    "regressor_elevated_mae": 13.8265,
+    "dataset_sha256": "f3b40f4adb398ddd92fbc8eaa6c778d8063247d2944fcb5b9a3ee4ea8bc09660"
+  }
+}

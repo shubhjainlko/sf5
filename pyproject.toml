@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbital-conjunction-risk"
+version = "0.1.0"
+description = "T-48h leakage-proof orbital collision risk prediction with XGBoost, LightGBM, FastAPI, and React."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2.0,<3.2.0",
+    "numpy>=1.26.0,<2.6.0",
+    "scikit-learn>=1.6.0,<2.0.0",
+    "xgboost>=2.1.0,<3.5.0",
+    "lightgbm>=4.5.0,<4.8.0",
+    "shap>=0.46.0,<0.55.0",
+    "joblib>=1.4.0,<2.0.0",
+    "fastapi>=0.115.0,<0.170.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
+    "sqlalchemy>=2.0.35,<2.2.0",
+    "psycopg2-binary>=2.9.0,<3.0.0",
+    "python-dotenv>=1.0.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+    "ruff>=0.8.0",
+    "mypy>=1.11.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["ml*", "db*", "backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", ".agents", "skills", "data/skills", "frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+warn_unused_ignores = true

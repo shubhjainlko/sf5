@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light Mode (Daylight Telemetry) */
+  --bg-canvas: #F4F7FB;
+  --bg-canvas-rgb: 244 247 251;
+  --bg-surface: #FFFFFF;
+  --bg-surface-rgb: 255 255 255;
+  --bg-elevated: #EAF0F8;
+  --bg-elevated-rgb: 234 240 248;
+  --border-subtle: #CBD5E1;
+  --border-subtle-rgb: 203 213 225;
+  --text-primary: #0F172A;
+  --text-primary-rgb: 15 23 42;
+  --text-secondary: #475569;
+  --text-secondary-rgb: 71 85 105;
+  --text-muted: #64748B;
+  --text-muted-rgb: 100 116 139;
+  --chart-bg: #FFFFFF;
+  --chart-grid: #E2E8F0;
+  --chart-axis: #334155;
+  --zone-hidden: rgba(37, 99, 235, 0.12);
+  --zone-revealed: rgba(15, 118, 110, 0.08);
+  --accent-teal: #0F766E;
+  --accent-cyan: #0369A1;
+  --accent-amber: #B45309;
+  --accent-coral: #B91C1C;
+  color-scheme: light;
+}
+
+html.dark,
+.dark {
+  /* Dark Mode (Default — Mission Control) */
+  --bg-canvas: #070C16;
+  --bg-canvas-rgb: 7 12 22;
+  --bg-surface: #111A2D;
+  --bg-surface-rgb: 17 26 45;
+  --bg-elevated: #18243D;
+  --bg-elevated-rgb: 24 36 61;
+  --border-subtle: #243554;
+  --border-subtle-rgb: 36 53 84;
+  --text-primary: #F1F5F9;
+  --text-primary-rgb: 241 245 249;
+  --text-secondary: #CBD5E1;
+  --text-secondary-rgb: 203 213 225;
+  --text-muted: #94A3B8;
+  --text-muted-rgb: 148 163 184;
+  --chart-bg: #0B1324;
+  --chart-grid: #243554;
+  --chart-axis: #CBD5E1;
+  --zone-hidden: rgba(30, 58, 138, 0.35);
+  --zone-revealed: rgba(20, 184, 166, 0.10);
+  --accent-teal: #14B8A6;
+  --accent-cyan: #38BDF8;
+  --accent-amber: #F59E0B;
+  --accent-coral: #FB7185;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+#root {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom accessible styling for Cost-Ratio Slider */
+input[type="range"].cost-slider {
+  accent-color: var(--accent-cyan);
+}
+
+@keyframes replayMaskSweep {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.replay-mask-sweep {
+  animation: replayMaskSweep 0.85s ease-out forwards;
+}
