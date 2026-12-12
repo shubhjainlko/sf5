@@ -457,6 +457,20 @@ export function App() {
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           selectedEventId={selectedEventId}
+          apiOnline={apiOnline}
+          useMock={mockMode}
+          databaseBackend={health.database_backend}
+          pitchDemoEventId={curatedDemos.rising_risk_event_id}
+          onLoadPitchDemo={() => {
+            const targetId =
+              curatedDemos.rising_risk_event_id ??
+              events[0]?.event_id ??
+              selectedEventId;
+            if (targetId) {
+              setSelectedEventId(targetId);
+              navigate(`/dashboard/events/${encodeURIComponent(targetId)}`);
+            }
+          }}
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -505,8 +519,12 @@ export function App() {
         element={
           <LandingView
             evaluation={evaluationReport}
+            health={health}
+            totalEvents={totalEvents}
+            pitchDemoEventId={curatedDemos.rising_risk_event_id}
             apiOnline={apiOnline}
             useMock={mockMode}
+            onSelectPitchDemo={setSelectedEventId}
           />
         }
       />
@@ -519,6 +537,7 @@ export function App() {
           <MissionControlView
             events={events}
             selectedEventId={selectedEventId}
+            detail={detail}
             totalEvents={totalEvents}
             manoeuvreCount={manoeuvreCount}
             flaggedCount={flaggedCount}

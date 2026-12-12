@@ -1,12 +1,14 @@
-import { Activity, AlertTriangle, Clock, ShieldAlert } from "lucide-react";
-import type { EventQueueFilter, EventSummary } from "../types/api";
-import { GlobeScene } from "../components/GlobeScene";
+import { useState } from "react";
+import { Activity, AlertTriangle, ChevronDown, ChevronUp, Clock, ShieldAlert } from "lucide-react";
+import type { EventDetailResponse, EventQueueFilter, EventSummary } from "../types/api";
+import { OrbitalGlobe3D } from "../components/OrbitalGlobe3D";
 import { KpiCard } from "../components/KpiCard";
 import { EventTimeline } from "../components/EventTimeline";
 
 interface MissionControlViewProps {
   events: EventSummary[];
   selectedEventId: string | null;
+  detail?: EventDetailResponse | null;
   totalEvents: number;
   manoeuvreCount: number;
   flaggedCount: number;
@@ -22,6 +24,7 @@ interface MissionControlViewProps {
 export function MissionControlView({
   events,
   selectedEventId,
+  detail = null,
   totalEvents,
   manoeuvreCount,
   flaggedCount,
@@ -33,8 +36,12 @@ export function MissionControlView({
   onFilterChange,
   onSearchChange,
 }: MissionControlViewProps) {
+  const [viewerExpanded, setViewerExpanded] = useState(true);
   const activeSummary =
-    events.find((ev) => ev.event_id === selectedEventId) ?? events[0] ?? null;
+    events.find((ev) => ev.event_id === selectedEventId) ??
+    detail?.summary ??
+    events[0] ??
+    null;
   const showingIllustrative = isMockMode || !apiOnline;
 
   return (
@@ -49,15 +56,43 @@ export function MissionControlView({
           </h1>
         </div>
 
-        {showingIllustrative && (
-          <span className="rounded-full border border-[#F2A93B]/45 bg-[#F2A93B]/15 px-3 py-1 font-mono text-xs font-semibold text-[#B45309] dark:text-[#F2A93B]">
-            Illustrative telemetry active
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {showingIllustrative && (
+            <span className="rounded-full border border-[#F2A93B]/45 bg-[#F2A93B]/15 px-3 py-1 font-mono text-xs font-semibold text-[#B45309] dark:text-[#F2A93B]">
+              Illustrative telemetry active
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setViewerExpanded((prev) => !prev)}
+            data-testid="mission-toggle-3d"
+            aria-expanded={viewerExpanded}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-subtle bg-surface px-3.5 text-xs font-medium text-ink transition hover:border-accentCyan/60"
+          >
+            {viewerExpanded ? (
+              <>
+                <ChevronUp className="h-4 w-4 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
+                <span>Collapse 3D View</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
+                <span>Expand 3D View</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Hero Full-Bleed 3D Conjunction Globe */}
-      <GlobeScene events={events} selectedEvent={activeSummary} />
+      {/* Collapsible 3D Orbital Conjunction Viewer synced to selected event */}
+      {viewerExpanded && (
+        <OrbitalGlobe3D
+          mode="encounter"
+          selectedEvent={activeSummary}
+          selectedDetail={detail}
+          heightClassName="h-[340px] sm:h-[400px]"
+        />
+      )}
 
       {/* 4 High-Signal KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

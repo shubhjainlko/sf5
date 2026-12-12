@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, RotateCcw, Unlock } from "lucide-react";
+import { ChevronDown, ChevronUp, Orbit, RotateCcw, Unlock } from "lucide-react";
 import { fetchEventReplay, submitAuditAction } from "../api/client";
 import { MOCK_REPLAY } from "../mocks/sampleEvents";
 import type {
@@ -8,6 +8,7 @@ import type {
   EventReplayResponse,
 } from "../types/api";
 import { formatDecisionLabel } from "../utils/format";
+import { OrbitalGlobe3D } from "./OrbitalGlobe3D";
 import { RiskChart } from "./RiskChart";
 import { VerdictCard } from "./VerdictCard";
 import { ReasoningPanel } from "./ReasoningPanel";
@@ -34,6 +35,7 @@ export function EventDetail({
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [cdmExpanded, setCdmExpanded] = useState(false);
+  const [viewerExpanded, setViewerExpanded] = useState(true);
 
   const [replayData, setReplayData] = useState<EventReplayResponse | null>(null);
   const [revealing, setRevealing] = useState(false);
@@ -154,25 +156,47 @@ export function EventDetail({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleInlineReveal()}
-          disabled={revealing}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 font-mono text-xs font-semibold text-ink transition hover:border-accentAmber/70 disabled:opacity-50"
-        >
-          {replayData ? (
-            <>
-              <RotateCcw className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
-              <span>Re-freeze at T-48h</span>
-            </>
-          ) : (
-            <>
-              <Unlock className="h-3.5 w-3.5 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
-              <span>{revealing ? "Revealing..." : "Reveal final CDM"}</span>
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setViewerExpanded((prev) => !prev)}
+            data-testid="event-toggle-3d"
+            aria-expanded={viewerExpanded}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-3.5 font-mono text-xs font-medium text-ink transition hover:border-accentCyan/60"
+          >
+            <Orbit className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#5CC2F2]" aria-hidden="true" />
+            <span>{viewerExpanded ? "Collapse 3D View" : "Expand 3D View"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleInlineReveal()}
+            disabled={revealing}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 font-mono text-xs font-semibold text-ink transition hover:border-accentAmber/70 disabled:opacity-50"
+          >
+            {replayData ? (
+              <>
+                <RotateCcw className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
+                <span>Re-freeze at T-48h</span>
+              </>
+            ) : (
+              <>
+                <Unlock className="h-3.5 w-3.5 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
+                <span>{revealing ? "Revealing..." : "Reveal final CDM"}</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
+
+      {viewerExpanded && (
+        <OrbitalGlobe3D
+          mode="encounter"
+          selectedEvent={summary}
+          selectedDetail={detail}
+          heightClassName="h-[270px] sm:h-[310px]"
+        />
+      )}
 
       {actionError && (
         <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-2.5 text-sm text-[#B91C1C] dark:text-[#F87171]">
