@@ -38,3 +38,10 @@ The [frozen benchmark JSON](artifacts/metrics/benchmark.json) also includes conf
 - Automated tests used authentic held-out CDMs to verify feature and prediction equality after adding, deleting or altering post-cutoff observations at each trained horizon. They also verified event-disjoint partitions, exact cutoff edges, missing data, and warning behavior across degradation scenarios.
 - Uvicorn restarted successfully on `127.0.0.1:8000`. Live HTTP checks verified 15 OpenAPI paths, Swagger HTML and schema, all four forecasts and cutoff histories for held-out event 2, XGBoost and random forest Tree SHAP, separate outcome reveal, both POST routes, the CORS preflight and the persisted SQLite audit row.
 - [Live HTTP examples](docs/api_examples.json) capture the recorded frontend workflow for held-out event 349. Replay exposes the recorded final outcome through its separate reveal URL.
+
+## Phase 3 backend acceptance
+
+- The project virtual environment ran `python -m pytest -q -p no:cacheprovider` with 35 passing tests. The single warning is the existing Starlette test-client deprecation.
+- The nine Phase 3 tests cover CSV schema and row diagnostics, upload and JSON request limits, all four cutoffs, mixed availability, stable input hashing and post-cutoff invariance, review separation, audit pagination and legacy persistence, transactional rollback, escaped assessments, explicit outcome reveal and structured errors.
+- Live Uvicorn verification used a disposable SQLite database and exercised 24 OpenAPI paths and 25 operations. Captures include the raw CSV fixture, JSON and CSV forecasts, audit history, blind and revealed assessments, and expected validation and reveal errors. Live checks also covered the default upload byte limit and an allowed-origin CSV CORS preflight.
+- The six [demo events](DEMO_EVENTS.md) were checked over HTTP for four-horizon availability, the 48-hour advisory, stability, and final recorded CDM risk after a separate reveal. SHA-256 comparison showed byte-for-byte equality for the ESA ZIP, serving and research bundles, and frozen metric and split artifacts.

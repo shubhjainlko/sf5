@@ -1,6 +1,7 @@
 """ASGI application and startup configuration."""
 
 from contextlib import asynccontextmanager
+import logging
 import os
 from pathlib import Path
 
@@ -11,11 +12,22 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.api import Backend, router
+from app.errors import ServiceError
+from app.ingest import CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS
+from app.limits import RequestBodyLimit
 from app.schemas import Health
-from app.service import OrbitGuard, ServiceError
+from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
+LOGGER = logging.getLogger(__name__)
+
+
+def positive_setting(name: str, default: int) -> int:
+    value = int(os.environ.get(name, default))
+    if value < 1:
+        raise ValueError(f"{name} must be a positive integer")
+    return value
 
 
 def create_app(model_path: Path | None = None, database: Path | None = None,
@@ -35,6 +47,21 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
 
     application = FastAPI(title="OrbitGuard AI", version="1.1.0", lifespan=lifespan,
                           description="Advisory forecasts of final recorded conjunction risk before TCA.")
+    application.state.csv_max_rows = positive_setting("ORBITGUARD_CSV_MAX_ROWS", DEFAULT_CSV_MAX_ROWS)
+
+    @application.middleware("http")
+    async def unexpected_error(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception:
+            LOGGER.exception("Unexpected OrbitGuard request error")
+            return JSONResponse(status_code=500, content={"error": {"code": "SERVER_ERROR",
+                                "message": "An unexpected server error occurred."}})
+
+    application.add_middleware(RequestBodyLimit, api_prefix=router.prefix,
+                               csv_paths={router.prefix + route for route in (CSV_PREVIEW_ROUTE, CSV_FORECAST_ROUTE)},
+                               csv_bytes=positive_setting("ORBITGUARD_CSV_MAX_BYTES", DEFAULT_CSV_MAX_BYTES),
+                               json_bytes=positive_setting("ORBITGUARD_JSON_MAX_BYTES", 2 * 1024 * 1024))
     origins = [origin.strip() for origin in os.environ.get("ORBITGUARD_CORS_ORIGINS", DEFAULT_CORS).split(",")
                if origin.strip()]
     application.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
@@ -42,7 +69,10 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
 
     @application.exception_handler(ServiceError)
     async def service_error(_request: Request, error: ServiceError) -> JSONResponse:
-        return JSONResponse(status_code=error.status, content={"error": {"code": error.code, "message": error.message}})
+        detail = {"code": error.code, "message": error.message}
+        if error.fields is not None:
+            detail["fields"] = error.fields
+        return JSONResponse(status_code=error.status, content={"error": detail})
 
     @application.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:

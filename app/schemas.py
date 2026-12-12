@@ -49,6 +49,49 @@ class PredictRequest(BaseModel):
     include_explanation: bool = True
 
 
+class ForecastRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: EventId
+    observations: Annotated[list[CDMInput], Field(min_length=1, max_length=1000)]
+    include_explanation: bool = False
+
+
+class HorizonEligibility(BaseModel):
+    horizon_hours: Horizon
+    status: Literal["ready", "insufficient_history"]
+    eligible_cdm_count: int
+    usable_risk_count: int
+
+
+class CSVRowError(BaseModel):
+    row: int
+    field: str | None = None
+    message: str
+
+
+class CSVEventPreview(BaseModel):
+    event_id: EventId
+    rows: int
+    exact_duplicate_rows: int
+    additional_rows_at_tied_times: int
+    missing_values: dict[str, int]
+    horizons: list[HorizonEligibility]
+
+
+class CSVPreview(BaseModel):
+    valid: bool
+    raw_file_sha256: str
+    time_to_tca_unit: Literal["days"] = "days"
+    risk_unit: Literal["log10"] = "log10"
+    columns: list[str]
+    missing_optional_columns: list[str]
+    total_rows: int
+    invalid_rows: int
+    row_errors: list[CSVRowError]
+    events: list[CSVEventPreview]
+
+
 class PredictionInterval(BaseModel):
     lower_log10: float
     upper_log10: float
@@ -100,6 +143,20 @@ class StabilitySummary(BaseModel):
     review_rules: StabilityReviewRules
     human_review_required: bool
     review_reasons: list[str]
+
+
+class PredictionReview(BaseModel):
+    mandatory_human_approval: Literal[True] = True
+    priority_review: bool
+    stability_lab_review_required: bool
+    uncertainty_warning: bool
+    uncertainty_warning_codes: list[str]
+    data_quality_warnings: list[str]
+    reasons: list[str]
+    recommendation: Recommendation
+    dangerous_event_probability: Probability
+    observation_stability: Probability | None
+    recommendation_confidence: Probability | None
 
 
 class ObservationScenario(BaseModel):
@@ -231,6 +288,7 @@ class Prediction(BaseModel):
     explanation: Explanation | None
     audit_id: int
     stability: StabilitySummary | None = None
+    review: PredictionReview
 
 
 class OperatorDecisionRequest(BaseModel):
@@ -263,6 +321,38 @@ class OperatorDecision(BaseModel):
     unnecessary_cost: float
     stability: StabilitySummary | None
     advisory: Literal[True]
+
+
+class InputProvenance(BaseModel):
+    raw_file_sha256: str | None
+    eligible_observations_sha256: str
+    normalization_version: str
+    feature_pipeline_version: str
+
+
+class AuditHistoryItem(BaseModel):
+    audit_id: int
+    event_id: EventId
+    predicted_at_utc: str
+    model_recommendation: Recommendation
+    operator_action: Literal["approve", "override"] | None
+    selected_action: Recommendation | None
+    override_reason: str | None
+    operator_recorded_at_utc: str | None
+    model_version: str
+    horizon_hours: Horizon
+    source: str
+    provenance: InputProvenance | None
+    stability: StabilitySummary | None
+    review_reasons: list[str]
+    advisory: Literal[True] = True
+
+
+class AuditHistory(BaseModel):
+    total: int
+    offset: int
+    limit: int
+    items: list[AuditHistoryItem]
 
 
 class RiskObservation(BaseModel):
@@ -317,8 +407,11 @@ class Outcome(BaseModel):
 
 class ForecastItem(BaseModel):
     horizon_hours: Horizon
-    status: Literal["ready", "insufficient_history"]
+    status: Literal["ready", "insufficient_history", "model_unavailable"]
     prediction: Prediction | None
+    eligible_cdm_count: int = 0
+    latest_observed_risk_log10: float | None = None
+    persistence_final_risk_log10: float | None = None
 
 
 class EventForecast(BaseModel):

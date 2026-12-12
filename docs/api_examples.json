@@ -338,7 +338,7 @@
         },
         "interpretation": "Contributions describe model associations with the classifier score."
       },
-      "audit_id": 17,
+      "audit_id": 1,
       "stability": {
         "observation_stability": 0.6666666666666666,
         "valid_scenarios": 6,
@@ -353,6 +353,24 @@
         "review_reasons": [
           "DECISION_UNSTABLE"
         ]
+      },
+      "review": {
+        "mandatory_human_approval": true,
+        "priority_review": true,
+        "stability_lab_review_required": true,
+        "uncertainty_warning": true,
+        "uncertainty_warning_codes": [
+          "WIDE_PREDICTION_INTERVAL"
+        ],
+        "data_quality_warnings": [],
+        "reasons": [
+          "WIDE_PREDICTION_INTERVAL",
+          "DECISION_UNSTABLE"
+        ],
+        "recommendation": "NO_MANOEUVRE",
+        "dangerous_event_probability": 0.031920772045850754,
+        "observation_stability": 0.6666666666666666,
+        "recommendation_confidence": 0.9680792279541492
       }
     },
     "outcome_url": "/api/v1/events/349/outcome"
@@ -574,7 +592,7 @@
       "risk_model_name": "residual",
       "advisory": true,
       "explanation": null,
-      "audit_id": 18,
+      "audit_id": 2,
       "stability": {
         "observation_stability": 0.6666666666666666,
         "valid_scenarios": 6,
@@ -589,6 +607,24 @@
         "review_reasons": [
           "DECISION_UNSTABLE"
         ]
+      },
+      "review": {
+        "mandatory_human_approval": true,
+        "priority_review": true,
+        "stability_lab_review_required": true,
+        "uncertainty_warning": true,
+        "uncertainty_warning_codes": [
+          "WIDE_PREDICTION_INTERVAL"
+        ],
+        "data_quality_warnings": [],
+        "reasons": [
+          "WIDE_PREDICTION_INTERVAL",
+          "DECISION_UNSTABLE"
+        ],
+        "recommendation": "NO_MANOEUVRE",
+        "dangerous_event_probability": 0.031920772045850754,
+        "observation_stability": 0.6666666666666666,
+        "recommendation_confidence": 0.9680792279541492
       }
     }
   },
@@ -1265,14 +1301,14 @@
     }
   },
   "POST /api/v1/decisions/{audit_id}/operator": {
-    "path": "/api/v1/decisions/17/operator",
+    "path": "/api/v1/decisions/1/operator",
     "request": {
       "action": "override",
       "decision": "MANOEUVRE",
       "reason": "Simulated operator review for API documentation"
     },
     "response": {
-      "audit_id": 17,
+      "audit_id": 1,
       "event_id": "349",
       "model_version": "og-2e70d0fd4733-48h",
       "horizon_hours": 48,
@@ -1280,7 +1316,7 @@
       "action": "override",
       "operator_decision": "MANOEUVRE",
       "reason": "Simulated operator review for API documentation",
-      "recorded_at_utc": "2026-12-12T09:27:10.256151+00:00",
+      "recorded_at_utc": "2026-12-12T13:47:20.227891+00:00",
       "physical_risk_threshold_probability": 1e-06,
       "decision_threshold": 0.20930558443069458,
       "miss_cost": 20.0,
@@ -1304,9 +1340,9 @@
     }
   },
   "GET /api/v1/decisions/{audit_id}/operator": {
-    "path": "/api/v1/decisions/17/operator",
+    "path": "/api/v1/decisions/1/operator",
     "response": {
-      "audit_id": 17,
+      "audit_id": 1,
       "event_id": "349",
       "model_version": "og-2e70d0fd4733-48h",
       "horizon_hours": 48,
@@ -1314,7 +1350,7 @@
       "action": "override",
       "operator_decision": "MANOEUVRE",
       "reason": "Simulated operator review for API documentation",
-      "recorded_at_utc": "2026-12-12T09:27:10.256151+00:00",
+      "recorded_at_utc": "2026-12-12T13:47:20.227891+00:00",
       "physical_risk_threshold_probability": 1e-06,
       "decision_threshold": 0.20930558443069458,
       "miss_cost": 20.0,
@@ -1335,6 +1371,737 @@
         ]
       },
       "advisory": true
+    }
+  },
+  "POST /api/v1/ingest/preview": {
+    "request_file": "example_cdm_fixture.csv",
+    "response": {
+      "valid": true,
+      "raw_file_sha256": "816d63b84a0c5e8e50290df07568d1830b1b8540c28c8459fa2bf0ae8ac19d44",
+      "time_to_tca_unit": "days",
+      "risk_unit": "log10",
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "risk",
+        "miss_distance",
+        "relative_speed",
+        "t_sigma_r",
+        "c_sigma_r"
+      ],
+      "missing_optional_columns": [
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "t_sigma_t",
+        "t_sigma_n",
+        "c_sigma_t",
+        "c_sigma_n",
+        "t_ct_r",
+        "t_cn_r",
+        "c_ct_r",
+        "c_cn_r",
+        "t_span",
+        "c_span",
+        "t_obs_used",
+        "c_obs_used",
+        "t_rcs_estimate",
+        "c_rcs_estimate",
+        "c_object_type"
+      ],
+      "total_rows": 9,
+      "invalid_rows": 0,
+      "row_errors": [],
+      "events": [
+        {
+          "event_id": "test-fixture-alpha",
+          "rows": 6,
+          "exact_duplicate_rows": 0,
+          "additional_rows_at_tied_times": 0,
+          "missing_values": {
+            "time_to_tca": 0,
+            "risk": 0,
+            "miss_distance": 0,
+            "relative_speed": 0,
+            "max_risk_estimate": 6,
+            "max_risk_scaling": 6,
+            "t_sigma_r": 0,
+            "t_sigma_t": 6,
+            "t_sigma_n": 6,
+            "c_sigma_r": 0,
+            "c_sigma_t": 6,
+            "c_sigma_n": 6,
+            "t_ct_r": 6,
+            "t_cn_r": 6,
+            "c_ct_r": 6,
+            "c_cn_r": 6,
+            "t_span": 6,
+            "c_span": 6,
+            "t_obs_used": 6,
+            "c_obs_used": 6,
+            "t_rcs_estimate": 6,
+            "c_rcs_estimate": 6,
+            "c_object_type": 6
+          },
+          "horizons": [
+            {
+              "horizon_hours": 48,
+              "status": "ready",
+              "eligible_cdm_count": 5,
+              "usable_risk_count": 5
+            },
+            {
+              "horizon_hours": 72,
+              "status": "ready",
+              "eligible_cdm_count": 4,
+              "usable_risk_count": 4
+            },
+            {
+              "horizon_hours": 96,
+              "status": "ready",
+              "eligible_cdm_count": 3,
+              "usable_risk_count": 3
+            },
+            {
+              "horizon_hours": 120,
+              "status": "ready",
+              "eligible_cdm_count": 2,
+              "usable_risk_count": 2
+            }
+          ]
+        },
+        {
+          "event_id": "test-fixture-beta",
+          "rows": 3,
+          "exact_duplicate_rows": 0,
+          "additional_rows_at_tied_times": 0,
+          "missing_values": {
+            "time_to_tca": 0,
+            "risk": 0,
+            "miss_distance": 0,
+            "relative_speed": 0,
+            "max_risk_estimate": 3,
+            "max_risk_scaling": 3,
+            "t_sigma_r": 3,
+            "t_sigma_t": 3,
+            "t_sigma_n": 3,
+            "c_sigma_r": 3,
+            "c_sigma_t": 3,
+            "c_sigma_n": 3,
+            "t_ct_r": 3,
+            "t_cn_r": 3,
+            "c_ct_r": 3,
+            "c_cn_r": 3,
+            "t_span": 3,
+            "c_span": 3,
+            "t_obs_used": 3,
+            "c_obs_used": 3,
+            "t_rcs_estimate": 3,
+            "c_rcs_estimate": 3,
+            "c_object_type": 3
+          },
+          "horizons": [
+            {
+              "horizon_hours": 48,
+              "status": "ready",
+              "eligible_cdm_count": 2,
+              "usable_risk_count": 2
+            },
+            {
+              "horizon_hours": 72,
+              "status": "insufficient_history",
+              "eligible_cdm_count": 0,
+              "usable_risk_count": 0
+            },
+            {
+              "horizon_hours": 96,
+              "status": "insufficient_history",
+              "eligible_cdm_count": 0,
+              "usable_risk_count": 0
+            },
+            {
+              "horizon_hours": 120,
+              "status": "insufficient_history",
+              "eligible_cdm_count": 0,
+              "usable_risk_count": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "POST /api/v1/forecast/csv": {
+    "path": "/api/v1/forecast/csv?event_id=test-fixture-alpha",
+    "request_file": "example_cdm_fixture.csv",
+    "response": {
+      "event_id": "test-fixture-alpha",
+      "forecasts": [
+        {
+          "horizon_hours": 48,
+          "status": "ready",
+          "prediction": {
+            "event_id": "test-fixture-alpha",
+            "horizon_hours": 48,
+            "cutoff_time_to_tca_hours": 48,
+            "eligible_cdm_count": 5,
+            "latest_observed_risk_log10": -6.5,
+            "latest_observed_risk_probability": 3.162277660168379e-07,
+            "predicted_final_risk_log10": -16.838757514953613,
+            "predicted_final_risk_probability": 1.4495809902420927e-17,
+            "dangerous_event_probability": 0.0004076675686519593,
+            "probability_calibration": "independent_sigmoid",
+            "recommendation_confidence": 0.999592332431348,
+            "prediction_interval": {
+              "lower_log10": -25.894638628517455,
+              "upper_log10": -7.782876401389771,
+              "lower_probability": 1.2745631893889751e-26,
+              "upper_probability": 1.648631519225501e-08,
+              "nominal_coverage": 0.9,
+              "method": "split_conformal_log10"
+            },
+            "recommendation": "NO_MANOEUVRE",
+            "physical_risk_threshold_log10": -6.0,
+            "physical_risk_threshold_probability": 1e-06,
+            "decision_threshold": 0.20930558443069458,
+            "miss_cost": 20.0,
+            "unnecessary_cost": 1.0,
+            "data_quality_warnings": [
+              "WIDE_PREDICTION_INTERVAL",
+              "MODEL_DISAGREEMENT"
+            ],
+            "human_review_required": true,
+            "model_version": "og-2e70d0fd4733-48h",
+            "model_name": "xgboost",
+            "risk_model_name": "residual",
+            "advisory": true,
+            "explanation": null,
+            "audit_id": 3,
+            "stability": {
+              "observation_stability": 1.0,
+              "valid_scenarios": 5,
+              "agreeing_scenarios": 5,
+              "minimum_valid_scenarios": 3,
+              "review_rules": {
+                "agreement_threshold": 1.0,
+                "width_threshold_log10": 18.111762227127684,
+                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+              },
+              "human_review_required": false,
+              "review_reasons": []
+            },
+            "review": {
+              "mandatory_human_approval": true,
+              "priority_review": false,
+              "stability_lab_review_required": false,
+              "uncertainty_warning": true,
+              "uncertainty_warning_codes": [
+                "WIDE_PREDICTION_INTERVAL"
+              ],
+              "data_quality_warnings": [],
+              "reasons": [
+                "WIDE_PREDICTION_INTERVAL",
+                "MODEL_DISAGREEMENT"
+              ],
+              "recommendation": "NO_MANOEUVRE",
+              "dangerous_event_probability": 0.0004076675686519593,
+              "observation_stability": 1.0,
+              "recommendation_confidence": 0.999592332431348
+            }
+          },
+          "eligible_cdm_count": 5,
+          "latest_observed_risk_log10": -6.5,
+          "persistence_final_risk_log10": -6.5
+        },
+        {
+          "horizon_hours": 72,
+          "status": "ready",
+          "prediction": {
+            "event_id": "test-fixture-alpha",
+            "horizon_hours": 72,
+            "cutoff_time_to_tca_hours": 72,
+            "eligible_cdm_count": 4,
+            "latest_observed_risk_log10": -7.0,
+            "latest_observed_risk_probability": 1e-07,
+            "predicted_final_risk_log10": -18.336935997009277,
+            "predicted_final_risk_probability": 4.603244076643926e-19,
+            "dangerous_event_probability": 0.0030799206054258994,
+            "probability_calibration": "independent_sigmoid",
+            "recommendation_confidence": 0.996920079394574,
+            "prediction_interval": {
+              "lower_log10": -28.642309903789098,
+              "upper_log10": -8.031562090229455,
+              "lower_probability": 2.2787154462907277e-29,
+              "upper_probability": 9.29903558763782e-09,
+              "nominal_coverage": 0.9,
+              "method": "split_conformal_log10"
+            },
+            "recommendation": "NO_MANOEUVRE",
+            "physical_risk_threshold_log10": -6.0,
+            "physical_risk_threshold_probability": 1e-06,
+            "decision_threshold": 0.18102627493848314,
+            "miss_cost": 20.0,
+            "unnecessary_cost": 1.0,
+            "data_quality_warnings": [
+              "WIDE_PREDICTION_INTERVAL",
+              "MODEL_DISAGREEMENT"
+            ],
+            "human_review_required": true,
+            "model_version": "og-2e70d0fd4733-72h",
+            "model_name": "random_forest",
+            "risk_model_name": "residual",
+            "advisory": true,
+            "explanation": null,
+            "audit_id": 4,
+            "stability": {
+              "observation_stability": 1.0,
+              "valid_scenarios": 5,
+              "agreeing_scenarios": 5,
+              "minimum_valid_scenarios": 3,
+              "review_rules": {
+                "agreement_threshold": 1.0,
+                "width_threshold_log10": 20.610747813559648,
+                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+              },
+              "human_review_required": false,
+              "review_reasons": []
+            },
+            "review": {
+              "mandatory_human_approval": true,
+              "priority_review": false,
+              "stability_lab_review_required": false,
+              "uncertainty_warning": true,
+              "uncertainty_warning_codes": [
+                "WIDE_PREDICTION_INTERVAL"
+              ],
+              "data_quality_warnings": [],
+              "reasons": [
+                "WIDE_PREDICTION_INTERVAL",
+                "MODEL_DISAGREEMENT"
+              ],
+              "recommendation": "NO_MANOEUVRE",
+              "dangerous_event_probability": 0.0030799206054258994,
+              "observation_stability": 1.0,
+              "recommendation_confidence": 0.996920079394574
+            }
+          },
+          "eligible_cdm_count": 4,
+          "latest_observed_risk_log10": -7.0,
+          "persistence_final_risk_log10": -7.0
+        },
+        {
+          "horizon_hours": 96,
+          "status": "ready",
+          "prediction": {
+            "event_id": "test-fixture-alpha",
+            "horizon_hours": 96,
+            "cutoff_time_to_tca_hours": 96,
+            "eligible_cdm_count": 3,
+            "latest_observed_risk_log10": -9.0,
+            "latest_observed_risk_probability": 1e-09,
+            "predicted_final_risk_log10": -17.729361534118652,
+            "predicted_final_risk_probability": 1.8648266451795794e-18,
+            "dangerous_event_probability": 0.0010899542830884457,
+            "probability_calibration": "independent_sigmoid",
+            "recommendation_confidence": 0.9989100457169116,
+            "prediction_interval": {
+              "lower_log10": -29.98540227561623,
+              "upper_log10": -5.473320792621074,
+              "lower_probability": 1.0341837855027857e-30,
+              "upper_probability": 3.362630961073367e-06,
+              "nominal_coverage": 0.9,
+              "method": "split_conformal_log10"
+            },
+            "recommendation": "NO_MANOEUVRE",
+            "physical_risk_threshold_log10": -6.0,
+            "physical_risk_threshold_probability": 1e-06,
+            "decision_threshold": 0.06659429520368576,
+            "miss_cost": 20.0,
+            "unnecessary_cost": 1.0,
+            "data_quality_warnings": [
+              "WIDE_PREDICTION_INTERVAL",
+              "INTERVAL_CROSSES_RISK_THRESHOLD",
+              "MODEL_DISAGREEMENT"
+            ],
+            "human_review_required": true,
+            "model_version": "og-2e70d0fd4733-96h",
+            "model_name": "xgboost",
+            "risk_model_name": "residual",
+            "advisory": true,
+            "explanation": null,
+            "audit_id": 5,
+            "stability": {
+              "observation_stability": 1.0,
+              "valid_scenarios": 5,
+              "agreeing_scenarios": 5,
+              "minimum_valid_scenarios": 3,
+              "review_rules": {
+                "agreement_threshold": 1.0,
+                "width_threshold_log10": 24.512081482995157,
+                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+              },
+              "human_review_required": false,
+              "review_reasons": []
+            },
+            "review": {
+              "mandatory_human_approval": true,
+              "priority_review": false,
+              "stability_lab_review_required": false,
+              "uncertainty_warning": true,
+              "uncertainty_warning_codes": [
+                "WIDE_PREDICTION_INTERVAL",
+                "INTERVAL_CROSSES_RISK_THRESHOLD"
+              ],
+              "data_quality_warnings": [],
+              "reasons": [
+                "WIDE_PREDICTION_INTERVAL",
+                "INTERVAL_CROSSES_RISK_THRESHOLD",
+                "MODEL_DISAGREEMENT"
+              ],
+              "recommendation": "NO_MANOEUVRE",
+              "dangerous_event_probability": 0.0010899542830884457,
+              "observation_stability": 1.0,
+              "recommendation_confidence": 0.9989100457169116
+            }
+          },
+          "eligible_cdm_count": 3,
+          "latest_observed_risk_log10": -9.0,
+          "persistence_final_risk_log10": -9.0
+        },
+        {
+          "horizon_hours": 120,
+          "status": "ready",
+          "prediction": {
+            "event_id": "test-fixture-alpha",
+            "horizon_hours": 120,
+            "cutoff_time_to_tca_hours": 120,
+            "eligible_cdm_count": 2,
+            "latest_observed_risk_log10": -10.0,
+            "latest_observed_risk_probability": 1e-10,
+            "predicted_final_risk_log10": -20.767115592956543,
+            "predicted_final_risk_probability": 1.7095602335017327e-21,
+            "dangerous_event_probability": 0.00768079049885273,
+            "probability_calibration": "independent_sigmoid",
+            "recommendation_confidence": 0.9923192095011473,
+            "prediction_interval": {
+              "lower_log10": -33.723834778815934,
+              "upper_log10": -7.810396407097151,
+              "lower_probability": 1.888709745305725e-34,
+              "upper_probability": 1.5474035643827415e-08,
+              "nominal_coverage": 0.9,
+              "method": "split_conformal_log10"
+            },
+            "recommendation": "NO_MANOEUVRE",
+            "physical_risk_threshold_log10": -6.0,
+            "physical_risk_threshold_probability": 1e-06,
+            "decision_threshold": 0.04104290530085564,
+            "miss_cost": 20.0,
+            "unnecessary_cost": 1.0,
+            "data_quality_warnings": [
+              "SPARSE_HISTORY",
+              "WIDE_PREDICTION_INTERVAL",
+              "MODEL_DISAGREEMENT",
+              "STABILITY_LOW_DATA_QUALITY"
+            ],
+            "human_review_required": true,
+            "model_version": "og-2e70d0fd4733-120h",
+            "model_name": "xgboost",
+            "risk_model_name": "residual",
+            "advisory": true,
+            "explanation": null,
+            "audit_id": 6,
+            "stability": {
+              "observation_stability": 1.0,
+              "valid_scenarios": 3,
+              "agreeing_scenarios": 3,
+              "minimum_valid_scenarios": 3,
+              "review_rules": {
+                "agreement_threshold": 1.0,
+                "width_threshold_log10": 25.913438371718783,
+                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+              },
+              "human_review_required": true,
+              "review_reasons": [
+                "STABILITY_LOW_DATA_QUALITY"
+              ]
+            },
+            "review": {
+              "mandatory_human_approval": true,
+              "priority_review": true,
+              "stability_lab_review_required": true,
+              "uncertainty_warning": true,
+              "uncertainty_warning_codes": [
+                "WIDE_PREDICTION_INTERVAL"
+              ],
+              "data_quality_warnings": [
+                "SPARSE_HISTORY"
+              ],
+              "reasons": [
+                "SPARSE_HISTORY",
+                "WIDE_PREDICTION_INTERVAL",
+                "MODEL_DISAGREEMENT",
+                "STABILITY_LOW_DATA_QUALITY"
+              ],
+              "recommendation": "NO_MANOEUVRE",
+              "dangerous_event_probability": 0.00768079049885273,
+              "observation_stability": 1.0,
+              "recommendation_confidence": 0.9923192095011473
+            }
+          },
+          "eligible_cdm_count": 2,
+          "latest_observed_risk_log10": -10.0,
+          "persistence_final_risk_log10": -10.0
+        }
+      ]
+    }
+  },
+  "POST /api/v1/forecast": {
+    "request": {
+      "event_id": "test-fixture-json",
+      "observations": [
+        {
+          "time_to_tca": 2.5,
+          "risk": -10
+        },
+        {
+          "time_to_tca": 2,
+          "risk": -11
+        }
+      ]
+    },
+    "response": {
+      "event_id": "test-fixture-json",
+      "forecasts": [
+        {
+          "horizon_hours": 48,
+          "status": "ready",
+          "prediction": {
+            "event_id": "test-fixture-json",
+            "horizon_hours": 48,
+            "cutoff_time_to_tca_hours": 48,
+            "eligible_cdm_count": 2,
+            "latest_observed_risk_log10": -11.0,
+            "latest_observed_risk_probability": 1e-11,
+            "predicted_final_risk_log10": -22.76566791534424,
+            "predicted_final_risk_probability": 1.7152683916089447e-23,
+            "dangerous_event_probability": 0.00011087369784945622,
+            "probability_calibration": "independent_sigmoid",
+            "recommendation_confidence": 0.9998891263021505,
+            "prediction_interval": {
+              "lower_log10": -31.82154902890808,
+              "upper_log10": -13.709786801780396,
+              "lower_probability": 1.5081723384783606e-32,
+              "upper_probability": 1.9508020271881886e-14,
+              "nominal_coverage": 0.9,
+              "method": "split_conformal_log10"
+            },
+            "recommendation": "NO_MANOEUVRE",
+            "physical_risk_threshold_log10": -6.0,
+            "physical_risk_threshold_probability": 1e-06,
+            "decision_threshold": 0.20930558443069458,
+            "miss_cost": 20.0,
+            "unnecessary_cost": 1.0,
+            "data_quality_warnings": [
+              "SPARSE_HISTORY",
+              "MISSING_CRITICAL_FEATURES",
+              "WIDE_PREDICTION_INTERVAL",
+              "STABILITY_LOW_DATA_QUALITY"
+            ],
+            "human_review_required": true,
+            "model_version": "og-2e70d0fd4733-48h",
+            "model_name": "xgboost",
+            "risk_model_name": "residual",
+            "advisory": true,
+            "explanation": null,
+            "audit_id": 7,
+            "stability": {
+              "observation_stability": 1.0,
+              "valid_scenarios": 3,
+              "agreeing_scenarios": 3,
+              "minimum_valid_scenarios": 3,
+              "review_rules": {
+                "agreement_threshold": 1.0,
+                "width_threshold_log10": 18.111762227127684,
+                "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+              },
+              "human_review_required": true,
+              "review_reasons": [
+                "STABILITY_LOW_DATA_QUALITY"
+              ]
+            },
+            "review": {
+              "mandatory_human_approval": true,
+              "priority_review": true,
+              "stability_lab_review_required": true,
+              "uncertainty_warning": true,
+              "uncertainty_warning_codes": [
+                "WIDE_PREDICTION_INTERVAL"
+              ],
+              "data_quality_warnings": [
+                "SPARSE_HISTORY",
+                "MISSING_CRITICAL_FEATURES"
+              ],
+              "reasons": [
+                "SPARSE_HISTORY",
+                "MISSING_CRITICAL_FEATURES",
+                "WIDE_PREDICTION_INTERVAL",
+                "STABILITY_LOW_DATA_QUALITY"
+              ],
+              "recommendation": "NO_MANOEUVRE",
+              "dangerous_event_probability": 0.00011087369784945622,
+              "observation_stability": 1.0,
+              "recommendation_confidence": 0.9998891263021505
+            }
+          },
+          "eligible_cdm_count": 2,
+          "latest_observed_risk_log10": -11.0,
+          "persistence_final_risk_log10": -11.0
+        },
+        {
+          "horizon_hours": 72,
+          "status": "insufficient_history",
+          "prediction": null,
+          "eligible_cdm_count": 0,
+          "latest_observed_risk_log10": null,
+          "persistence_final_risk_log10": null
+        },
+        {
+          "horizon_hours": 96,
+          "status": "insufficient_history",
+          "prediction": null,
+          "eligible_cdm_count": 0,
+          "latest_observed_risk_log10": null,
+          "persistence_final_risk_log10": null
+        },
+        {
+          "horizon_hours": 120,
+          "status": "insufficient_history",
+          "prediction": null,
+          "eligible_cdm_count": 0,
+          "latest_observed_risk_log10": null,
+          "persistence_final_risk_log10": null
+        }
+      ]
+    }
+  },
+  "GET /api/v1/audit": {
+    "total": 4,
+    "offset": 0,
+    "limit": 2,
+    "items": [
+      {
+        "audit_id": 6,
+        "event_id": "test-fixture-alpha",
+        "predicted_at_utc": "2026-12-12T13:47:21.149686+00:00",
+        "model_recommendation": "NO_MANOEUVRE",
+        "operator_action": null,
+        "selected_action": null,
+        "override_reason": null,
+        "operator_recorded_at_utc": null,
+        "model_version": "og-2e70d0fd4733-120h",
+        "horizon_hours": 120,
+        "source": "uploaded_csv",
+        "provenance": {
+          "raw_file_sha256": "816d63b84a0c5e8e50290df07568d1830b1b8540c28c8459fa2bf0ae8ac19d44",
+          "eligible_observations_sha256": "2180756cb4fbf53abe1e1c71192c0156103b5c4dc0fa2ae4e46ae436730e9b5e",
+          "normalization_version": "orbitguard-cdm-v1",
+          "feature_pipeline_version": "sha256:ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682"
+        },
+        "stability": {
+          "observation_stability": 1.0,
+          "valid_scenarios": 3,
+          "agreeing_scenarios": 3,
+          "minimum_valid_scenarios": 3,
+          "review_rules": {
+            "agreement_threshold": 1.0,
+            "width_threshold_log10": 25.913438371718783,
+            "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          },
+          "human_review_required": true,
+          "review_reasons": [
+            "STABILITY_LOW_DATA_QUALITY"
+          ]
+        },
+        "review_reasons": [
+          "SPARSE_HISTORY",
+          "WIDE_PREDICTION_INTERVAL",
+          "MODEL_DISAGREEMENT",
+          "STABILITY_LOW_DATA_QUALITY"
+        ],
+        "advisory": true
+      },
+      {
+        "audit_id": 5,
+        "event_id": "test-fixture-alpha",
+        "predicted_at_utc": "2026-12-12T13:47:21.149630+00:00",
+        "model_recommendation": "NO_MANOEUVRE",
+        "operator_action": null,
+        "selected_action": null,
+        "override_reason": null,
+        "operator_recorded_at_utc": null,
+        "model_version": "og-2e70d0fd4733-96h",
+        "horizon_hours": 96,
+        "source": "uploaded_csv",
+        "provenance": {
+          "raw_file_sha256": "816d63b84a0c5e8e50290df07568d1830b1b8540c28c8459fa2bf0ae8ac19d44",
+          "eligible_observations_sha256": "77721ffe9a745751b0934f0a8cf7969ed7ea3448a35b2ebd6f50f0170ec0b972",
+          "normalization_version": "orbitguard-cdm-v1",
+          "feature_pipeline_version": "sha256:ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682"
+        },
+        "stability": {
+          "observation_stability": 1.0,
+          "valid_scenarios": 5,
+          "agreeing_scenarios": 5,
+          "minimum_valid_scenarios": 3,
+          "review_rules": {
+            "agreement_threshold": 1.0,
+            "width_threshold_log10": 24.512081482995157,
+            "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+          },
+          "human_review_required": false,
+          "review_reasons": []
+        },
+        "review_reasons": [
+          "WIDE_PREDICTION_INTERVAL",
+          "INTERVAL_CROSSES_RISK_THRESHOLD",
+          "MODEL_DISAGREEMENT"
+        ],
+        "advisory": true
+      }
+    ]
+  },
+  "GET /api/v1/decisions/{audit_id}/assessment": {
+    "path": "/api/v1/decisions/1/assessment",
+    "blind": {
+      "request_include_outcome": false,
+      "content_type": "text/html; charset=utf-8",
+      "content_disposition": "attachment; filename=\"orbitguard-assessment-1.html\"",
+      "includes_revealed_outcome": false
+    },
+    "after_reveal": {
+      "request_include_outcome": true,
+      "content_type": "text/html; charset=utf-8",
+      "content_disposition": "attachment; filename=\"orbitguard-assessment-1.html\"",
+      "includes_revealed_outcome": true
+    }
+  },
+  "HTTP 409 before outcome reveal": {
+    "error": {
+      "code": "OUTCOME_NOT_REVEALED",
+      "message": "Reveal the held-out outcome for this advisory first."
+    }
+  },
+  "HTTP 422 invalid CSV": {
+    "error": {
+      "code": "INVALID_CSV",
+      "message": "CSV column validation failed.",
+      "fields": [
+        {
+          "location": [
+            "header",
+            "risk"
+          ],
+          "message": "Required column is missing."
+        }
+      ]
     }
   },
   "HTTP 404": {

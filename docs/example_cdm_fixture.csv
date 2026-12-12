@@ -1,0 +1,10 @@
+event_id,time_to_tca,risk,miss_distance,relative_speed,t_sigma_r,c_sigma_r
+test-fixture-alpha,5.5,-12,1800,12800,42,25
+test-fixture-alpha,5,-10,1550,12800,40,23
+test-fixture-alpha,4,-9,1200,12800,38,21
+test-fixture-alpha,3,-7,850,12800,36,19
+test-fixture-alpha,2,-6.5,720,12800,34,17
+test-fixture-alpha,1.75,-4,400,12800,33,16
+test-fixture-beta,2.5,-10,1900,11300,,
+test-fixture-beta,2,-11,2000,11300,,
+test-fixture-beta,1.5,-12,2200,11300,,

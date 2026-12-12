@@ -10,20 +10,16 @@ import numpy as np
 import pandas as pd
 
 from app.audit import AuditDecisionConflict, DecisionAudit
+from app.errors import ServiceError
+from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
 from ml.evaluation import choose_threshold, decisions
 from ml.features import HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, probability
 from ml.inference import Explainer, predict
-from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, assess
+from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, QUALITY_CODES, assess
 
 LOGGER = logging.getLogger(__name__)
-
-
-class ServiceError(Exception):
-    def __init__(self, status: int, code: str, message: str):
-        self.status = status
-        self.code = code
-        self.message = message
+UNCERTAINTY_CODES = frozenset({"WIDE_PREDICTION_INTERVAL", "INTERVAL_CROSSES_RISK_THRESHOLD"})
 
 
 def finite(value: float) -> float | None:
@@ -156,41 +152,62 @@ class OrbitGuard:
     def catalog_stability(self, event_id: str, horizon: int) -> dict:
         return self.stability(event_id, horizon)
 
-    def record(self, prediction: dict, source: str) -> dict:
+    def audit_store(self) -> DecisionAudit:
         if self.audit is None:
             raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision audit database is unavailable.")
+        return self.audit
+
+    def record(self, prediction: dict, source: str, rows: pd.DataFrame) -> dict:
+        audit = self.audit_store()
         try:
-            audit_id = self.audit.record(prediction, source)
+            audit_id = audit.record(prediction, source, observation_provenance(rows, prediction["horizon_hours"]))
         except sqlite3.Error as error:
             LOGGER.exception("Failed to record advisory decision")
             raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision could not be recorded.") from error
         return {**prediction, "audit_id": audit_id}
 
-    def prediction(self, event_id: str, horizon: int, explain: bool = True,
-                   rows: pd.DataFrame | None = None) -> dict:
+    def prepare_prediction(self, event_id: str, horizon: int, explain: bool, rows: pd.DataFrame | None) -> dict:
         self.model(horizon)
         if rows is not None:
             prediction = self.compute(event_id, horizon, rows, explain)
             report = self.stability(event_id, horizon, ratios=(), rows=rows)
-            source = "submitted_cdms"
         else:
             prediction = self.catalog_prediction(event_id, horizon, explain)
             report = self.catalog_stability(event_id, horizon)
-            source = "held_out_replay"
         summary = StabilitySummary.model_validate(report).model_dump()
-        flags = prediction["data_quality_warnings"] + summary["review_reasons"]
-        return self.record({**prediction, "stability": summary, "data_quality_warnings": flags,
-                            "human_review_required": bool(flags)}, source)
+        warnings = prediction["data_quality_warnings"]
+        flags = warnings + summary["review_reasons"]
+        uncertainty = [code for code in warnings if code in UNCERTAINTY_CODES]
+        review = {
+            "mandatory_human_approval": True,
+            "priority_review": summary["human_review_required"],
+            "stability_lab_review_required": summary["human_review_required"],
+            "uncertainty_warning": bool(uncertainty),
+            "uncertainty_warning_codes": uncertainty,
+            "data_quality_warnings": [code for code in warnings if code in QUALITY_CODES],
+            "reasons": list(dict.fromkeys(flags)),
+            "recommendation": prediction["recommendation"],
+            "dangerous_event_probability": prediction["dangerous_event_probability"],
+            "observation_stability": summary["observation_stability"],
+            "recommendation_confidence": prediction["recommendation_confidence"],
+        }
+        return {**prediction, "stability": summary, "data_quality_warnings": flags,
+                "human_review_required": bool(flags), "review": review}
+
+    def prediction(self, event_id: str, horizon: int, explain: bool = True,
+                   rows: pd.DataFrame | None = None) -> dict:
+        prediction = self.prepare_prediction(event_id, horizon, explain, rows)
+        source = "held_out_replay" if rows is None else "submitted_cdms"
+        return self.record(prediction, source, self.rows(event_id) if rows is None else rows)
 
     def operator_decision(self, audit_id: int, action: str | None = None,
                           decision: str | None = None, reason: str | None = None) -> dict:
-        if self.audit is None:
-            raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision audit database is unavailable.")
+        audit = self.audit_store()
         try:
             if action is None:
-                record = self.audit.operator_record(audit_id)
+                record = audit.operator_record(audit_id)
             else:
-                record = self.audit.adjudicate(audit_id, action, decision, reason)
+                record = audit.adjudicate(audit_id, action, decision, reason)
         except AuditDecisionConflict as error:
             raise ServiceError(409, "OPERATOR_DECISION_EXISTS", str(error)) from error
         except ValueError as error:
@@ -203,13 +220,82 @@ class OrbitGuard:
         return record
 
     def forecast(self, event_id: str) -> dict:
+        return self._forecast(event_id, self.rows(event_id), catalog=True)
+
+    def custom_forecast(self, event_id: str, rows: pd.DataFrame, explain: bool = False,
+                        raw_file_sha256: str | None = None) -> dict:
+        self.ready()
+        return self._forecast(event_id, rows, catalog=False, explain=explain, raw_file_sha256=raw_file_sha256)
+
+    def _forecast(self, event_id: str, rows: pd.DataFrame, *, catalog: bool, explain: bool = False,
+                  raw_file_sha256: str | None = None) -> dict:
+        available = self.available_horizons
+        horizons = available if catalog else HORIZONS
+        forecasts, ready = [], []
+        for horizon in horizons:
+            eligible = eligible_rows(rows, horizon)
+            risks = eligible.loc[eligible[RISK].le(0), RISK]
+            latest = float(risks.iloc[-1]) if not risks.empty else None
+            status = "model_unavailable" if horizon not in available else "insufficient_history"
+            item = {"horizon_hours": horizon, "status": status, "prediction": None,
+                    "eligible_cdm_count": len(eligible), "latest_observed_risk_log10": latest,
+                    "persistence_final_risk_log10": latest}
+            if latest is not None and horizon in available:
+                prediction = self.prepare_prediction(event_id, horizon, explain, None if catalog else eligible)
+                provenance = observation_provenance(eligible, horizon, raw_file_sha256)
+                item.update(status="ready", prediction=prediction)
+                ready.append((prediction, provenance))
+            forecasts.append(item)
+        if ready:
+            audit = self.audit_store()
+            source = "held_out_replay" if catalog else "uploaded_csv" if raw_file_sha256 else "submitted_cdms"
+            try:
+                audit_ids = iter(audit.record_many(ready, source))
+            except sqlite3.Error as error:
+                LOGGER.exception("Failed to record multi-horizon advisory decisions")
+                raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decisions could not be recorded.") from error
+            for item in forecasts:
+                if item["prediction"] is not None:
+                    item["prediction"]["audit_id"] = next(audit_ids)
+        return {"event_id": event_id, "forecasts": forecasts}
+
+    def audit_history(self, event_id: str | None, offset: int, limit: int) -> dict:
+        audit = self.audit_store()
+        try:
+            return audit.history(event_id, offset, limit)
+        except sqlite3.Error as error:
+            LOGGER.exception("Failed to read decision audit history")
+            raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision audit history could not be read.") from error
+
+    def assessment(self, audit_id: int, include_outcome: bool) -> tuple[dict, dict | None]:
+        audit = self.audit_store()
+        try:
+            record = audit.assessment(audit_id)
+        except sqlite3.Error as error:
+            LOGGER.exception("Failed to read assessment snapshot")
+            raise ServiceError(503, "AUDIT_UNAVAILABLE", "The assessment could not be read.") from error
+        if record is None:
+            raise ServiceError(404, "AUDIT_RECORD_NOT_FOUND", "The requested audit record does not exist.")
+        if not include_outcome:
+            return record, None
+        if record["source"] != "held_out_replay" or not record["outcome_revealed"]:
+            raise ServiceError(409, "OUTCOME_NOT_REVEALED", "Reveal the held-out outcome for this advisory first.")
+        return record, self.outcome(record["event_id"])
+
+    def outcome(self, event_id: str, audit_id: int | None = None) -> dict:
         self.rows(event_id)
-        return {"event_id": event_id, "forecasts": [
-            {"horizon_hours": horizon, "status": "ready",
-             "prediction": self.prediction(event_id, horizon, explain=False)}
-            if event_id in self.index[horizon] else
-            {"horizon_hours": horizon, "status": "insufficient_history", "prediction": None}
-            for horizon in self.available_horizons]}
+        label = self.ready()["outcomes"][event_id]
+        if audit_id is not None:
+            audit = self.audit_store()
+            try:
+                matched = audit.reveal_outcome(audit_id, event_id)
+            except sqlite3.Error as error:
+                LOGGER.exception("Failed to record assessment reveal")
+                raise ServiceError(503, "AUDIT_UNAVAILABLE", "The outcome reveal could not be recorded.") from error
+            if not matched:
+                raise ServiceError(404, "AUDIT_RECORD_NOT_FOUND", "The advisory does not match this held-out event.")
+        return {**label, "final_risk_probability": probability(label["final_risk_log10"]),
+                "physical_risk_threshold_log10": self.model(48)["risk_threshold"], "target": "final_recorded_cdm_risk"}
 
     def simulation(self, horizon: int, miss: float, unnecessary: float,
                    thresholds: list[float] | None) -> dict:
