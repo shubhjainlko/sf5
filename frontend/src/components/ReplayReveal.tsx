@@ -57,15 +57,12 @@ export function ReplayReveal({
 
   return (
     <div className="space-y-4">
-      {/* Focused Replay Chart Stage */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#243554] bg-[#111A2D] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-subtle bg-surface px-5 py-4">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-secondary">
             Mission Replay
           </span>
-          <h2 className="font-mono text-lg font-bold text-[#F1F5F9]">
-            {detail.summary.event_id}
-          </h2>
+          <h2 className="mt-0.5 font-mono text-lg font-bold text-ink">{detail.summary.event_id}</h2>
         </div>
 
         <div className="flex items-center gap-3">
@@ -76,7 +73,7 @@ export function ReplayReveal({
               disabled={revealing}
               {...pressProps}
               onClick={onReveal}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F2A93B] px-5 py-2.5 text-sm font-bold text-[#070C16] hover:bg-[#f5b656] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F2A93B] px-5 py-2.5 text-sm font-bold text-[#05080F] transition hover:opacity-90 disabled:opacity-50"
             >
               <Unlock className="h-4 w-4" aria-hidden="true" />
               <span>{revealing ? "Revealing..." : "Reveal final CDM"}</span>
@@ -87,18 +84,17 @@ export function ReplayReveal({
               data-testid="replay-reset-btn"
               {...pressProps}
               onClick={onReset}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#354C75] bg-[#0B1324] px-4 py-2.5 text-sm font-semibold text-[#F1F5F9] hover:border-[#5CC2F2]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accentCyan/60"
             >
-              <RotateCcw className="h-4 w-4 text-[#5CC2F2]" aria-hidden="true" />
+              <RotateCcw className="h-4 w-4 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
               <span>Reset to T-48h</span>
             </motion.button>
           )}
         </div>
       </div>
 
-      {/* Outcome Banner Upon Reveal */}
       {error && (
-        <div className="rounded-xl border border-[#C8412D]/60 bg-[#C8412D]/15 px-4 py-3 text-sm text-[#F27D6D]">
+        <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-3 text-sm text-[#B91C1C] dark:text-[#F87171]">
           {error}
         </div>
       )}
@@ -111,12 +107,12 @@ export function ReplayReveal({
           transition={{ duration: motionReduced ? 0.14 : 0.32, ease: MOTION_EASE_OUT }}
           className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 ${
             banner.tone === "red"
-              ? "border-[#C8412D] bg-[#C8412D]/15 text-[#F27D6D]"
+              ? "border-[#E5533D] bg-[#E5533D]/15 text-[#B91C1C] dark:text-[#F87171]"
               : banner.tone === "teal"
-                ? "border-[#2BB3A8] bg-[#2BB3A8]/15 text-[#2BB3A8]"
+                ? "border-[#2BB3A8] bg-[#2BB3A8]/15 text-[#0F766E] dark:text-[#2BB3A8]"
                 : banner.tone === "amber"
-                  ? "border-[#F2A93B] bg-[#F2A93B]/15 text-[#F2A93B]"
-                  : "border-[#5CC2F2] bg-[#5CC2F2]/15 text-[#5CC2F2]"
+                  ? "border-[#F2A93B] bg-[#F2A93B]/15 text-[#B45309] dark:text-[#F2A93B]"
+                  : "border-[#0284C7] bg-[#22D3EE]/12 text-[#0284C7] dark:text-[#22D3EE]"
           }`}
         >
           <div className="flex items-center gap-3">
@@ -125,16 +121,15 @@ export function ReplayReveal({
             ) : (
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
             )}
-            <span className="font-display text-lg font-bold text-[#F1F5F9]">{banner.text}</span>
+            <span className="font-display text-lg font-bold text-ink">{banner.text}</span>
           </div>
 
-          <span className="font-mono text-sm font-bold text-[#F1F5F9] tabular-nums">
+          <span className="font-mono text-sm font-bold tabular-nums text-ink">
             Final risk: {replayData.final_risk.toFixed(2)} log10
           </span>
         </motion.div>
       )}
 
-      {/* Interactive Chart with Animated T-48h Curtain */}
       <RiskChart
         eventId={`${detail.summary.event_id}-replay`}
         cdmHistory={detail.cdm_history}

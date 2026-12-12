@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   fetchAuditLogs,
   fetchEvaluation,
@@ -7,26 +9,23 @@ import {
   fetchHealth,
   isMockModeEnabled,
 } from "./api/client";
-import { AppShell } from "./components/AppShell";
+import { AppSidebar } from "./components/AppSidebar";
+import { TopBar } from "./components/TopBar";
 import { AuditToast, type AuditToastData } from "./components/AuditToast";
-import { DetailsDrawer, type DetailsSection } from "./components/DetailsDrawer";
+import { EventTimeline } from "./components/EventTimeline";
 import { EventDetail } from "./components/EventDetail";
-import { EventList } from "./components/EventList";
 import { TradeoffSlider } from "./components/TradeoffSlider";
-import { EvaluationView } from "./views/EvaluationView";
-import { LandingView } from "./views/LandingView";
-import { MissionControlView } from "./views/MissionControlView";
-import { MissionReplayView } from "./views/MissionReplayView";
-import { StabilityLabView } from "./views/StabilityLabView";
+import { useLiteMode } from "./context/LiteModeContext";
+import { PAGE_TRANSITION } from "./motion";
 import {
   MOCK_CURATED_DEMOS,
+  MOCK_EVALUATION,
   MOCK_EVENT_DETAILS,
   MOCK_EVENT_SUMMARIES,
   MOCK_HEALTH,
 } from "./mocks/sampleEvents";
 import type {
   AuditLogEntry,
-  ConsoleTab,
   CuratedDemos,
   EvaluationReportResponse,
   EventDetailResponse,
@@ -34,22 +33,126 @@ import type {
   EventSummary,
   HealthResponse,
 } from "./types/api";
+import { LandingView } from "./views/LandingView";
+import { LoginView } from "./views/LoginView";
+import { MissionControlView } from "./views/MissionControlView";
+import { MissionReplayView } from "./views/MissionReplayView";
+import { StabilityLabView } from "./views/StabilityLabView";
+import { EvaluationView } from "./views/EvaluationView";
+import { AuditLogView } from "./views/AuditLogView";
 
-const CALLSIGN_STORAGE_KEY = "orbitguard-callsign";
+function CollisionCenterRoute({
+  detail,
+  loading,
+  apiOnline,
+  isMockMode,
+  activeCostRatio,
+  onSyncEventId,
+  onAuditRecorded,
+  onReplayRevealed,
+}: {
+  detail: EventDetailResponse | null;
+  loading: boolean;
+  apiOnline: boolean;
+  isMockMode: boolean;
+  activeCostRatio: number;
+  onSyncEventId: (eventId: string) => void;
+  onAuditRecorded: (entry: AuditLogEntry) => void;
+  onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
+}) {
+  const { id } = useParams<{ id: string }>();
 
-function readInitialCallsign(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    return window.localStorage.getItem(CALLSIGN_STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
+  useEffect(() => {
+    if (id) {
+      onSyncEventId(decodeURIComponent(id));
+    }
+  }, [id, onSyncEventId]);
+
+  return (
+    <EventDetail
+      detail={detail}
+      loading={loading}
+      apiOnline={apiOnline}
+      isMockMode={isMockMode}
+      activeCostRatio={activeCostRatio}
+      onAuditRecorded={onAuditRecorded}
+      onReplayRevealed={onReplayRevealed}
+    />
+  );
+}
+
+function EventSelectorRibbon({
+  events,
+  curatedDemos,
+  selectedEventId,
+  onSelectEvent,
+}: {
+  events: EventSummary[];
+  curatedDemos: CuratedDemos;
+  selectedEventId: string;
+  onSelectEvent: (eventId: string) => void;
+}) {
+  const presets = [
+    { label: "Rising Risk", id: curatedDemos.rising_risk_event_id },
+    { label: "Fragile Review", id: curatedDemos.fragile_event_id },
+    { label: "Low Risk", id: curatedDemos.low_risk_event_id },
+  ].filter((p): p is { label: string; id: string } => Boolean(p.id));
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-subtle bg-surface px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
+          Presets:
+        </span>
+        {presets.map((preset) => {
+          const active = preset.id === selectedEventId;
+          return (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => onSelectEvent(preset.id)}
+              className={`min-h-[36px] rounded-xl border px-3 font-mono text-xs font-medium transition ${
+                active
+                  ? "border-accentCyan bg-accentCyan/15 text-ink"
+                  : "border-subtle bg-elevated/60 text-secondary hover:text-ink"
+              }`}
+            >
+              {preset.label} ({preset.id})
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor="active-conjunction-select"
+          className="font-mono text-[11px] uppercase tracking-wider text-secondary"
+        >
+          Active Event
+        </label>
+        <select
+          id="active-conjunction-select"
+          value={selectedEventId}
+          onChange={(e) => onSelectEvent(e.target.value)}
+          className="min-h-[38px] rounded-xl border border-subtle bg-elevated px-3 font-mono text-xs text-ink focus:border-accentCyan focus:outline-none"
+        >
+          {events.map((ev) => (
+            <option key={ev.event_id} value={ev.event_id}>
+              {ev.event_id} · {ev.decision} ({ev.stability_status})
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
 }
 
 export function App() {
+  const navigate = useNavigate();
   const mockMode = isMockModeEnabled();
-  const [activeTab, setActiveTab] = useState<ConsoleTab>("landing");
-  const [callsign, setCallsign] = useState<string>(readInitialCallsign);
+  const { motionReduced } = useLiteMode();
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [health, setHealth] = useState<HealthResponse>(MOCK_HEALTH);
   const [apiOnline, setApiOnline] = useState(false);
 
@@ -62,303 +165,319 @@ export function App() {
     MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length
   );
   const [curatedDemos, setCuratedDemos] = useState<CuratedDemos>(MOCK_CURATED_DEMOS);
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(
-    MOCK_CURATED_DEMOS.rising_risk_event_id ?? MOCK_EVENT_SUMMARIES[0]?.event_id ?? null
+  const [selectedEventId, setSelectedEventId] = useState<string>(
+    MOCK_CURATED_DEMOS.rising_risk_event_id ?? MOCK_EVENT_SUMMARIES[0]?.event_id ?? "EVT-00042"
   );
+
+  const [filter, setFilter] = useState<EventQueueFilter>("all");
+  const [search, setSearch] = useState("");
+  const [costRatio, setCostRatio] = useState(25);
+
   const [detail, setDetail] = useState<EventDetailResponse | null>(
     MOCK_EVENT_DETAILS["EVT-00042"] ?? null
   );
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [filter, setFilter] = useState<EventQueueFilter>("all");
-  const [search, setSearch] = useState("");
-  const [costRatio, setCostRatio] = useState<number>(50);
 
-  const [evaluationReport, setEvaluationReport] =
-    useState<EvaluationReportResponse | null>(null);
+  const [evaluationReport, setEvaluationReport] = useState<EvaluationReportResponse | null>(
+    mockMode ? MOCK_EVALUATION : null
+  );
   const [loadingEvaluation, setLoadingEvaluation] = useState(false);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
 
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [auditToast, setAuditToast] = useState<AuditToastData | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [detailsSection, setDetailsSection] = useState<DetailsSection>("cdm");
 
+  // Initial health & evaluation check (skips network completely when VITE_USE_MOCK=true)
   useEffect(() => {
-    let active = true;
-    fetchHealth()
-      .then((res) => {
-        if (!active) return;
-        setHealth(res);
-        setCostRatio(res.default_cost_ratio);
-        setApiOnline(!mockMode);
-      })
-      .catch(() => {
-        if (!active) return;
-        setApiOnline(false);
-      });
+    if (mockMode) {
+      setApiOnline(false);
+      setHealth(MOCK_HEALTH);
+      setEvaluationReport(MOCK_EVALUATION);
+      return;
+    }
+
+    let cancelled = false;
+    async function bootLiveApi() {
+      try {
+        const h = await fetchHealth();
+        if (cancelled) return;
+        setHealth(h);
+        setApiOnline(true);
+        setCostRatio(Math.round(h.default_cost_ratio || 25));
+
+        try {
+          const evalRes = await fetchEvaluation();
+          if (!cancelled) {
+            setEvaluationReport(evalRes);
+          }
+        } catch {
+          // Leave evaluation null until triggered cleanly
+        }
+      } catch {
+        if (!cancelled) {
+          setApiOnline(false);
+        }
+      }
+    }
+
+    void bootLiveApi();
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, [mockMode]);
 
+  // Queue fetch (offline/mock filtering stays purely local when mockMode=true or API unreachable)
   useEffect(() => {
-    let active = true;
-    fetchEvents({ filter, search, limit: 80, costRatio })
-      .then((res) => {
-        if (!active) return;
-        setApiOnline(!mockMode);
+    let cancelled = false;
+
+    function applyMockQueue() {
+      const q = search.trim().toLowerCase();
+      const filtered = MOCK_EVENT_SUMMARIES.filter((ev) => {
+        if (q && !ev.event_id.toLowerCase().includes(q)) return false;
+        if (filter === "manoeuvre") return ev.decision === "MANOEUVRE";
+        if (filter === "flagged") return ev.stability_status !== "FIRM";
+        if (filter === "safe") return ev.decision === "SAFE";
+        return true;
+      });
+      setEvents(filtered);
+      setTotalEvents(MOCK_EVENT_SUMMARIES.length);
+      setManoeuvreCount(MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length);
+      setFlaggedCount(MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length);
+      setCuratedDemos(MOCK_CURATED_DEMOS);
+    }
+
+    if (mockMode) {
+      applyMockQueue();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    async function loadQueue() {
+      try {
+        const res = await fetchEvents({
+          filter,
+          search,
+          limit: 120,
+          costRatio,
+        });
+        if (cancelled) return;
+        setApiOnline(true);
         setEvents(res.events);
         setTotalEvents(res.total);
         setManoeuvreCount(res.manoeuvre_count);
         setFlaggedCount(res.flagged_count);
         setCuratedDemos(res.curated_demos);
-        setSelectedEventId((prev) => {
-          if (prev) return prev;
-          return res.curated_demos.rising_risk_event_id ?? res.events[0]?.event_id ?? null;
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setApiOnline(false);
-        const threshold = 1 / (1 + costRatio);
-        const updatedMock = MOCK_EVENT_SUMMARIES.map((ev) => ({
-          ...ev,
-          decision: (ev.manoeuvre_probability >= threshold ? "MANOEUVRE" : "SAFE") as
-            | "MANOEUVRE"
-            | "SAFE",
-        }));
-        const filtered = updatedMock.filter((ev) => {
-          const matchesSearch = ev.event_id.toLowerCase().includes(search.toLowerCase());
-          const matchesFilter =
-            filter === "all" ||
-            (filter === "flagged" && ev.stability_status !== "FIRM") ||
-            (filter === "manoeuvre" && ev.decision === "MANOEUVRE") ||
-            (filter === "safe" && ev.decision === "SAFE");
-          return matchesSearch && matchesFilter;
-        });
-        setEvents(filtered);
-        setTotalEvents(filtered.length);
-        setCuratedDemos(MOCK_CURATED_DEMOS);
-        setManoeuvreCount(updatedMock.filter((e) => e.decision === "MANOEUVRE").length);
-        setFlaggedCount(updatedMock.filter((e) => e.stability_status !== "FIRM").length);
-        setSelectedEventId((prev) =>
-          prev && MOCK_EVENT_DETAILS[prev]
-            ? prev
-            : (MOCK_CURATED_DEMOS.rising_risk_event_id ?? updatedMock[0]?.event_id ?? null)
-        );
-      });
-    return () => {
-      active = false;
-    };
-  }, [filter, search, costRatio, mockMode]);
 
+        setSelectedEventId((prev) => {
+          if (prev && res.events.some((ev) => ev.event_id === prev)) {
+            return prev;
+          }
+          const preferred = res.curated_demos.rising_risk_event_id ?? res.events[0]?.event_id;
+          return preferred ?? prev;
+        });
+      } catch {
+        if (!cancelled) {
+          setApiOnline(false);
+          applyMockQueue();
+        }
+      }
+    }
+
+    void loadQueue();
+    return () => {
+      cancelled = true;
+    };
+  }, [mockMode, filter, search, costRatio]);
+
+  // Load EventDetail whenever selectedEventId or costRatio changes
   useEffect(() => {
     if (!selectedEventId) {
       setDetail(null);
       return;
     }
 
-    let active = true;
-    if (!apiOnline && !mockMode) {
-      const mockDetail = MOCK_EVENT_DETAILS[selectedEventId] ?? null;
-      if (!mockDetail) {
-        setDetail(null);
-        return;
+    let cancelled = false;
+
+    function fallbackMockDetail(eventId: string): EventDetailResponse | null {
+      return (
+        MOCK_EVENT_DETAILS[eventId] ??
+        MOCK_EVENT_DETAILS[MOCK_CURATED_DEMOS.rising_risk_event_id ?? "EVT-00042"] ??
+        null
+      );
+    }
+
+    if (mockMode) {
+      const mock = fallbackMockDetail(selectedEventId);
+      setDetail(mock);
+      setLoadingDetail(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    async function loadDetail() {
+      setLoadingDetail(true);
+      try {
+        const res = await fetchEventDetail(selectedEventId, costRatio);
+        if (!cancelled) {
+          setDetail(res);
+          setApiOnline(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setDetail(fallbackMockDetail(selectedEventId));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingDetail(false);
+        }
       }
-      const threshold = 1 / (1 + costRatio);
-      const nextDecision =
-        mockDetail.summary.manoeuvre_probability >= threshold ? "MANOEUVRE" : "SAFE";
-      setDetail({
-        ...mockDetail,
-        summary: { ...mockDetail.summary, decision: nextDecision },
-        baseline_comparison: {
-          ...mockDetail.baseline_comparison,
-          orbitguard_decision: nextDecision,
-        },
-        decision_threshold: threshold,
-      });
-      return;
     }
 
-    setLoadingDetail(true);
-    fetchEventDetail(selectedEventId, costRatio)
-      .then((res) => {
-        if (!active) return;
-        setDetail(res);
-      })
-      .catch(() => {
-        if (!active) return;
-        setDetail(MOCK_EVENT_DETAILS[selectedEventId] ?? null);
-      })
-      .finally(() => {
-        if (active) setLoadingDetail(false);
-      });
-
+    void loadDetail();
     return () => {
-      active = false;
+      cancelled = true;
     };
-  }, [selectedEventId, costRatio, apiOnline, mockMode]);
+  }, [selectedEventId, costRatio, mockMode]);
 
-  function runEvaluationFetch() {
-    setLoadingEvaluation(true);
-    setEvaluationError(null);
-    fetchEvaluation()
-      .then((res) => {
-        setEvaluationReport(res);
-        if (!mockMode) setApiOnline(true);
-      })
-      .catch((err: unknown) => {
-        setEvaluationReport(null);
-        setEvaluationError(
-          err instanceof Error
-            ? `${err.message} — start backend (:8000) or enable VITE_USE_MOCK=true`
-            : "Evaluation backend offline"
-        );
-      })
-      .finally(() => {
-        setLoadingEvaluation(false);
-      });
-  }
-
-  useEffect(() => {
-    if (!apiOnline && !mockMode) return;
-    let active = true;
-    setLoadingEvaluation(true);
-    setEvaluationError(null);
-    fetchEvaluation()
-      .then((res) => {
-        if (active) setEvaluationReport(res);
-      })
-      .catch(() => {
-        if (active) setEvaluationReport(null);
-      })
-      .finally(() => {
-        if (active) setLoadingEvaluation(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [apiOnline, mockMode]);
-
-  function refreshAuditLogs() {
-    if (!apiOnline && !mockMode) return;
+  const refreshAuditLogs = useCallback(async () => {
+    if (mockMode) return;
     setLoadingAudit(true);
-    fetchAuditLogs(100)
-      .then((res) => setAuditEntries(res.entries))
-      .finally(() => setLoadingAudit(false));
-  }
+    try {
+      const res = await fetchAuditLogs(60);
+      setAuditEntries(res.entries);
+    } catch {
+      // Preserve locally appended entries cleanly when offline
+    } finally {
+      setLoadingAudit(false);
+    }
+  }, [mockMode]);
 
   useEffect(() => {
-    if (apiOnline || mockMode) {
-      refreshAuditLogs();
-    }
-  }, [apiOnline, mockMode]);
+    void refreshAuditLogs();
+  }, [refreshAuditLogs]);
 
-  function handleSelectDemo(eventId: string) {
-    if (
-      activeTab === "mission" ||
-      activeTab === "evaluation" ||
-      activeTab === "audit"
-    ) {
-      setActiveTab("event");
-    }
-    setFilter("all");
-    setSearch("");
-    setSelectedEventId(eventId);
-  }
-
-  function handleInspectEvent(eventId: string, targetTab: ConsoleTab = "event") {
-    setSelectedEventId(eventId);
-    if (targetTab === "audit") {
-      openDetailsDrawer("audit");
+  const runEvaluationFetch = useCallback(async () => {
+    setEvaluationError(null);
+    if (mockMode) {
+      setEvaluationReport(MOCK_EVALUATION);
       return;
     }
-    setActiveTab(targetTab);
-  }
-
-  function openDetailsDrawer(section: DetailsSection = "cdm") {
-    setDetailsSection(section);
-    setDetailsOpen(true);
-    if (section === "audit") {
-      refreshAuditLogs();
+    setLoadingEvaluation(true);
+    try {
+      const res = await fetchEvaluation();
+      setEvaluationReport(res);
+      setApiOnline(true);
+    } catch (err) {
+      setEvaluationError(
+        err instanceof Error ? err.message : "Failed to load evaluation report from backend."
+      );
+    } finally {
+      setLoadingEvaluation(false);
     }
-  }
+  }, [mockMode]);
 
-  function handleAuditRecorded(entry: AuditLogEntry) {
+  const handleAuditRecorded = useCallback((entry: AuditLogEntry) => {
     setAuditEntries((prev) => [entry, ...prev]);
     setAuditToast({
       id: Date.now(),
       title: entry.action === "APPROVE" ? "Decision Approved" : "Decision Overridden",
       eventId: entry.event_id,
-      subtitle: `${entry.final_decision} · ${entry.model_version} · ${entry.data_hash.slice(0, 8)}`,
+      subtitle: `${entry.final_decision} logged · ${entry.model_version}`,
       tone: entry.action === "APPROVE" ? "teal" : "amber",
     });
-  }
+  }, []);
 
-  function handleReplayRevealed(eventId: string, finalRisk: number, modelVersion: string) {
-    setAuditToast({
-      id: Date.now(),
-      title: "Final CDM Revealed",
-      eventId,
-      subtitle: `Actual log10 risk ${finalRisk.toFixed(2)} · ${modelVersion}`,
-      tone: finalRisk >= -6 ? "red" : "teal",
-    });
-  }
+  const handleReplayRevealed = useCallback(
+    (eventId: string, finalRisk: number, modelVersion: string) => {
+      setAuditToast({
+        id: Date.now(),
+        title: "Final CDM Revealed",
+        eventId,
+        subtitle: `Actual risk ${finalRisk.toFixed(2)} log10 · ${modelVersion}`,
+        tone: finalRisk >= -6 ? "red" : "teal",
+      });
+    },
+    []
+  );
 
-  const showSplitQueue =
-    activeTab === "event" ||
-    activeTab === "replay" ||
-    activeTab === "stability" ||
-    activeTab === "tradeoff";
+  const selectedSummary = useMemo(() => {
+    return (
+      events.find((ev) => ev.event_id === selectedEventId) ??
+      detail?.summary ??
+      events[0] ??
+      null
+    );
+  }, [events, selectedEventId, detail]);
 
-  const selectedSummary =
-    events.find((ev) => ev.event_id === selectedEventId) ?? detail?.summary ?? null;
+  function renderDashboardShell(child: React.ReactNode, pageKey: string) {
+    return (
+      <div className="bg-starfield flex min-h-screen flex-col bg-canvas text-ink md:flex-row">
+        <AppSidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          selectedEventId={selectedEventId}
+        />
 
-  function handleCallsignChange(next: string) {
-    setCallsign(next);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(CALLSIGN_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage error
-      }
-    }
-  }
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            events={events}
+            searchQuery={search}
+            onSearchChange={setSearch}
+            onSelectEvent={setSelectedEventId}
+            apiOnline={apiOnline}
+            useMock={mockMode}
+          />
 
-  function handleTabChange(tab: ConsoleTab) {
-    if (tab === "audit") {
-      openDetailsDrawer("audit");
-      return;
-    }
-    setActiveTab(tab);
+          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
+            <motion.div
+              key={pageKey}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={motionReduced ? { duration: 0.12 } : PAGE_TRANSITION}
+            >
+              {child}
+            </motion.div>
+          </main>
+
+          <footer className="border-t border-subtle bg-surface/65 px-4 py-3 text-xs text-secondary sm:px-6">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
+              <span>
+                Recommendation only. An operator approves every action. Final-CDM risk is a modeled
+                proxy trained on ESA Kelvins data.
+              </span>
+              <span className="font-mono text-[11px] text-secondary">
+                Neural Knights · StarForge SW-5
+              </span>
+            </div>
+          </footer>
+        </div>
+
+        <AuditToast toast={auditToast} onDismiss={() => setAuditToast(null)} />
+      </div>
+    );
   }
 
   return (
-    <>
-      <AppShell
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        onOpenDetails={() => openDetailsDrawer("cdm")}
-        auditCount={auditEntries.length}
-        apiOnline={apiOnline}
-        isMockMode={mockMode}
-        callsign={callsign}
-        health={health}
-        curatedDemos={curatedDemos}
-        selectedEventId={selectedEventId}
-        onSelectDemo={handleSelectDemo}
-      >
-        {activeTab === "landing" && (
+    <Routes>
+      <Route
+        path="/"
+        element={
           <LandingView
-            callsign={callsign}
-            onCallsignChange={handleCallsignChange}
-            onEnterMissionControl={() => handleTabChange("mission")}
-            showingIllustrative={mockMode || !apiOnline}
+            evaluation={evaluationReport}
+            apiOnline={apiOnline}
+            useMock={mockMode}
           />
-        )}
+        }
+      />
 
-        {activeTab === "mission" && (
+      <Route path="/login" element={<LoginView />} />
+
+      <Route
+        path="/dashboard"
+        element={renderDashboardShell(
           <MissionControlView
             events={events}
             selectedEventId={selectedEventId}
@@ -372,105 +491,186 @@ export function App() {
             onSelectEvent={setSelectedEventId}
             onFilterChange={setFilter}
             onSearchChange={setSearch}
-            onInspectEvent={handleInspectEvent}
-          />
+          />,
+          "dashboard-home"
         )}
+      />
 
-        {showSplitQueue && (
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="h-[280px] lg:col-span-4 lg:h-[560px] xl:col-span-3 xl:h-[600px]">
-              <EventList
+      <Route
+        path="/dashboard/events"
+        element={renderDashboardShell(
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="h-[460px] lg:col-span-4 lg:h-[calc(100vh-12rem)]">
+              <EventTimeline
                 events={events}
                 selectedEventId={selectedEventId}
                 filter={filter}
                 search={search}
+                totalCount={totalEvents}
                 manoeuvreCount={manoeuvreCount}
                 flaggedCount={flaggedCount}
-                totalCount={totalEvents}
                 onSelect={setSelectedEventId}
                 onFilterChange={setFilter}
                 onSearchChange={setSearch}
+                navigateOnSelect
+                title="Event Timeline"
+                compact
               />
             </div>
-
-            <div className="lg:col-span-8 xl:col-span-9">
-              {activeTab === "event" && (
-                <EventDetail
-                  detail={detail}
-                  loading={loadingDetail}
-                  apiOnline={apiOnline}
-                  activeCostRatio={costRatio}
-                  onAuditRecorded={handleAuditRecorded}
-                  onNavigateTab={setActiveTab}
-                />
-              )}
-
-              {activeTab === "replay" && (
-                <MissionReplayView
-                  detail={detail}
-                  loading={loadingDetail}
-                  apiOnline={apiOnline}
-                  isMockMode={mockMode}
-                  onReplayRevealed={handleReplayRevealed}
-                />
-              )}
-
-              {activeTab === "stability" && (
-                <StabilityLabView
-                  detail={detail}
-                  evaluationReport={evaluationReport}
-                  loading={loadingDetail}
-                  apiOnline={apiOnline}
-                  isMockMode={mockMode}
-                  activeCostRatio={costRatio}
-                />
-              )}
-
-              {activeTab === "tradeoff" && (
-                <TradeoffSlider
-                  activeCostRatio={costRatio}
-                  defaultCostRatio={health.default_cost_ratio}
-                  onCostRatioChange={setCostRatio}
-                  selectedEvent={selectedSummary}
-                  evaluationReport={evaluationReport}
-                  loadingEvaluation={loadingEvaluation}
-                  showingIllustrative={mockMode || !apiOnline}
-                  onRunEvaluation={runEvaluationFetch}
-                />
-              )}
+            <div className="lg:col-span-8">
+              <EventDetail
+                detail={detail}
+                loading={loadingDetail}
+                apiOnline={apiOnline}
+                isMockMode={mockMode}
+                activeCostRatio={costRatio}
+                onAuditRecorded={handleAuditRecorded}
+                onReplayRevealed={handleReplayRevealed}
+              />
             </div>
-          </div>
+          </div>,
+          "dashboard-events"
         )}
+      />
 
-        {activeTab === "evaluation" && (
+      <Route
+        path="/dashboard/events/:id"
+        element={renderDashboardShell(
+          <div className="space-y-4">
+            <EventSelectorRibbon
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              onSelectEvent={(nextId) => {
+                setSelectedEventId(nextId);
+                navigate(`/dashboard/events/${encodeURIComponent(nextId)}`);
+              }}
+            />
+            <CollisionCenterRoute
+              detail={detail}
+              loading={loadingDetail}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+              activeCostRatio={costRatio}
+              onSyncEventId={setSelectedEventId}
+              onAuditRecorded={handleAuditRecorded}
+              onReplayRevealed={handleReplayRevealed}
+            />
+          </div>,
+          `dashboard-event-${selectedEventId}`
+        )}
+      />
+
+      <Route
+        path="/dashboard/stability"
+        element={renderDashboardShell(
+          <div>
+            <EventSelectorRibbon
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              onSelectEvent={setSelectedEventId}
+            />
+            <StabilityLabView
+              detail={detail}
+              evaluationReport={evaluationReport}
+              loading={loadingDetail}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+              activeCostRatio={costRatio}
+            />
+          </div>,
+          "dashboard-stability"
+        )}
+      />
+
+      <Route
+        path="/dashboard/tradeoff"
+        element={renderDashboardShell(
+          <div>
+            <EventSelectorRibbon
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              onSelectEvent={setSelectedEventId}
+            />
+            <TradeoffSlider
+              activeCostRatio={costRatio}
+              defaultCostRatio={health.default_cost_ratio}
+              onCostRatioChange={setCostRatio}
+              selectedEvent={selectedSummary}
+              evaluationReport={evaluationReport}
+              loadingEvaluation={loadingEvaluation}
+              showingIllustrative={mockMode || !apiOnline}
+              onRunEvaluation={() => void runEvaluationFetch()}
+            />
+          </div>,
+          "dashboard-tradeoff"
+        )}
+      />
+
+      <Route
+        path="/dashboard/evaluation"
+        element={renderDashboardShell(
           <EvaluationView
             report={evaluationReport}
             loading={loadingEvaluation}
             error={evaluationError}
             activeCostRatio={costRatio}
             showingIllustrative={mockMode || !apiOnline}
-            onRunEvaluation={runEvaluationFetch}
-            onOpenBenchmarks={() => openDetailsDrawer("benchmarks")}
-          />
+            onRunEvaluation={() => void runEvaluationFetch()}
+          />,
+          "dashboard-evaluation"
         )}
-      </AppShell>
-
-      <DetailsDrawer
-        open={detailsOpen}
-        initialSection={detailsSection}
-        detail={detail}
-        auditEntries={auditEntries}
-        loadingAudit={loadingAudit}
-        evaluationReport={evaluationReport}
-        activeCostRatio={costRatio}
-        showingIllustrative={mockMode || !apiOnline}
-        onClose={() => setDetailsOpen(false)}
-        onRefreshAudit={refreshAuditLogs}
-        onInspectEvent={(eventId) => handleInspectEvent(eventId, "event")}
       />
 
-      <AuditToast toast={auditToast} onDismiss={() => setAuditToast(null)} />
-    </>
+      <Route
+        path="/dashboard/replay"
+        element={renderDashboardShell(
+          <div>
+            <EventSelectorRibbon
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              onSelectEvent={setSelectedEventId}
+            />
+            <MissionReplayView
+              detail={detail}
+              loading={loadingDetail}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+              onReplayRevealed={handleReplayRevealed}
+            />
+          </div>,
+          "dashboard-replay"
+        )}
+      />
+
+      <Route
+        path="/dashboard/audit"
+        element={renderDashboardShell(
+          <AuditLogView
+            entries={auditEntries}
+            loading={loadingAudit}
+            onRefresh={() => void refreshAuditLogs()}
+            onInspectEvent={(eventId) => {
+              setSelectedEventId(eventId);
+              navigate(`/dashboard/events/${encodeURIComponent(eventId)}`);
+            }}
+            detail={detail}
+            evaluationReport={evaluationReport}
+            activeCostRatio={costRatio}
+            onCostRatioChange={setCostRatio}
+            apiOnline={apiOnline}
+            isMockMode={mockMode}
+            onRunEvaluation={() => void runEvaluationFetch()}
+          />,
+          "dashboard-audit"
+        )}
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

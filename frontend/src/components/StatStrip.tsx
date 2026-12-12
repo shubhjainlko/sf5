@@ -13,8 +13,14 @@ interface StatStripProps {
 export function StatStrip({ variant, evaluation, useMock }: StatStripProps) {
   const { motionReduced } = useLiteMode();
 
-  const orbitGuardModel = evaluation?.models.find((m) => m.name.includes("OrbitGuard")) ?? null;
-  const baselineModel = evaluation?.models.find((m) => m.name.includes("Persistence")) ?? null;
+  const orbitGuardModel =
+    evaluation?.models.find(
+      (m) =>
+        m.model.toLowerCase().includes("xgboost") ||
+        m.model.toLowerCase().includes("orbitguard")
+    ) ?? null;
+  const baselineModel =
+    evaluation?.models.find((m) => m.model.toLowerCase().includes("persistence")) ?? null;
 
   if (variant === "hero-slim") {
     const items = [
@@ -53,10 +59,10 @@ export function StatStrip({ variant, evaluation, useMock }: StatStripProps) {
             note: useMock ? "Illustrative" : "Held-out offline test",
           },
           {
-            numeric: Math.max(0, baselineModel.false_negatives - orbitGuardModel.false_negatives),
+            numeric: Math.max(0, baselineModel.fn - orbitGuardModel.fn),
             suffix: "",
             label: "Baseline Misses Avoided",
-            note: useMock ? "Illustrative" : `vs Persistence (${baselineModel.false_negatives} missed)`,
+            note: useMock ? "Illustrative" : `vs Persistence (${baselineModel.fn} missed)`,
           },
           {
             numeric: evaluation.test_event_count,

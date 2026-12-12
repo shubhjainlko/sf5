@@ -55,18 +55,18 @@ export function StabilityChips({ eventId, checks }: StabilityChipsProps) {
             title={check.detail}
             className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 ${
               flipped
-                ? "border-[#C8412D] bg-[#C8412D]/15"
-                : "border-[#243554] bg-[#0B1324]"
+                ? "border-[#E5533D]/70 bg-[#E5533D]/12"
+                : "border-subtle bg-elevated/60"
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="font-display text-sm font-bold text-[#F1F5F9]">
+              <span className="font-display text-sm font-bold text-ink">
                 {shortCheckLabel(check.name)}
               </span>
               {flipped ? (
-                <AlertTriangle className="h-4 w-4 shrink-0 text-[#F27D6D]" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#B91C1C] dark:text-[#F87171]" aria-hidden="true" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2BB3A8]" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F766E] dark:text-[#2BB3A8]" aria-hidden="true" />
               )}
             </div>
 
@@ -74,17 +74,17 @@ export function StabilityChips({ eventId, checks }: StabilityChipsProps) {
               <span
                 className={`inline-flex rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
                   flipped
-                    ? "bg-[#C8412D] text-white"
-                    : "bg-[#2BB3A8]/15 text-[#2BB3A8]"
+                    ? "bg-[#E5533D] text-white"
+                    : "bg-[#2BB3A8]/15 text-[#0F766E] dark:text-[#2BB3A8]"
                 }`}
               >
                 {flipped ? "FLIPPED" : "HELD"}
               </span>
-              <p className="mt-2 font-mono text-xs text-[#CBD5E1] tabular-nums">
+              <p className="mt-2 font-mono text-xs tabular-nums text-ink">
                 {formatDecisionLabel(check.perturbed_decision)}
               </p>
-              <p className="mt-0.5 font-mono text-xs text-[#94A3B8] tabular-nums">
-                Δ {(check.delta_probability * 100 >= 0 ? "+" : "")}
+              <p className="mt-0.5 font-mono text-xs tabular-nums text-secondary">
+                delta {check.delta_probability * 100 >= 0 ? "+" : ""}
                 {(check.delta_probability * 100).toFixed(1)}%
               </p>
             </div>

@@ -30,7 +30,7 @@ export function MissionReplayView({
 
   if (loading) {
     return (
-      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-[#243554] bg-[#111A2D] text-sm text-[#94A3B8]">
+      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
         Loading replay telemetry...
       </div>
     );
@@ -38,8 +38,8 @@ export function MissionReplayView({
 
   if (!detail) {
     return (
-      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-[#243554] bg-[#111A2D] text-sm text-[#94A3B8]">
-        Select an event from the queue to launch Replay.
+      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
+        Select an event from the queue to launch Mission Replay.
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function MissionReplayView({
         setReplayData(mock);
         onReplayRevealed(detail.summary.event_id, mock.final_risk, detail.model_version);
       } else {
-        setError("Connect API or pick a preset event for offline replay.");
+        setError("Backend offline — pick a preset event or start FastAPI for replay.");
       }
       return;
     }

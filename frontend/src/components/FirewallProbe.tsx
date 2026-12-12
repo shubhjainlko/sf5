@@ -1,5 +1,5 @@
-import { FlaskConical } from "lucide-react";
 import { useState } from "react";
+import { FlaskConical } from "lucide-react";
 import { predictCustomEvent } from "../api/client";
 import type { PredictResponse } from "../types/api";
 import { formatDecisionLabel } from "../utils/format";
@@ -74,15 +74,15 @@ export function FirewallProbe({ activeCostRatio }: FirewallProbeProps) {
   }
 
   return (
-    <div className="rounded-xl border border-[#243554] bg-[#111A2D] p-5">
+    <div className="rounded-2xl border border-subtle bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#F1F5F9]">
-            <FlaskConical className="h-4 w-4 text-[#F2A93B]" aria-hidden="true" />
+          <h3 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <FlaskConical className="h-4 w-4 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
             T-48h Firewall API Probe
           </h3>
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Sends two pre-48h CDMs plus one post-48h row (`T-0.9d`) to confirm runtime truncation.
+          <p className="mt-1 text-sm text-secondary">
+            Sends two pre-48h CDMs plus one post-48h row (T-0.9d) to confirm runtime truncation.
           </p>
         </div>
 
@@ -90,35 +90,37 @@ export function FirewallProbe({ activeCostRatio }: FirewallProbeProps) {
           type="button"
           onClick={() => void runLeakageGuardProbe()}
           disabled={probing}
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-[#5CC2F2]/50 bg-[#18243D] px-4 py-2 font-mono text-xs font-semibold text-[#5CC2F2] hover:bg-[#5CC2F2]/15 disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-accentCyan/50 bg-elevated px-4 py-2 font-mono text-xs font-semibold text-[#0284C7] transition hover:bg-accentCyan/12 dark:text-[#22D3EE] disabled:opacity-50"
         >
           {probing ? "Probing POST /api/predict..." : "Run Firewall Probe"}
         </button>
       </div>
 
       {probeError && (
-        <div className="mt-3 rounded-xl border border-[#C8412D]/60 bg-[#C8412D]/15 px-4 py-3 text-sm text-[#F27D6D]">
+        <div className="mt-3 rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-3 text-sm text-[#B91C1C] dark:text-[#F87171]">
           {probeError}
         </div>
       )}
 
       {probeResult && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-[#243554] bg-[#0B1324] p-4 font-mono text-xs sm:grid-cols-3">
+        <div className="mt-3 grid gap-3 rounded-xl border border-subtle bg-elevated p-4 font-mono text-xs sm:grid-cols-3">
           <div>
-            <span className="text-[#94A3B8]">CDMs Used</span>
-            <p className="mt-1 text-sm font-bold text-[#F1F5F9]">{probeResult.cdm_count_used}</p>
+            <span className="text-secondary">CDMs Used</span>
+            <p className="mt-1 text-sm font-bold text-ink">{probeResult.cdm_count_used}</p>
           </div>
           <div>
-            <span className="text-[#94A3B8]">Post-48h Stripped</span>
-            <p className="mt-1 text-sm font-bold text-[#F2A93B]">
+            <span className="text-secondary">Post-48h Stripped</span>
+            <p className="mt-1 text-sm font-bold text-[#B45309] dark:text-[#F2A93B]">
               {probeResult.dropped_post_cutoff_rows}
             </p>
           </div>
           <div>
-            <span className="text-[#94A3B8]">Firewall Verdict</span>
+            <span className="text-secondary">Firewall Verdict</span>
             <p
               className={`mt-1 text-sm font-bold ${
-                probeResult.decision === "MANOEUVRE" ? "text-[#F27D6D]" : "text-[#2BB3A8]"
+                probeResult.decision === "MANOEUVRE"
+                  ? "text-[#B91C1C] dark:text-[#F87171]"
+                  : "text-[#0F766E] dark:text-[#2BB3A8]"
               }`}
             >
               {formatDecisionLabel(probeResult.decision)} (

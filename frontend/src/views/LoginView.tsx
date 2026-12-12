@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Orbit, ShieldCheck } from "lucide-react";
 import { useLiteMode } from "../context/LiteModeContext";
 import { PAGE_TRANSITION, getPressProps } from "../motion";
 
-export const CALLSIGN_STORAGE_KEY = "orbitguard-operator-callsign";
+export const CALLSIGN_STORAGE_KEY = "orbitguard-callsign";
 
 export function readStoredCallsign(): string {
   if (typeof window === "undefined") {
