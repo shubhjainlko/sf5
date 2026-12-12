@@ -61,11 +61,11 @@ export function VerdictCard({
   return (
     <section
       aria-label="Decision Verdict"
-      className="flex h-full flex-col justify-between gap-5 rounded-2xl border border-[#243554] bg-[#111A2D] p-5"
+      className="flex flex-col justify-between gap-3.5 rounded-2xl border border-[#243554] bg-[#111A2D] p-4"
     >
       {/* Top Giant Verdict with Conditional Pulsing Ring */}
-      <div className="flex flex-col items-center pt-2 text-center">
-        <div className="relative flex h-24 w-24 items-center justify-center">
+      <div className="flex flex-col items-center pt-1 text-center">
+        <div className="relative flex h-20 w-20 items-center justify-center">
           <motion.div
             animate={ringPulse}
             style={{ borderColor: verdictColor }}
@@ -73,26 +73,26 @@ export function VerdictCard({
             aria-hidden="true"
           />
           <div
-            className={`flex h-20 w-20 items-center justify-center rounded-full border ${
+            className={`flex h-16 w-16 items-center justify-center rounded-full border ${
               isManoeuvre
                 ? "border-[#C8412D] bg-[#C8412D]/20 text-[#F27D6D]"
                 : "border-[#2BB3A8] bg-[#2BB3A8]/15 text-[#2BB3A8]"
             }`}
           >
             {isManoeuvre ? (
-              <ShieldAlert className="h-9 w-9" aria-hidden="true" />
+              <ShieldAlert className="h-7 w-7" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+              <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
             )}
           </div>
         </div>
 
-        <span className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
+        <span className="mt-2.5 text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
           Recommendation
         </span>
         <h2
           data-testid="verdict-headline"
-          className={`mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl ${
+          className={`mt-0.5 font-display text-2xl font-bold tracking-tight ${
             isManoeuvre ? "text-[#F27D6D]" : "text-[#2BB3A8]"
           }`}
         >

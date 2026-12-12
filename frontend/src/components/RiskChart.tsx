@@ -83,7 +83,12 @@ export function RiskChart({
     .map((cdm) => `${toX(cdm.time_to_tca).toFixed(1)},${toY(cdm.risk).toFixed(1)}`)
     .join(" ");
 
+  const firstPre = sortedPre[0];
   const lastPre = sortedPre[sortedPre.length - 1];
+  const preAreaPolygon =
+    firstPre && lastPre && sortedPre.length > 1
+      ? `${toX(firstPre.time_to_tca).toFixed(1)},${(PAD_TOP + plotHeight).toFixed(1)} ${prePoints} ${toX(lastPre.time_to_tca).toFixed(1)},${(PAD_TOP + plotHeight).toFixed(1)}`
+      : "";
   const lastPreX = lastPre ? toX(lastPre.time_to_tca) : xCutoff;
   const lastPreY = lastPre ? toY(lastPre.risk) : yPersistence;
 
@@ -156,6 +161,12 @@ export function RiskChart({
           role="img"
           aria-label={`Risk history chart for ${eventId}`}
         >
+          <defs>
+            <linearGradient id={`riskArea-${eventId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#5CC2F2" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#5CC2F2" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           {/* Horizontal log10 Grid & Y Ticks */}
           {yTicks.map((tick) => {
             const y = toY(tick);
@@ -220,6 +231,17 @@ export function RiskChart({
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.6 }}
               transition={{ delay: motionReduced ? 0 : 0.45, duration: motionReduced ? 0.12 : 0.35 }}
+            />
+          )}
+
+          {/* Subtle Gradient Fill Under Pre-Cutoff Observed Trajectory */}
+          {preAreaPolygon && (
+            <motion.polygon
+              points={preAreaPolygon}
+              fill={`url(#riskArea-${eventId})`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: motionReduced ? 0.15 : 0.65, ease: MOTION_EASE_OUT }}
             />
           )}
 
