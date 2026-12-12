@@ -13,7 +13,15 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readInitialTheme(): ThemeMode {
-  return "dark";
+  if (typeof window === "undefined") {
+    return "dark";
+  }
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
 }
 
 function applyDocumentTheme(next: ThemeMode): void {
@@ -25,7 +33,7 @@ function applyDocumentTheme(next: ThemeMode): void {
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
-      // Ignore storage write errors in restricted browsing modes
+      // Ignore storage errors in restricted browsing modes
     }
   }
 }

@@ -3,14 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OrbitGuard AI — Collision Risk Decision Console</title>
+    <title>OrbitGuard AI — Conjunction Risk &amp; Orbital Decision Support</title>
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem("orbitguard-theme");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.style.colorScheme = theme;
+        } catch (err) {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      })();
+    </script>
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070C16'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%235CC2F2' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23F2A93B'/%3E%3Cpath d='M12 46 Q32 18 52 18' fill='none' stroke='%232BB3A8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2305080F'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2322D3EE' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%238B8CF8'/%3E%3C/svg%3E"
     />
   </head>
-  <body class="bg-[#070C16] text-[#F1F5F9] antialiased selection:bg-[#F2A93B]/30 selection:text-[#F1F5F9]">
+  <body class="bg-canvas text-ink antialiased selection:bg-[#22D3EE]/30 selection:text-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
