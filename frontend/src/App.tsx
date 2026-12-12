@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   fetchAuditLogs,
@@ -40,6 +40,35 @@ import { MissionReplayView } from "./views/MissionReplayView";
 import { StabilityLabView } from "./views/StabilityLabView";
 import { EvaluationView } from "./views/EvaluationView";
 import { AuditLogView } from "./views/AuditLogView";
+
+function ReplayShellRoute({
+  detail,
+  loading,
+  apiOnline,
+  isMockMode,
+  onReplayRevealed,
+  renderShell,
+}: {
+  detail: EventDetailResponse | null;
+  loading: boolean;
+  apiOnline: boolean;
+  isMockMode: boolean;
+  onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
+  renderShell: (node: React.ReactNode) => React.ReactNode;
+}) {
+  const [searchParams] = useSearchParams();
+  const isRecording = searchParams.get("record") === "1";
+  const view = (
+    <MissionReplayView
+      detail={detail}
+      loading={loading}
+      apiOnline={apiOnline}
+      isMockMode={isMockMode}
+      onReplayRevealed={onReplayRevealed}
+    />
+  );
+  return isRecording ? view : renderShell(view);
+}
 
 function CollisionCenterRoute({
   detail,
@@ -626,24 +655,14 @@ export function App() {
 
       <Route
         path="/dashboard/replay"
-        element={renderDashboardShell(
-          <div>
-            <EventSelectorRibbon
-              events={events}
-              curatedDemos={curatedDemos}
-              selectedEventId={selectedEventId}
-              onSelectEvent={setSelectedEventId}
-            />
-            <MissionReplayView
-              detail={detail}
-              loading={loadingDetail}
-              apiOnline={apiOnline}
-              isMockMode={mockMode}
-              onReplayRevealed={handleReplayRevealed}
-            />
-          </div>,
-          "dashboard-replay"
-        )}
+        element={<ReplayShellRoute
+          detail={detail}
+          loading={loadingDetail}
+          apiOnline={apiOnline}
+          isMockMode={mockMode}
+          onReplayRevealed={handleReplayRevealed}
+          renderShell={(node) => renderDashboardShell(node, "dashboard-replay")}
+        />}
       />
 
       <Route

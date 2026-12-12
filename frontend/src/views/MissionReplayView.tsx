@@ -1,94 +1,153 @@
-import { useEffect, useState } from "react";
-import { fetchEventReplay } from "../api/client";
-import { ReplayReveal } from "../components/ReplayReveal";
-import { MOCK_REPLAY } from "../mocks/sampleEvents";
-import type { EventDetailResponse, EventReplayResponse } from "../types/api";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { interpolateEncounterState } from "../replay/geometry";
+import { useReplayStore } from "../replay/useReplayStore";
+import { CaptionBar } from "../components/replay/CaptionBar";
+import { ReasonDrawer } from "../components/replay/ReasonDrawer";
+import { RecordingController } from "../components/replay/RecordingController";
+import { ReplayStage } from "../components/replay/ReplayStage";
+import { RiskTimeline } from "../components/replay/RiskTimeline";
+import { SceneSwitcher } from "../components/replay/SceneSwitcher";
+import { StageRail } from "../components/replay/StageRail";
+import { VerdictCard } from "../components/replay/VerdictCard";
+import type { EventDetailResponse } from "../types/api";
 
 interface MissionReplayViewProps {
-  detail: EventDetailResponse | null;
-  loading: boolean;
-  apiOnline: boolean;
-  isMockMode: boolean;
-  onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
+  detail?: EventDetailResponse | null;
+  loading?: boolean;
+  apiOnline?: boolean;
+  isMockMode?: boolean;
+  onReplayRevealed?: (eventId: string, finalRisk: number, modelVersion: string) => void;
 }
 
 export function MissionReplayView({
-  detail,
-  loading,
-  apiOnline,
-  isMockMode,
+  detail = null,
+  loading = false,
+  apiOnline = false,
+  isMockMode = false,
   onReplayRevealed,
 }: MissionReplayViewProps) {
-  const [replayData, setReplayData] = useState<EventReplayResponse | null>(null);
-  const [revealing, setRevealing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const isRecordingParam = searchParams.get("record") === "1";
 
+  const payload = useReplayStore((s) => s.payload);
+  const tDays = useReplayStore((s) => s.tDays);
+  const mode = useReplayStore((s) => s.mode);
+  const burnApproved = useReplayStore((s) => s.burnApproved);
+  const burnSizeScale = useReplayStore((s) => s.burnSizeScale);
+  const revealedOutcome = useReplayStore((s) => s.revealedOutcome);
+  const error = useReplayStore((s) => s.error);
+
+  const loadScene = useReplayStore((s) => s.loadScene);
+  const togglePlay = useReplayStore((s) => s.togglePlay);
+  const setTDays = useReplayStore((s) => s.setTDays);
+
+  const [reasonOpen, setReasonOpen] = useState(false);
+
+  // Fire toast callback cleanly when user reveals post-48h outcome interactively
   useEffect(() => {
-    setReplayData(null);
-    setError(null);
-  }, [detail?.summary.event_id]);
-
-  if (loading) {
-    return (
-      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
-        Loading replay telemetry...
-      </div>
-    );
-  }
-
-  if (!detail) {
-    return (
-      <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
-        Select an event from the queue to launch Mission Replay.
-      </div>
-    );
-  }
-
-  async function handleReveal() {
-    if (!detail || replayData) return;
-    setError(null);
-
-    if (!apiOnline && !isMockMode) {
-      const mock = MOCK_REPLAY[detail.summary.event_id] ?? null;
-      if (mock) {
-        setReplayData(mock);
-        onReplayRevealed(detail.summary.event_id, mock.final_risk, detail.model_version);
-      } else {
-        setError("Backend offline — pick a preset event or start FastAPI for replay.");
-      }
-      return;
+    if (!isRecordingParam && revealedOutcome && payload?.outcome) {
+      onReplayRevealed?.(payload.event_id, payload.outcome.final_log10, payload.model_version);
     }
+  }, [isRecordingParam, revealedOutcome, payload, onReplayRevealed]);
 
-    setRevealing(true);
-    try {
-      const res = await fetchEventReplay(detail.summary.event_id);
-      setReplayData(res);
-      onReplayRevealed(detail.summary.event_id, res.final_risk, detail.model_version);
-    } catch (err) {
-      const fallback = MOCK_REPLAY[detail.summary.event_id] ?? null;
-      if (fallback) {
-        setReplayData(fallback);
-        onReplayRevealed(detail.summary.event_id, fallback.final_risk, detail.model_version);
-      } else {
-        setError(err instanceof Error ? err.message : "Failed to load replay outcome.");
-      }
-    } finally {
-      setRevealing(false);
+  // Initial load on Interactive / Presentation entry
+  useEffect(() => {
+    if (isRecordingParam) return;
+    if (!payload) {
+      const fallbackId = !loading && detail ? undefined : undefined;
+      void loadScene("rising_threat", {
+        eventIdOverride: fallbackId,
+        autoplay: false,
+      });
     }
+  }, [isRecordingParam, payload, loadScene, loading, detail, apiOnline, isMockMode]);
+
+  // Keep Presentation keyboard shortcuts active (Space, Arrows, 1/2/3)
+  useEffect(() => {
+    if (isRecordingParam) return;
+    function onKeyDown(event: KeyboardEvent) {
+      const tag = document.activeElement?.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      if (event.code === "Space") {
+        event.preventDefault();
+        togglePlay();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setTDays(useReplayStore.getState().tDays + 0.35);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setTDays(useReplayStore.getState().tDays - 0.35);
+      } else if (event.key === "1") {
+        void loadScene("rising_threat", { autoplay: true });
+      } else if (event.key === "2") {
+        void loadScene("harmless_pass", { autoplay: true });
+      } else if (event.key === "3") {
+        void loadScene("uncertain_fragile", { autoplay: true });
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isRecordingParam, togglePlay, setTDays, loadScene]);
+
+  const frame = useMemo(() => {
+    if (!payload) return null;
+    return interpolateEncounterState(payload, tDays, {
+      burnApproved,
+      burnSizeScale,
+      revealedOutcome,
+    });
+  }, [payload, tDays, burnApproved, burnSizeScale, revealedOutcome]);
+
+  if (isRecordingParam) {
+    return <RecordingController />;
   }
+
+  const isPresentation = mode === "presentation";
 
   return (
-    <ReplayReveal
-      detail={detail}
-      replayData={replayData}
-      revealing={revealing}
-      error={error}
-      showingIllustrative={isMockMode || !apiOnline}
-      onReveal={() => void handleReveal()}
-      onReset={() => {
-        setReplayData(null);
-        setError(null);
-      }}
-    />
+    <div className="space-y-4">
+      <SceneSwitcher />
+
+      {error && (
+        <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-3 text-sm text-[#F87171]">
+          {error}
+        </div>
+      )}
+
+      {!frame || !payload ? (
+        <div className="flex h-[520px] items-center justify-center rounded-2xl border border-[#1B2A44] bg-[#0C1424] text-sm text-[#94A3B8]">
+          Loading 3D Conjunction Replay {detail ? `for ${detail.summary.event_id}` : ""}...
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 xl:grid-cols-12">
+            {/* Left Stage Rail */}
+            <div className="xl:col-span-3">
+              <StageRail largeType={isPresentation} />
+            </div>
+
+            {/* Center 3D Orbit -> Encounter Stage + Subtitles */}
+            <div className="space-y-3 xl:col-span-6">
+              <ReplayStage frame={frame} />
+              <CaptionBar largeType={isPresentation} />
+            </div>
+
+            {/* Right Decision Verdict & Baseline Side-by-Side */}
+            <div className="xl:col-span-3">
+              <VerdictCard largeType={isPresentation} onOpenWhy={() => setReasonOpen(true)} />
+            </div>
+          </div>
+
+          {/* Bottom Synchronized Risk Timeline */}
+          <RiskTimeline />
+        </>
+      )}
+
+      <ReasonDrawer open={reasonOpen} onClose={() => setReasonOpen(false)} />
+    </div>
   );
 }
