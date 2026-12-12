@@ -15,9 +15,9 @@ import {
 import type { EvaluationReportResponse, HealthResponse } from "../types/api";
 import { useLiteMode } from "../context/LiteModeContext";
 import { getScrollRevealVariants } from "../motion";
-import { OrbitalGlobe3D } from "../components/OrbitalGlobe3D";
-import { ThemeToggle } from "../components/ThemeToggle";
-import { SiteFooter } from "../components/SiteFooter";
+import { OrbitalGlobe3D } from "../components/globe/OrbitalGlobe3D";
+import { ThemeToggle } from "../components/layout/ThemeToggle";
+import { SiteFooter } from "../components/layout/SiteFooter";
 
 export interface LandingPageProps {
   evaluation: EvaluationReportResponse | null;

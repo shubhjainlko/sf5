@@ -15,7 +15,7 @@ from ml.features import extract_features
 from ml.inference import forecast_frame, predict
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_DIR = ROOT / "artifacts/models"
+MODEL_DIR = ROOT / "registry/models"
 BASE = MODEL_DIR / "orbitguard.joblib"
 DEPLOYMENT = json.loads(DEFAULT_CLASSIFIER_RELEASE.read_text(encoding="utf-8"))
 PREFIX = "/api/v1"
@@ -40,7 +40,7 @@ def event_prediction(client, path: str, **kwargs):
 def test_frozen_probability_and_regression_parity(live):
     client, _ = live
     validation_path = ROOT / "docs/external_dataset_validation.json"
-    prediction_dir = ROOT / "artifacts/research/phase4c"
+    prediction_dir = ROOT / "registry/research/phase4c"
     if not validation_path.is_file() or not (prediction_dir / "locked_predictions_manifest.json").is_file():
         pytest.skip("The public observation and blind prediction manifests are required for full parity")
     observation = json.loads(validation_path.read_text(encoding="utf-8"))["prepared_files"]["observations.csv.gz"]

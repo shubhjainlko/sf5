@@ -17,7 +17,7 @@ from ml.features import OBSERVATION_COLUMNS
 from ml.inference import predict
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = ROOT / "artifacts" / "models" / "orbitguard.joblib"
+MODEL = ROOT / "registry" / "models" / "orbitguard.joblib"
 DATA = ROOT / "data" / "raw" / "train_data.zip"
 
 
@@ -49,7 +49,7 @@ def test_esa_ingestion_and_manifest(authentic_bundle):
     raw = load_training(DATA)
     assert raw.shape == (162634, 103)
     assert raw.event_id.nunique() == 13154
-    payload = json.loads((ROOT / "artifacts" / "metrics" / "split_manifest.json").read_text(encoding="utf-8"))
+    payload = json.loads((ROOT / "registry" / "metrics" / "split_manifest.json").read_text(encoding="utf-8"))
     partitions = payload["partitions"]
     assert payload["chronological"] is False
     assert all(not set(a).intersection(b) for a, b in combinations(partitions.values(), 2))

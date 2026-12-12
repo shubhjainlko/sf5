@@ -20,8 +20,8 @@ from ml.training import COVERAGE, calibrate, classifiers, regressor, write_json
 
 SEED = 1729
 THRESHOLD = DEFAULT_RISK_THRESHOLD
-METRICS = ROOT / "artifacts" / "metrics"
-V1 = ROOT / "artifacts" / "models" / "orbitguard.joblib"
+METRICS = ROOT / "registry" / "metrics"
+V1 = ROOT / "registry" / "models" / "orbitguard.joblib"
 REVIEW_PROJECTION = "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
 RANGES = {"floor_near": (-np.inf, -20), "intermediate": (-20, -8), "elevated_observed": (-8, np.inf)}
 
@@ -336,7 +336,7 @@ def run() -> None:
     version = sha256((source_digest + str(SEED)).encode() + Path(__file__).read_bytes()).hexdigest()[:12]
     candidate = {"version": f"og-phase2-{version}", "model": model, "risk_recipe": regression_recipe,
                  "interval_method": interval_method, "interval_spec": specs[interval_method], "policy": policy}
-    save_joblib(candidate, ROOT / "artifacts" / "models" / "phase2_candidate.joblib")
+    save_joblib(candidate, ROOT / "registry" / "models" / "phase2_candidate.joblib")
     print("Phase 2: candidates locked; opening the reserved development holdout once", flush=True)
     outer = partitions["outer"]
     outer_x = all_features.loc[outer, schema]

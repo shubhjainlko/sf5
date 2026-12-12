@@ -20,7 +20,7 @@ EXTERNAL = ROOT / "external_datasets"
 LOCKED = EXTERNAL / "locked_kelvins_48h"
 MANIFEST = ROOT / "docs" / "external_dataset_validation.json"
 TRAIN = ROOT / "data" / "raw" / "train_data.zip"
-METRICS = ROOT / "artifacts" / "metrics"
+METRICS = ROOT / "registry" / "metrics"
 EVENT = "event_id"
 MISSION = "mission_id"
 TRUE_RISK = "true_risk"
@@ -155,7 +155,7 @@ def histories(frame: pd.DataFrame, keys: list[bytes]) -> pd.Series:
 def overlap_counts(train: pd.DataFrame, public: pd.DataFrame, mappings: dict[str, pd.DataFrame]) -> dict:
     phase1 = json_read(METRICS / "split_manifest.json")["partitions"]
     phase2 = json_read(METRICS / "phase2_split_manifest.json")["partitions"]
-    phase4_folds = json_read(ROOT / "artifacts/research/phase4/folds.json")["folds"]
+    phase4_folds = json_read(ROOT / "registry/research/phase4/folds.json")["folds"]
     phase4_events = {event for fold in phase4_folds for event in fold["scored_event_ids"]}
     require(phase4_events == set(phase2["train"]) | set(phase2["validation"]),
             "The recorded Phase 4 development folds disagree with the Phase 2 development partition union.")

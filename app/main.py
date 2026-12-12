@@ -20,7 +20,7 @@ from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
-DEFAULT_CLASSIFIER_RELEASE = ROOT / "artifacts/releases/phase4d.json"
+DEFAULT_CLASSIFIER_RELEASE = ROOT / "registry/releases/phase4d.json"
 LOGGER = logging.getLogger(__name__)
 
 
@@ -33,11 +33,11 @@ def positive_setting(name: str, default: int) -> int:
 
 def create_app(model_path: Path | None = None, database: Path | None = None,
                stability_metrics: Path | None = None, classifier_release: Path | None = None) -> FastAPI:
-    directory = Path(os.environ.get("ORBITGUARD_MODEL_DIR", ROOT / "artifacts" / "models"))
+    directory = Path(os.environ.get("ORBITGUARD_MODEL_DIR", ROOT / "registry" / "models"))
     artifact = model_path if model_path is not None else directory / "orbitguard.joblib"
     audit_db = database if database is not None else Path(
-        os.environ.get("ORBITGUARD_AUDIT_DB", ROOT / "artifacts" / "decisions.sqlite"))
-    metrics_path = stability_metrics if stability_metrics is not None else ROOT / "artifacts" / "metrics" / "stability_phase2.json"
+        os.environ.get("ORBITGUARD_AUDIT_DB", ROOT / "registry" / "decisions.sqlite"))
+    metrics_path = stability_metrics if stability_metrics is not None else ROOT / "registry" / "metrics" / "stability_phase2.json"
     release_setting = os.environ.get("ORBITGUARD_CLASSIFIER_RELEASE", "").strip()
     if classifier_release is not None:
         release = classifier_release

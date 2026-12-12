@@ -46,7 +46,7 @@ def test_risk_gate_preserves_persistence_near_the_threshold_and_intervals_use_ob
 
 
 def test_saved_research_artifact_loads():
-    artifact = Path(__file__).resolve().parents[1] / "artifacts" / "models" / "phase2_candidate.joblib"
+    artifact = Path(__file__).resolve().parents[1] / "registry" / "models" / "phase2_candidate.joblib"
     if not artifact.exists():
         pytest.skip("Generate the Phase 2 candidate with python -m ml.phase2")
     saved = joblib.load(artifact)

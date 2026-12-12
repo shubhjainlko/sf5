@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    metrics = root / "artifacts" / "metrics"
+    metrics = root / "registry" / "metrics"
     curves = json.loads((metrics / "phase2_validation_curves.json").read_text(encoding="utf-8"))
     benchmark = json.loads((metrics / "phase2_benchmark.json").read_text(encoding="utf-8"))
     selected = benchmark["selection_validation"]["policy_selected"]

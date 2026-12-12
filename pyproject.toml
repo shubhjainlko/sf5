@@ -33,7 +33,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["ml*", "db*", "backend*"]
+include = ["app*", "ml*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -42,7 +42,7 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".venv", ".agents", "skills", "data/skills", "frontend"]
+extend-exclude = [".venv", ".agents", "frontend", "legacy"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

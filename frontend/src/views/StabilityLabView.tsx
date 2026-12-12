@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, ShieldAlert } from "lucide-react";
 import { runStabilityLab } from "../api/client";
-import { StabilityChips } from "../components/StabilityChips";
+import { StabilityChips } from "../components/analytics/StabilityChips";
 import type {
   EvaluationReportResponse,
   EventDetailResponse,

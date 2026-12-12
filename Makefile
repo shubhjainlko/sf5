@@ -1,4 +1,4 @@
-.PHONY: setup train evaluate test lint typecheck run-api run-ui build-ui
+.PHONY: setup train test lint typecheck run-api run-ui build-ui
 
 ifeq ($(OS),Windows_NT)
   SYS_PYTHON ?= python
@@ -18,23 +18,20 @@ setup:
 	npm --prefix frontend ci
 
 train:
-	$(VENV_PYTHON) -m ml.train
-
-evaluate:
-	$(VENV_PYTHON) -m ml.evaluate
+	$(VENV_PYTHON) -m ml.training --horizons 48
 
 test:
 	$(VENV_PYTHON) -m pytest -v --tb=short
 
 lint:
-	$(VENV_PYTHON) -m ruff check .
+	$(VENV_PYTHON) -m ruff check app ml tests scripts
 
 typecheck:
-	$(VENV_PYTHON) -m mypy ml db backend
+	$(VENV_PYTHON) -m mypy app ml
 	npm --prefix frontend run typecheck
 
 run-api:
-	$(VENV_PYTHON) -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+	$(VENV_PYTHON) -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 run-ui:
 	npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173

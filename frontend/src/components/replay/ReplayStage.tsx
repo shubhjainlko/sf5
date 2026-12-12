@@ -23,7 +23,7 @@ import { ENCOUNTER_START_DAYS } from "../../replay/shots";
 import type { CelestialBody, ReplayCDM, ReplayPayload } from "../../replay/types";
 import { useReplayStore } from "../../replay/useReplayStore";
 import { ScaleBar } from "../../scene/ScaleBar";
-import { WebGLBoundary } from "../WebGLBoundary";
+import { WebGLBoundary } from "../globe/WebGLBoundary";
 
 const ReplayCanvasStage = lazy(() => import("./ReplayCanvasStage"));
 

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Activity, AlertTriangle, ChevronDown, ChevronUp, Clock, ShieldAlert } from "lucide-react";
 import type { EventDetailResponse, EventQueueFilter, EventSummary } from "../types/api";
-import { OrbitalGlobe3D } from "../components/OrbitalGlobe3D";
-import { KpiCard } from "../components/KpiCard";
-import { EventTimeline } from "../components/EventTimeline";
+import { OrbitalGlobe3D } from "../components/globe/OrbitalGlobe3D";
+import { KpiCard } from "../components/analytics/KpiCard";
+import { EventTimeline } from "../components/analytics/EventTimeline";
 
 interface MissionControlViewProps {
   events: EventSummary[];

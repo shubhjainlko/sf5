@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Python environments & caches
 .venv/
 venv/
@@ -11,92 +10,37 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+*.log
+*.part
 
 # Environment files
 .env
 .env.*
 !.env.example
 
-# Local databases & generated datasets
+# Local databases & raw/generated datasets
 data/orbitguard.db
 data/orbitguard.db-*
+data/raw/
+data/processed/
 data/*.csv
 !data/sample_cdms.csv
 !data/.gitkeep
+/external_datasets/
 
-# Frontend dependencies & build artifacts
+# Model registry binaries & local SQLite audit DB
+registry/models/
+registry/*.sqlite*
+legacy/bundles/
+
+# Frontend dependencies & build outputs
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
 
-# Local agent skills & hidden tool directories
-skills/
-data/skills/
-.adal/
+# Local coding agent tooling
 .agents/
-.aider-desk/
-.augment/
-.autohand/
-.bob/
-.claude/
-.codeartsdoer/
-.codebuddy/
-.codemaker/
-.codestudio/
-.commandcode/
-.continue/
-.cortex/
-.crush/
-.devin/
-.forge/
-.goose/
-.grok/
-.hermes/
-.iflow/
-.inferencesh/
-.jazz/
-.junie/
-.kimchi/
-.kiro/
-.kode/
-.lingma/
-.mcpjam/
-.minimax/
-.moxby/
-.mux/
-.neovate/
-.ona/
-.openhands/
-.pochi/
-.posit/
-.qoder/
-.qwen/
-.reasonix/
-.roo/
-.rovodev/
-.tabnine/
-.terramind/
-.tinycloud/
-.trae/
-.vibe/
-.windsurf/
-.zcode/
-.zencoder/
 
 # OS files
 .DS_Store
 Thumbs.db
-=======
-.venv/
-__pycache__/
-.pytest_cache/
-*.py[cod]
-.env
-data/raw/
-data/processed/
-/external_datasets/
-artifacts/models/
-artifacts/*.sqlite*
-*.log
-*.part
->>>>>>> origin/sanjay-backend

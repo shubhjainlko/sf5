@@ -15,7 +15,7 @@ from app.main import create_app
 from app.provenance import observation_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = ROOT / "artifacts" / "models" / "orbitguard.joblib"
+MODEL = ROOT / "registry" / "models" / "orbitguard.joblib"
 FIXTURE = ROOT / "docs" / "example_cdm_fixture.csv"
 BASE = "/api/v1"
 CSV_HEADERS = {"Content-Type": "text/csv"}

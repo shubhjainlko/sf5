@@ -39,8 +39,8 @@ from ml.inference import calibrated_scores, forecast_frame, logit, predict, risk
 MODEL_SCHEMA_VERSION = 1
 COVERAGE = .90
 MIN_CALIBRATION_PER_CLASS = 20
-METRICS_DIR = ROOT / "artifacts" / "metrics"
-MODEL_PATH = ROOT / "artifacts" / "models" / "orbitguard.joblib"
+METRICS_DIR = ROOT / "registry" / "metrics"
+MODEL_PATH = ROOT / "registry" / "models" / "orbitguard.joblib"
 SPLIT_METHOD = "Seeded event-disjoint stratified holdout within the labeled ESA competition training set"
 
 

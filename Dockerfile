@@ -6,7 +6,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend/ ./
-ARG VITE_API_BASE_URL=http://localhost:8000
+ARG VITE_API_BASE_URL=http://127.0.0.1:8000
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
@@ -17,7 +17,7 @@ COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
 RUN printf 'server {\n    listen 80;\n    server_name _;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / {\n        try_files $uri $uri/ /index.html;\n    }\n}\n' > /etc/nginx/conf.d/default.conf
 EXPOSE 80
 
-# Stage 3 (default): Python 3.12 FastAPI + ML inference server (with built Vite dist)
+# Stage 3 (default): Python 3.12 FastAPI + ML inference server
 FROM python:3.12-slim AS api
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -34,13 +34,13 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY pyproject.toml ./
+COPY app/ ./app/
 COPY ml/ ./ml/
-COPY db/ ./db/
-COPY backend/ ./backend/
+COPY registry/ ./registry/
 COPY data/ ./data/
-RUN rm -f /app/data/orbitguard.db /app/data/orbitguard.db-*
+RUN rm -f /app/registry/decisions.sqlite* /app/data/orbitguard.db*
 
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 EXPOSE 8000
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

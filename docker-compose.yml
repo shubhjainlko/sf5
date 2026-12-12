@@ -7,18 +7,19 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: ${DATABASE_URL:-sqlite:///data/orbitguard.db}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
-      ORBITGUARD_MAX_EVENTS: ${ORBITGUARD_MAX_EVENTS:-}
+      ORBITGUARD_CORS_ORIGINS: ${ORBITGUARD_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
+      ORBITGUARD_MODEL_DIR: ${ORBITGUARD_MODEL_DIR:-/app/registry/models}
+      ORBITGUARD_AUDIT_DB: ${ORBITGUARD_AUDIT_DB:-/app/registry/decisions.sqlite}
     volumes:
       - ./data:/app/data
+      - ./registry:/app/registry
     healthcheck:
       test:
         [
           "CMD",
           "python",
           "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
         ]
       interval: 30s
       timeout: 5s
@@ -31,36 +32,9 @@ services:
       dockerfile: Dockerfile
       target: ui
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://127.0.0.1:8000}
     ports:
       - "5173:80"
     depends_on:
       api:
         condition: service_healthy
-
-  postgres:
-    image: postgres:16-alpine
-    profiles:
-      - postgres
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-orbitguard}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orbitguard}
-      POSTGRES_DB: ${POSTGRES_DB:-orbitguard}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER:-orbitguard} -d ${POSTGRES_DB:-orbitguard}",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
-volumes:
-  postgres_data:

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { RefreshCw, Settings as SettingsIcon } from "lucide-react";
-import { FirewallProbe } from "../components/FirewallProbe";
+import { FirewallProbe } from "../components/analytics/FirewallProbe";
 import { useTheme } from "../context/ThemeContext";
 import { useLiteMode } from "../context/LiteModeContext";
 import { readStoredCallsign } from "./LoginView";

@@ -11,7 +11,7 @@ from ml.inference import predict
 from ml.stability import assess, review_reasons, scenario_features, stability_score
 
 ROOT = Path(__file__).resolve().parents[1]
-ARTIFACT = ROOT / "artifacts" / "models" / "orbitguard.joblib"
+ARTIFACT = ROOT / "registry" / "models" / "orbitguard.joblib"
 RULES = {"agreement_threshold": .8, "width_threshold_log10": 4., "source": "test fixture"}
 
 
@@ -124,7 +124,7 @@ def test_api_summary_and_operator_adjudication_persist(bundle, tmp_path):
 
 
 def test_published_stability_metrics_match_frozen_catalog(bundle, tmp_path):
-    metrics = ROOT / "artifacts" / "metrics" / "stability_phase2.json"
+    metrics = ROOT / "registry" / "metrics" / "stability_phase2.json"
     if not metrics.is_file():
         pytest.skip("Complete the Phase 2 Stability Lab replay first")
     with TestClient(create_app(ARTIFACT, tmp_path / "audit.sqlite", metrics)) as client:

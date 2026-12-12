@@ -9,12 +9,12 @@ import {
   fetchHealth,
   isMockModeEnabled,
 } from "./api/client";
-import { AppSidebar } from "./components/AppSidebar";
-import { TopBar } from "./components/TopBar";
-import { AuditToast, type AuditToastData } from "./components/AuditToast";
-import { EventTimeline } from "./components/EventTimeline";
-import { EventDetail } from "./components/EventDetail";
-import { TradeoffSlider } from "./components/TradeoffSlider";
+import { AppSidebar } from "./components/layout/AppSidebar";
+import { TopBar } from "./components/layout/TopBar";
+import { AuditToast, type AuditToastData } from "./components/layout/AuditToast";
+import { EventTimeline } from "./components/analytics/EventTimeline";
+import { EventDetail } from "./components/analytics/EventDetail";
+import { TradeoffSlider } from "./components/analytics/TradeoffSlider";
 import { useLiteMode } from "./context/LiteModeContext";
 import { PAGE_TRANSITION } from "./motion";
 import {
