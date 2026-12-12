@@ -5,6 +5,7 @@ __pycache__/
 .env
 data/raw/
 data/processed/
+/external_datasets/
 artifacts/models/
 artifacts/*.sqlite*
 *.log

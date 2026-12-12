@@ -1,0 +1,1537 @@
+{
+  "status": "locked_evaluation_ready",
+  "cohort": "esa_kelvins_official_test",
+  "doi": "10.5281/zenodo.4463683",
+  "license": "CC BY 4.0",
+  "purpose": "Locked 48-hour evaluation only",
+  "sources": [
+    "https://doi.org/10.5281/zenodo.4463683",
+    "https://live.kelvins.esa.int/collision-avoidance-challenge/data/"
+  ],
+  "feature_module_sha256": "ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682",
+  "prepared_files": {
+    "observations.csv.gz": {
+      "path": "external_datasets/locked_kelvins_48h/observations.csv.gz",
+      "bytes": 4547121,
+      "sha256": "1c4975bc50f0526651f672844569aa5bfa8b611e378353402c470f65f73adca3",
+      "rows": 24484,
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "risk",
+        "miss_distance",
+        "relative_speed",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "t_sigma_r",
+        "t_sigma_t",
+        "t_sigma_n",
+        "c_sigma_r",
+        "c_sigma_t",
+        "c_sigma_n",
+        "t_ct_r",
+        "t_cn_r",
+        "c_ct_r",
+        "c_cn_r",
+        "t_span",
+        "c_span",
+        "t_obs_used",
+        "c_obs_used",
+        "t_rcs_estimate",
+        "c_rcs_estimate",
+        "c_object_type",
+        "relative_position_r",
+        "relative_position_t",
+        "relative_position_n",
+        "relative_velocity_r",
+        "relative_velocity_t",
+        "relative_velocity_n",
+        "t_cn_t",
+        "t_time_lastob_end",
+        "t_obs_available",
+        "t_actual_od_span",
+        "t_weighted_rms",
+        "c_cn_t",
+        "c_time_lastob_end",
+        "c_obs_available",
+        "c_actual_od_span",
+        "c_weighted_rms"
+      ]
+    },
+    "ground_truth/labels.csv.gz": {
+      "path": "external_datasets/locked_kelvins_48h/ground_truth/labels.csv.gz",
+      "bytes": 10635,
+      "sha256": "7f22f78834d279ae0b4235069dbecf808e76ed06149c08e29b7b34cb6e8126d8",
+      "rows": 2167,
+      "columns": [
+        "event_id",
+        "final_risk_log10"
+      ]
+    }
+  },
+  "selection_or_scoring_run": false,
+  "inventory": {
+    "files": {
+      "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data.csv": {
+        "bytes": 35303060,
+        "sha256": "fc4110e979e7d569cb8aa819d450d29311e799115b2fe5b519b8a18eafa37323"
+      },
+      "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data_private.csv": {
+        "bytes": 3042300,
+        "sha256": "f623dd155544edad62ad606b821104488403a88f259fd6779eece454202641c9"
+      },
+      "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/train_data.zip": {
+        "bytes": 87718091,
+        "sha256": "68362fe5629cc80f17291f2d73f733bf4e922675e37b91a8ee79afadb46f3edc"
+      },
+      "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.gz": {
+        "bytes": 118399589,
+        "sha256": "9c30d0bcc42a66818ee0958482694ca7fc1168682b02d3f1e26220198e89c06b"
+      },
+      "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.txt": {
+        "bytes": 8020,
+        "sha256": "2f9290b4686de09a533ce64ab6f479987120c830030d088bfb736543a92b1f43"
+      },
+      "external_datasets/Collision Avoidance Challenge - Dataset.zip": {
+        "bytes": 221128642,
+        "sha256": "df1500146705305006ea506eeccc97f5c2e9593928d6650c503c4f5b5529d0bb"
+      },
+      "external_datasets/test_data.csv": {
+        "bytes": 35303060,
+        "sha256": "fc4110e979e7d569cb8aa819d450d29311e799115b2fe5b519b8a18eafa37323"
+      }
+    },
+    "zenodo_archive_members": {
+      "Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data.csv": {
+        "bytes": 35303060,
+        "sha256": "fc4110e979e7d569cb8aa819d450d29311e799115b2fe5b519b8a18eafa37323",
+        "extracted_path": "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data.csv"
+      },
+      "Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data_private.csv": {
+        "bytes": 3042300,
+        "sha256": "f623dd155544edad62ad606b821104488403a88f259fd6779eece454202641c9",
+        "extracted_path": "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/test_data_private.csv"
+      },
+      "Collision Avoidance Challenge - Dataset/kelvins_competition_data/train_data.zip": {
+        "bytes": 87718091,
+        "sha256": "68362fe5629cc80f17291f2d73f733bf4e922675e37b91a8ee79afadb46f3edc",
+        "extracted_path": "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/kelvins_competition_data/train_data.zip"
+      },
+      "Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.gz": {
+        "bytes": 118399589,
+        "sha256": "9c30d0bcc42a66818ee0958482694ca7fc1168682b02d3f1e26220198e89c06b",
+        "extracted_path": "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.gz"
+      },
+      "Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.txt": {
+        "bytes": 8020,
+        "sha256": "2f9290b4686de09a533ce64ab6f479987120c830030d088bfb736543a92b1f43",
+        "extracted_path": "external_datasets/Collision Avoidance Challenge - Dataset/Collision Avoidance Challenge - Dataset/raw_data/raw_data_2015-2019.txt"
+      }
+    },
+    "zenodo_md5": "d19dc8875229f2f6893253c38adddc87",
+    "standalone_test_matches_archive": true,
+    "training_zip_matches_frozen": true,
+    "training_csv_member": {
+      "bytes": 233600296,
+      "sha256": "ba47ce80580d5d6ff523ddc1d724901dbdfb3a5afdc5e755f0ca2bcefe6e4eb6"
+    },
+    "raw_csv_columns": [
+      "event_id",
+      "time_to_tca",
+      "mission_id",
+      "risk",
+      "max_risk_estimate",
+      "max_risk_scaling",
+      "miss_distance",
+      "relative_speed",
+      "relative_position_r",
+      "relative_position_t",
+      "relative_position_n",
+      "relative_velocity_r",
+      "relative_velocity_t",
+      "relative_velocity_n",
+      "t_time_lastob_start",
+      "t_time_lastob_end",
+      "t_recommended_od_span",
+      "t_actual_od_span",
+      "t_obs_available",
+      "t_obs_used",
+      "t_residuals_accepted",
+      "t_weighted_rms",
+      "t_rcs_estimate",
+      "t_cd_area_over_mass",
+      "t_cr_area_over_mass",
+      "t_sedr",
+      "t_j2k_sma",
+      "t_j2k_ecc",
+      "t_j2k_inc",
+      "t_ct_r",
+      "t_cn_r",
+      "t_cn_t",
+      "t_crdot_r",
+      "t_crdot_t",
+      "t_crdot_n",
+      "t_ctdot_r",
+      "t_ctdot_t",
+      "t_ctdot_n",
+      "t_ctdot_rdot",
+      "t_cndot_r",
+      "t_cndot_t",
+      "t_cndot_n",
+      "t_cndot_rdot",
+      "t_cndot_tdot",
+      "c_object_type",
+      "c_time_lastob_start",
+      "c_time_lastob_end",
+      "c_recommended_od_span",
+      "c_actual_od_span",
+      "c_obs_available",
+      "c_obs_used",
+      "c_residuals_accepted",
+      "c_weighted_rms",
+      "c_rcs_estimate",
+      "c_cd_area_over_mass",
+      "c_cr_area_over_mass",
+      "c_sedr",
+      "c_j2k_sma",
+      "c_j2k_ecc",
+      "c_j2k_inc",
+      "c_ct_r",
+      "c_cn_r",
+      "c_cn_t",
+      "c_crdot_r",
+      "c_crdot_t",
+      "c_crdot_n",
+      "c_ctdot_r",
+      "c_ctdot_t",
+      "c_ctdot_n",
+      "c_ctdot_rdot",
+      "c_cndot_r",
+      "c_cndot_t",
+      "c_cndot_n",
+      "c_cndot_rdot",
+      "c_cndot_tdot",
+      "t_span",
+      "c_span",
+      "t_h_apo",
+      "t_h_per",
+      "c_h_apo",
+      "c_h_per",
+      "geocentric_latitude",
+      "azimuth",
+      "elevation",
+      "mahalanobis_distance",
+      "t_position_covariance_det",
+      "c_position_covariance_det",
+      "t_sigma_r",
+      "c_sigma_r",
+      "t_sigma_t",
+      "c_sigma_t",
+      "t_sigma_n",
+      "c_sigma_n",
+      "t_sigma_rdot",
+      "c_sigma_rdot",
+      "t_sigma_tdot",
+      "c_sigma_tdot",
+      "t_sigma_ndot",
+      "c_sigma_ndot",
+      "F10",
+      "F3M",
+      "SSN",
+      "AP"
+    ],
+    "raw_csv_sha256": "82aa0d9bdc416269f032213ac947ab6e2d137e38525d240d09dc22441766b1a3"
+  },
+  "tables": {
+    "training": {
+      "rows": 162634,
+      "column_count": 103,
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "mission_id",
+        "risk",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "miss_distance",
+        "relative_speed",
+        "relative_position_r",
+        "relative_position_t",
+        "relative_position_n",
+        "relative_velocity_r",
+        "relative_velocity_t",
+        "relative_velocity_n",
+        "t_time_lastob_start",
+        "t_time_lastob_end",
+        "t_recommended_od_span",
+        "t_actual_od_span",
+        "t_obs_available",
+        "t_obs_used",
+        "t_residuals_accepted",
+        "t_weighted_rms",
+        "t_rcs_estimate",
+        "t_cd_area_over_mass",
+        "t_cr_area_over_mass",
+        "t_sedr",
+        "t_j2k_sma",
+        "t_j2k_ecc",
+        "t_j2k_inc",
+        "t_ct_r",
+        "t_cn_r",
+        "t_cn_t",
+        "t_crdot_r",
+        "t_crdot_t",
+        "t_crdot_n",
+        "t_ctdot_r",
+        "t_ctdot_t",
+        "t_ctdot_n",
+        "t_ctdot_rdot",
+        "t_cndot_r",
+        "t_cndot_t",
+        "t_cndot_n",
+        "t_cndot_rdot",
+        "t_cndot_tdot",
+        "c_object_type",
+        "c_time_lastob_start",
+        "c_time_lastob_end",
+        "c_recommended_od_span",
+        "c_actual_od_span",
+        "c_obs_available",
+        "c_obs_used",
+        "c_residuals_accepted",
+        "c_weighted_rms",
+        "c_rcs_estimate",
+        "c_cd_area_over_mass",
+        "c_cr_area_over_mass",
+        "c_sedr",
+        "c_j2k_sma",
+        "c_j2k_ecc",
+        "c_j2k_inc",
+        "c_ct_r",
+        "c_cn_r",
+        "c_cn_t",
+        "c_crdot_r",
+        "c_crdot_t",
+        "c_crdot_n",
+        "c_ctdot_r",
+        "c_ctdot_t",
+        "c_ctdot_n",
+        "c_ctdot_rdot",
+        "c_cndot_r",
+        "c_cndot_t",
+        "c_cndot_n",
+        "c_cndot_rdot",
+        "c_cndot_tdot",
+        "t_span",
+        "c_span",
+        "t_h_apo",
+        "t_h_per",
+        "c_h_apo",
+        "c_h_per",
+        "geocentric_latitude",
+        "azimuth",
+        "elevation",
+        "mahalanobis_distance",
+        "t_position_covariance_det",
+        "c_position_covariance_det",
+        "t_sigma_r",
+        "c_sigma_r",
+        "t_sigma_t",
+        "c_sigma_t",
+        "t_sigma_n",
+        "c_sigma_n",
+        "t_sigma_rdot",
+        "c_sigma_rdot",
+        "t_sigma_tdot",
+        "c_sigma_tdot",
+        "t_sigma_ndot",
+        "c_sigma_ndot",
+        "F10",
+        "F3M",
+        "SSN",
+        "AP"
+      ],
+      "dtypes": {
+        "event_id": "int64",
+        "time_to_tca": "float64",
+        "mission_id": "int64",
+        "risk": "float64",
+        "max_risk_estimate": "float64",
+        "max_risk_scaling": "float64",
+        "miss_distance": "float64",
+        "relative_speed": "float64",
+        "relative_position_r": "float64",
+        "relative_position_t": "float64",
+        "relative_position_n": "float64",
+        "relative_velocity_r": "float64",
+        "relative_velocity_t": "float64",
+        "relative_velocity_n": "float64",
+        "t_time_lastob_start": "float64",
+        "t_time_lastob_end": "float64",
+        "t_recommended_od_span": "float64",
+        "t_actual_od_span": "float64",
+        "t_obs_available": "int64",
+        "t_obs_used": "int64",
+        "t_residuals_accepted": "float64",
+        "t_weighted_rms": "float64",
+        "t_rcs_estimate": "float64",
+        "t_cd_area_over_mass": "float64",
+        "t_cr_area_over_mass": "float64",
+        "t_sedr": "float64",
+        "t_j2k_sma": "float64",
+        "t_j2k_ecc": "float64",
+        "t_j2k_inc": "float64",
+        "t_ct_r": "float64",
+        "t_cn_r": "float64",
+        "t_cn_t": "float64",
+        "t_crdot_r": "float64",
+        "t_crdot_t": "float64",
+        "t_crdot_n": "float64",
+        "t_ctdot_r": "float64",
+        "t_ctdot_t": "float64",
+        "t_ctdot_n": "float64",
+        "t_ctdot_rdot": "float64",
+        "t_cndot_r": "float64",
+        "t_cndot_t": "float64",
+        "t_cndot_n": "float64",
+        "t_cndot_rdot": "float64",
+        "t_cndot_tdot": "float64",
+        "c_object_type": "str",
+        "c_time_lastob_start": "float64",
+        "c_time_lastob_end": "float64",
+        "c_recommended_od_span": "float64",
+        "c_actual_od_span": "float64",
+        "c_obs_available": "float64",
+        "c_obs_used": "float64",
+        "c_residuals_accepted": "float64",
+        "c_weighted_rms": "float64",
+        "c_rcs_estimate": "float64",
+        "c_cd_area_over_mass": "float64",
+        "c_cr_area_over_mass": "float64",
+        "c_sedr": "float64",
+        "c_j2k_sma": "float64",
+        "c_j2k_ecc": "float64",
+        "c_j2k_inc": "float64",
+        "c_ct_r": "float64",
+        "c_cn_r": "float64",
+        "c_cn_t": "float64",
+        "c_crdot_r": "float64",
+        "c_crdot_t": "float64",
+        "c_crdot_n": "float64",
+        "c_ctdot_r": "float64",
+        "c_ctdot_t": "float64",
+        "c_ctdot_n": "float64",
+        "c_ctdot_rdot": "float64",
+        "c_cndot_r": "float64",
+        "c_cndot_t": "float64",
+        "c_cndot_n": "float64",
+        "c_cndot_rdot": "float64",
+        "c_cndot_tdot": "float64",
+        "t_span": "float64",
+        "c_span": "float64",
+        "t_h_apo": "float64",
+        "t_h_per": "float64",
+        "c_h_apo": "float64",
+        "c_h_per": "float64",
+        "geocentric_latitude": "float64",
+        "azimuth": "float64",
+        "elevation": "float64",
+        "mahalanobis_distance": "float64",
+        "t_position_covariance_det": "float64",
+        "c_position_covariance_det": "float64",
+        "t_sigma_r": "float64",
+        "c_sigma_r": "float64",
+        "t_sigma_t": "float64",
+        "c_sigma_t": "float64",
+        "t_sigma_n": "float64",
+        "c_sigma_n": "float64",
+        "t_sigma_rdot": "float64",
+        "c_sigma_rdot": "float64",
+        "t_sigma_tdot": "float64",
+        "c_sigma_tdot": "float64",
+        "t_sigma_ndot": "float64",
+        "c_sigma_ndot": "float64",
+        "F10": "float64",
+        "F3M": "float64",
+        "SSN": "float64",
+        "AP": "float64"
+      },
+      "events": 13154,
+      "event_id_min": 0,
+      "event_id_max": 13153
+    },
+    "public_test": {
+      "rows": 24484,
+      "column_count": 103,
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "mission_id",
+        "risk",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "miss_distance",
+        "relative_speed",
+        "relative_position_r",
+        "relative_position_t",
+        "relative_position_n",
+        "relative_velocity_r",
+        "relative_velocity_t",
+        "relative_velocity_n",
+        "t_time_lastob_start",
+        "t_time_lastob_end",
+        "t_recommended_od_span",
+        "t_actual_od_span",
+        "t_obs_available",
+        "t_obs_used",
+        "t_residuals_accepted",
+        "t_weighted_rms",
+        "t_rcs_estimate",
+        "t_cd_area_over_mass",
+        "t_cr_area_over_mass",
+        "t_sedr",
+        "t_j2k_sma",
+        "t_j2k_ecc",
+        "t_j2k_inc",
+        "t_ct_r",
+        "t_cn_r",
+        "t_cn_t",
+        "t_crdot_r",
+        "t_crdot_t",
+        "t_crdot_n",
+        "t_ctdot_r",
+        "t_ctdot_t",
+        "t_ctdot_n",
+        "t_ctdot_rdot",
+        "t_cndot_r",
+        "t_cndot_t",
+        "t_cndot_n",
+        "t_cndot_rdot",
+        "t_cndot_tdot",
+        "c_object_type",
+        "c_time_lastob_start",
+        "c_time_lastob_end",
+        "c_recommended_od_span",
+        "c_actual_od_span",
+        "c_obs_available",
+        "c_obs_used",
+        "c_residuals_accepted",
+        "c_weighted_rms",
+        "c_rcs_estimate",
+        "c_cd_area_over_mass",
+        "c_cr_area_over_mass",
+        "c_sedr",
+        "c_j2k_sma",
+        "c_j2k_ecc",
+        "c_j2k_inc",
+        "c_ct_r",
+        "c_cn_r",
+        "c_cn_t",
+        "c_crdot_r",
+        "c_crdot_t",
+        "c_crdot_n",
+        "c_ctdot_r",
+        "c_ctdot_t",
+        "c_ctdot_n",
+        "c_ctdot_rdot",
+        "c_cndot_r",
+        "c_cndot_t",
+        "c_cndot_n",
+        "c_cndot_rdot",
+        "c_cndot_tdot",
+        "t_span",
+        "c_span",
+        "t_h_apo",
+        "t_h_per",
+        "c_h_apo",
+        "c_h_per",
+        "geocentric_latitude",
+        "azimuth",
+        "elevation",
+        "mahalanobis_distance",
+        "t_position_covariance_det",
+        "c_position_covariance_det",
+        "t_sigma_r",
+        "c_sigma_r",
+        "t_sigma_t",
+        "c_sigma_t",
+        "t_sigma_n",
+        "c_sigma_n",
+        "t_sigma_rdot",
+        "c_sigma_rdot",
+        "t_sigma_tdot",
+        "c_sigma_tdot",
+        "t_sigma_ndot",
+        "c_sigma_ndot",
+        "F10",
+        "F3M",
+        "SSN",
+        "AP"
+      ],
+      "dtypes": {
+        "event_id": "int64",
+        "time_to_tca": "float64",
+        "mission_id": "int64",
+        "risk": "float64",
+        "max_risk_estimate": "float64",
+        "max_risk_scaling": "float64",
+        "miss_distance": "float64",
+        "relative_speed": "float64",
+        "relative_position_r": "float64",
+        "relative_position_t": "float64",
+        "relative_position_n": "float64",
+        "relative_velocity_r": "float64",
+        "relative_velocity_t": "float64",
+        "relative_velocity_n": "float64",
+        "t_time_lastob_start": "float64",
+        "t_time_lastob_end": "float64",
+        "t_recommended_od_span": "float64",
+        "t_actual_od_span": "float64",
+        "t_obs_available": "int64",
+        "t_obs_used": "int64",
+        "t_residuals_accepted": "float64",
+        "t_weighted_rms": "float64",
+        "t_rcs_estimate": "float64",
+        "t_cd_area_over_mass": "float64",
+        "t_cr_area_over_mass": "float64",
+        "t_sedr": "float64",
+        "t_j2k_sma": "float64",
+        "t_j2k_ecc": "float64",
+        "t_j2k_inc": "float64",
+        "t_ct_r": "float64",
+        "t_cn_r": "float64",
+        "t_cn_t": "float64",
+        "t_crdot_r": "float64",
+        "t_crdot_t": "float64",
+        "t_crdot_n": "float64",
+        "t_ctdot_r": "float64",
+        "t_ctdot_t": "float64",
+        "t_ctdot_n": "float64",
+        "t_ctdot_rdot": "float64",
+        "t_cndot_r": "float64",
+        "t_cndot_t": "float64",
+        "t_cndot_n": "float64",
+        "t_cndot_rdot": "float64",
+        "t_cndot_tdot": "float64",
+        "c_object_type": "str",
+        "c_time_lastob_start": "float64",
+        "c_time_lastob_end": "float64",
+        "c_recommended_od_span": "float64",
+        "c_actual_od_span": "float64",
+        "c_obs_available": "float64",
+        "c_obs_used": "float64",
+        "c_residuals_accepted": "float64",
+        "c_weighted_rms": "float64",
+        "c_rcs_estimate": "float64",
+        "c_cd_area_over_mass": "float64",
+        "c_cr_area_over_mass": "float64",
+        "c_sedr": "float64",
+        "c_j2k_sma": "float64",
+        "c_j2k_ecc": "float64",
+        "c_j2k_inc": "float64",
+        "c_ct_r": "float64",
+        "c_cn_r": "float64",
+        "c_cn_t": "float64",
+        "c_crdot_r": "float64",
+        "c_crdot_t": "float64",
+        "c_crdot_n": "float64",
+        "c_ctdot_r": "float64",
+        "c_ctdot_t": "float64",
+        "c_ctdot_n": "float64",
+        "c_ctdot_rdot": "float64",
+        "c_cndot_r": "float64",
+        "c_cndot_t": "float64",
+        "c_cndot_n": "float64",
+        "c_cndot_rdot": "float64",
+        "c_cndot_tdot": "float64",
+        "t_span": "float64",
+        "c_span": "float64",
+        "t_h_apo": "float64",
+        "t_h_per": "float64",
+        "c_h_apo": "float64",
+        "c_h_per": "float64",
+        "geocentric_latitude": "float64",
+        "azimuth": "float64",
+        "elevation": "float64",
+        "mahalanobis_distance": "float64",
+        "t_position_covariance_det": "float64",
+        "c_position_covariance_det": "float64",
+        "t_sigma_r": "float64",
+        "c_sigma_r": "float64",
+        "t_sigma_t": "float64",
+        "c_sigma_t": "float64",
+        "t_sigma_n": "float64",
+        "c_sigma_n": "float64",
+        "t_sigma_rdot": "float64",
+        "c_sigma_rdot": "float64",
+        "t_sigma_tdot": "float64",
+        "c_sigma_tdot": "float64",
+        "t_sigma_ndot": "float64",
+        "c_sigma_ndot": "float64",
+        "F10": "float64",
+        "F3M": "float64",
+        "SSN": "float64",
+        "AP": "float64"
+      },
+      "events": 2167,
+      "event_id_min": 0,
+      "event_id_max": 2166
+    },
+    "private_labels": {
+      "rows": 2167,
+      "column_count": 103,
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "mission_id",
+        "true_risk",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "miss_distance",
+        "relative_speed",
+        "relative_position_r",
+        "relative_position_t",
+        "relative_position_n",
+        "relative_velocity_r",
+        "relative_velocity_t",
+        "relative_velocity_n",
+        "t_time_lastob_start",
+        "t_time_lastob_end",
+        "t_recommended_od_span",
+        "t_actual_od_span",
+        "t_obs_available",
+        "t_obs_used",
+        "t_residuals_accepted",
+        "t_weighted_rms",
+        "t_rcs_estimate",
+        "t_cd_area_over_mass",
+        "t_cr_area_over_mass",
+        "t_sedr",
+        "t_j2k_sma",
+        "t_j2k_ecc",
+        "t_j2k_inc",
+        "t_ct_r",
+        "t_cn_r",
+        "t_cn_t",
+        "t_crdot_r",
+        "t_crdot_t",
+        "t_crdot_n",
+        "t_ctdot_r",
+        "t_ctdot_t",
+        "t_ctdot_n",
+        "t_ctdot_rdot",
+        "t_cndot_r",
+        "t_cndot_t",
+        "t_cndot_n",
+        "t_cndot_rdot",
+        "t_cndot_tdot",
+        "c_object_type",
+        "c_time_lastob_start",
+        "c_time_lastob_end",
+        "c_recommended_od_span",
+        "c_actual_od_span",
+        "c_obs_available",
+        "c_obs_used",
+        "c_residuals_accepted",
+        "c_weighted_rms",
+        "c_rcs_estimate",
+        "c_cd_area_over_mass",
+        "c_cr_area_over_mass",
+        "c_sedr",
+        "c_j2k_sma",
+        "c_j2k_ecc",
+        "c_j2k_inc",
+        "c_ct_r",
+        "c_cn_r",
+        "c_cn_t",
+        "c_crdot_r",
+        "c_crdot_t",
+        "c_crdot_n",
+        "c_ctdot_r",
+        "c_ctdot_t",
+        "c_ctdot_n",
+        "c_ctdot_rdot",
+        "c_cndot_r",
+        "c_cndot_t",
+        "c_cndot_n",
+        "c_cndot_rdot",
+        "c_cndot_tdot",
+        "t_span",
+        "c_span",
+        "t_h_apo",
+        "t_h_per",
+        "c_h_apo",
+        "c_h_per",
+        "geocentric_latitude",
+        "azimuth",
+        "elevation",
+        "mahalanobis_distance",
+        "t_position_covariance_det",
+        "c_position_covariance_det",
+        "t_sigma_r",
+        "c_sigma_r",
+        "t_sigma_t",
+        "c_sigma_t",
+        "t_sigma_n",
+        "c_sigma_n",
+        "t_sigma_rdot",
+        "c_sigma_rdot",
+        "t_sigma_tdot",
+        "c_sigma_tdot",
+        "t_sigma_ndot",
+        "c_sigma_ndot",
+        "F10",
+        "F3M",
+        "SSN",
+        "AP"
+      ],
+      "dtypes": {
+        "event_id": "int64",
+        "time_to_tca": "float64",
+        "mission_id": "int64",
+        "true_risk": "float64",
+        "max_risk_estimate": "float64",
+        "max_risk_scaling": "float64",
+        "miss_distance": "float64",
+        "relative_speed": "float64",
+        "relative_position_r": "float64",
+        "relative_position_t": "float64",
+        "relative_position_n": "float64",
+        "relative_velocity_r": "float64",
+        "relative_velocity_t": "float64",
+        "relative_velocity_n": "float64",
+        "t_time_lastob_start": "float64",
+        "t_time_lastob_end": "float64",
+        "t_recommended_od_span": "float64",
+        "t_actual_od_span": "float64",
+        "t_obs_available": "int64",
+        "t_obs_used": "int64",
+        "t_residuals_accepted": "float64",
+        "t_weighted_rms": "float64",
+        "t_rcs_estimate": "float64",
+        "t_cd_area_over_mass": "float64",
+        "t_cr_area_over_mass": "float64",
+        "t_sedr": "float64",
+        "t_j2k_sma": "float64",
+        "t_j2k_ecc": "float64",
+        "t_j2k_inc": "float64",
+        "t_ct_r": "float64",
+        "t_cn_r": "float64",
+        "t_cn_t": "float64",
+        "t_crdot_r": "float64",
+        "t_crdot_t": "float64",
+        "t_crdot_n": "float64",
+        "t_ctdot_r": "float64",
+        "t_ctdot_t": "float64",
+        "t_ctdot_n": "float64",
+        "t_ctdot_rdot": "float64",
+        "t_cndot_r": "float64",
+        "t_cndot_t": "float64",
+        "t_cndot_n": "float64",
+        "t_cndot_rdot": "float64",
+        "t_cndot_tdot": "float64",
+        "c_object_type": "str",
+        "c_time_lastob_start": "float64",
+        "c_time_lastob_end": "float64",
+        "c_recommended_od_span": "float64",
+        "c_actual_od_span": "float64",
+        "c_obs_available": "float64",
+        "c_obs_used": "float64",
+        "c_residuals_accepted": "float64",
+        "c_weighted_rms": "float64",
+        "c_rcs_estimate": "float64",
+        "c_cd_area_over_mass": "float64",
+        "c_cr_area_over_mass": "float64",
+        "c_sedr": "float64",
+        "c_j2k_sma": "float64",
+        "c_j2k_ecc": "float64",
+        "c_j2k_inc": "float64",
+        "c_ct_r": "float64",
+        "c_cn_r": "float64",
+        "c_cn_t": "float64",
+        "c_crdot_r": "float64",
+        "c_crdot_t": "float64",
+        "c_crdot_n": "float64",
+        "c_ctdot_r": "float64",
+        "c_ctdot_t": "float64",
+        "c_ctdot_n": "float64",
+        "c_ctdot_rdot": "float64",
+        "c_cndot_r": "float64",
+        "c_cndot_t": "float64",
+        "c_cndot_n": "float64",
+        "c_cndot_rdot": "float64",
+        "c_cndot_tdot": "float64",
+        "t_span": "float64",
+        "c_span": "float64",
+        "t_h_apo": "float64",
+        "t_h_per": "float64",
+        "c_h_apo": "float64",
+        "c_h_per": "float64",
+        "geocentric_latitude": "float64",
+        "azimuth": "float64",
+        "elevation": "float64",
+        "mahalanobis_distance": "float64",
+        "t_position_covariance_det": "float64",
+        "c_position_covariance_det": "float64",
+        "t_sigma_r": "float64",
+        "c_sigma_r": "float64",
+        "t_sigma_t": "float64",
+        "c_sigma_t": "float64",
+        "t_sigma_n": "float64",
+        "c_sigma_n": "float64",
+        "t_sigma_rdot": "float64",
+        "c_sigma_rdot": "float64",
+        "t_sigma_tdot": "float64",
+        "c_sigma_tdot": "float64",
+        "t_sigma_ndot": "float64",
+        "c_sigma_ndot": "float64",
+        "F10": "float64",
+        "F3M": "float64",
+        "SSN": "float64",
+        "AP": "float64"
+      },
+      "events": 2167,
+      "event_id_min": 0,
+      "event_id_max": 2166
+    },
+    "raw_source": {
+      "rows": 199082,
+      "events": 15321,
+      "column_count": 103,
+      "columns": [
+        "event_id",
+        "time_to_tca",
+        "mission_id",
+        "risk",
+        "max_risk_estimate",
+        "max_risk_scaling",
+        "miss_distance",
+        "relative_speed",
+        "relative_position_r",
+        "relative_position_t",
+        "relative_position_n",
+        "relative_velocity_r",
+        "relative_velocity_t",
+        "relative_velocity_n",
+        "t_time_lastob_start",
+        "t_time_lastob_end",
+        "t_recommended_od_span",
+        "t_actual_od_span",
+        "t_obs_available",
+        "t_obs_used",
+        "t_residuals_accepted",
+        "t_weighted_rms",
+        "t_rcs_estimate",
+        "t_cd_area_over_mass",
+        "t_cr_area_over_mass",
+        "t_sedr",
+        "t_j2k_sma",
+        "t_j2k_ecc",
+        "t_j2k_inc",
+        "t_ct_r",
+        "t_cn_r",
+        "t_cn_t",
+        "t_crdot_r",
+        "t_crdot_t",
+        "t_crdot_n",
+        "t_ctdot_r",
+        "t_ctdot_t",
+        "t_ctdot_n",
+        "t_ctdot_rdot",
+        "t_cndot_r",
+        "t_cndot_t",
+        "t_cndot_n",
+        "t_cndot_rdot",
+        "t_cndot_tdot",
+        "c_object_type",
+        "c_time_lastob_start",
+        "c_time_lastob_end",
+        "c_recommended_od_span",
+        "c_actual_od_span",
+        "c_obs_available",
+        "c_obs_used",
+        "c_residuals_accepted",
+        "c_weighted_rms",
+        "c_rcs_estimate",
+        "c_cd_area_over_mass",
+        "c_cr_area_over_mass",
+        "c_sedr",
+        "c_j2k_sma",
+        "c_j2k_ecc",
+        "c_j2k_inc",
+        "c_ct_r",
+        "c_cn_r",
+        "c_cn_t",
+        "c_crdot_r",
+        "c_crdot_t",
+        "c_crdot_n",
+        "c_ctdot_r",
+        "c_ctdot_t",
+        "c_ctdot_n",
+        "c_ctdot_rdot",
+        "c_cndot_r",
+        "c_cndot_t",
+        "c_cndot_n",
+        "c_cndot_rdot",
+        "c_cndot_tdot",
+        "t_span",
+        "c_span",
+        "t_h_apo",
+        "t_h_per",
+        "c_h_apo",
+        "c_h_per",
+        "geocentric_latitude",
+        "azimuth",
+        "elevation",
+        "mahalanobis_distance",
+        "t_position_covariance_det",
+        "c_position_covariance_det",
+        "t_sigma_r",
+        "c_sigma_r",
+        "t_sigma_t",
+        "c_sigma_t",
+        "t_sigma_n",
+        "c_sigma_n",
+        "t_sigma_rdot",
+        "c_sigma_rdot",
+        "t_sigma_tdot",
+        "c_sigma_tdot",
+        "t_sigma_ndot",
+        "c_sigma_ndot",
+        "F10",
+        "F3M",
+        "SSN",
+        "AP"
+      ]
+    }
+  },
+  "cutoff_validation": {
+    "cutoff_hours": 48,
+    "inclusive": true,
+    "valid_time_rows": 24484,
+    "below_cutoff_rows": 0,
+    "exactly_cutoff_rows": 0,
+    "time_to_tca_days_range": [
+      2.000213078703704,
+      6.993168715277778
+    ],
+    "invalid_observed_risk_rows": 0,
+    "duplicate_rows": 0,
+    "duplicate_event_time_pairs": 0,
+    "missing_cells_by_column": {
+      "event_id": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "time_to_tca": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "mission_id": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "risk": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "max_risk_estimate": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "max_risk_scaling": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "miss_distance": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_speed": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_position_r": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_position_t": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_position_n": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_velocity_r": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_velocity_t": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "relative_velocity_n": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_time_lastob_start": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_time_lastob_end": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_recommended_od_span": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_actual_od_span": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_obs_available": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_obs_used": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_residuals_accepted": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_weighted_rms": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_rcs_estimate": {
+        "count": 499,
+        "percent": 2.038066
+      },
+      "t_cd_area_over_mass": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_cr_area_over_mass": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_sedr": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_j2k_sma": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_j2k_ecc": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_j2k_inc": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_ct_r": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_cn_r": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_cn_t": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_crdot_r": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_crdot_t": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_crdot_n": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_ctdot_r": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_ctdot_t": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_ctdot_n": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_ctdot_rdot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_cndot_r": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_cndot_t": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_cndot_n": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_cndot_rdot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "t_cndot_tdot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "c_object_type": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_time_lastob_start": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_time_lastob_end": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_recommended_od_span": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_actual_od_span": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_obs_available": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_obs_used": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_residuals_accepted": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_weighted_rms": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_rcs_estimate": {
+        "count": 7465,
+        "percent": 30.489299
+      },
+      "c_cd_area_over_mass": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_cr_area_over_mass": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_sedr": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_j2k_sma": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_j2k_ecc": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_j2k_inc": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_ct_r": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_cn_r": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_cn_t": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "c_crdot_r": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_crdot_t": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_crdot_n": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_ctdot_r": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_ctdot_t": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_ctdot_n": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_ctdot_rdot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_cndot_r": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_cndot_t": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_cndot_n": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_cndot_rdot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "c_cndot_tdot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "t_span": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_span": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_h_apo": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_h_per": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_h_apo": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_h_per": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "geocentric_latitude": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "azimuth": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "elevation": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "mahalanobis_distance": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_position_covariance_det": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_position_covariance_det": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "t_sigma_r": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_sigma_r": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "t_sigma_t": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_sigma_t": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "t_sigma_n": {
+        "count": 0,
+        "percent": 0.0
+      },
+      "c_sigma_n": {
+        "count": 6,
+        "percent": 0.024506
+      },
+      "t_sigma_rdot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "c_sigma_rdot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "t_sigma_tdot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "c_sigma_tdot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "t_sigma_ndot": {
+        "count": 1217,
+        "percent": 4.970593
+      },
+      "c_sigma_ndot": {
+        "count": 1223,
+        "percent": 4.995099
+      },
+      "F10": {
+        "count": 1329,
+        "percent": 5.428035
+      },
+      "F3M": {
+        "count": 1329,
+        "percent": 5.428035
+      },
+      "SSN": {
+        "count": 1329,
+        "percent": 5.428035
+      },
+      "AP": {
+        "count": 1329,
+        "percent": 5.428035
+      }
+    },
+    "schema_matches_training": true,
+    "rows_per_event_range": [
+      1,
+      17
+    ],
+    "feature_extraction_verified_events": 2167
+  },
+  "label_validation": {
+    "unmatched_test_events": 0,
+    "extra_label_ids": 0,
+    "duplicate_label_ids": 0,
+    "conflicting_label_ids": 0,
+    "invalid_labels": 0,
+    "labels_within_one_day_of_tca": 2167,
+    "joined_events": 2167,
+    "checked_against_final_raw_cdm": 2167,
+    "source_column": "true_risk",
+    "prepared_column": "final_risk_log10",
+    "meaning": "Final recorded CDM risk",
+    "unit": "log10 collision probability",
+    "label_time_to_tca_days_range": [
+      -0.06697959490740743,
+      0.9772003819444446
+    ]
+  },
+  "raw_fingerprint_mapping": {
+    "matched_rows_by_significant_digits": {
+      "11": {
+        "training": 162634,
+        "public_test": 24483,
+        "private_labels": 2167
+      },
+      "10": {
+        "training": 0,
+        "public_test": 1,
+        "private_labels": 0
+      }
+    },
+    "fields": [
+      "time_to_tca",
+      "miss_distance",
+      "relative_speed",
+      "relative_position_r",
+      "relative_position_t",
+      "relative_position_n",
+      "relative_velocity_r",
+      "relative_velocity_t",
+      "relative_velocity_n",
+      "t_sigma_r",
+      "t_sigma_t",
+      "t_sigma_n",
+      "c_sigma_r",
+      "c_sigma_t",
+      "c_sigma_n"
+    ],
+    "digest": "SHA-256 of normalized little-endian float64 values",
+    "resolved_all_events": true,
+    "public_private_mapping_agrees": true,
+    "raw_train_test_union_events": 15321
+  },
+  "overlap": {
+    "original_training": {
+      "events": 13154,
+      "release_numeric_id_matches": 2167,
+      "matched_raw_event_ids": 0,
+      "geometry_time_fingerprint_matches": 0,
+      "time_independent_geometry_fingerprint_matches": 0,
+      "eligible_history_fingerprint_matches": 0
+    },
+    "phase1_test": {
+      "events": 1792,
+      "release_numeric_id_matches": 281,
+      "matched_raw_event_ids": 0,
+      "geometry_time_fingerprint_matches": 0,
+      "time_independent_geometry_fingerprint_matches": 0,
+      "eligible_history_fingerprint_matches": 0
+    },
+    "phase2_confirmation": {
+      "events": 2090,
+      "release_numeric_id_matches": 348,
+      "matched_raw_event_ids": 0,
+      "geometry_time_fingerprint_matches": 0,
+      "time_independent_geometry_fingerprint_matches": 0,
+      "eligible_history_fingerprint_matches": 0
+    },
+    "phase4_development": {
+      "events": 6269,
+      "release_numeric_id_matches": 1056,
+      "matched_raw_event_ids": 0,
+      "geometry_time_fingerprint_matches": 0,
+      "time_independent_geometry_fingerprint_matches": 0,
+      "eligible_history_fingerprint_matches": 0
+    },
+    "calibration": {
+      "events": 1791,
+      "release_numeric_id_matches": 291,
+      "matched_raw_event_ids": 0,
+      "geometry_time_fingerprint_matches": 0,
+      "time_independent_geometry_fingerprint_matches": 0,
+      "eligible_history_fingerprint_matches": 0
+    }
+  }
+}
