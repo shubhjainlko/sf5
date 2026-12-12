@@ -1,0 +1,292 @@
+"""Public HTTP request and response models."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue
+
+Probability = Annotated[FiniteFloat, Field(ge=0, le=1)]
+Measurement = Annotated[FiniteFloat, Field(ge=-1e12, le=1e12)]
+Horizon = Literal[48, 72, 96, 120]
+Recommendation = Literal["MANOEUVRE", "NO_MANOEUVRE"]
+RiskFilter = Literal["all", "elevated", "below_threshold"]
+EventId = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.-]+$")]
+
+
+class CDMInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    time_to_tca: Annotated[FiniteFloat, Field(ge=-3650, le=3650, description="Days from CDM creation to TCA")]
+    risk: Annotated[FiniteFloat, Field(le=0, ge=-1000, description="Base-10 log of recorded collision probability")] | None = None
+    miss_distance: Annotated[Measurement, Field(description="Miss distance in meters")] | None = None
+    relative_speed: Annotated[Measurement, Field(description="Relative speed in meters per second")] | None = None
+    max_risk_estimate: Measurement | None = None
+    max_risk_scaling: Measurement | None = None
+    t_sigma_r: Measurement | None = None
+    t_sigma_t: Measurement | None = None
+    t_sigma_n: Measurement | None = None
+    c_sigma_r: Measurement | None = None
+    c_sigma_t: Measurement | None = None
+    c_sigma_n: Measurement | None = None
+    t_ct_r: Measurement | None = None
+    t_cn_r: Measurement | None = None
+    c_ct_r: Measurement | None = None
+    c_cn_r: Measurement | None = None
+    t_span: Measurement | None = None
+    c_span: Measurement | None = None
+    t_obs_used: Measurement | None = None
+    c_obs_used: Measurement | None = None
+    t_rcs_estimate: Measurement | None = None
+    c_rcs_estimate: Measurement | None = None
+    c_object_type: Annotated[str, Field(max_length=40)] | None = None
+
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: EventId
+    horizon_hours: Horizon = 48
+    observations: Annotated[list[CDMInput], Field(min_length=1, max_length=1000)] | None = None
+    include_explanation: bool = True
+
+
+class PredictionInterval(BaseModel):
+    lower_log10: float
+    upper_log10: float
+    lower_probability: Probability
+    upper_probability: Probability
+    nominal_coverage: Probability
+    method: str
+
+
+class Factor(BaseModel):
+    feature: str
+    value: float | None
+    contribution: float
+    direction: Literal["increases", "decreases", "neutral"]
+    description: str
+
+
+class FeatureImportance(BaseModel):
+    feature: str
+    importance: float
+
+
+class GlobalImportance(BaseModel):
+    method: str
+    features: list[FeatureImportance]
+
+
+class Explanation(BaseModel):
+    method: str
+    scale: str
+    reference_output: float
+    model_version: str
+    main_contributing_factors: list[Factor]
+    global_importance: GlobalImportance
+    interpretation: str
+
+
+class Prediction(BaseModel):
+    event_id: str
+    horizon_hours: Horizon
+    cutoff_time_to_tca_hours: int
+    eligible_cdm_count: int
+    latest_observed_risk_log10: float
+    latest_observed_risk_probability: Probability
+    predicted_final_risk_log10: float
+    predicted_final_risk_probability: Probability
+    dangerous_event_probability: Probability
+    probability_calibration: str
+    recommendation_confidence: Probability | None
+    prediction_interval: PredictionInterval
+    recommendation: Recommendation
+    physical_risk_threshold_log10: float
+    physical_risk_threshold_probability: Probability
+    decision_threshold: Probability
+    miss_cost: float
+    unnecessary_cost: float
+    data_quality_warnings: list[str]
+    human_review_required: bool
+    model_version: str
+    model_name: str
+    risk_model_name: str
+    advisory: Literal[True]
+    explanation: Explanation | None
+    audit_id: int
+
+
+class RiskObservation(BaseModel):
+    time_to_tca_hours: float
+    risk_log10: float | None
+    risk_probability: Probability | None
+    miss_distance_m: float | None
+    relative_speed_mps: float | None
+
+
+class EventHistory(BaseModel):
+    event_id: str
+    horizon_hours: Horizon
+    cutoff_time_to_tca_hours: int
+    items: list[RiskObservation]
+
+
+class EventItem(BaseModel):
+    event_id: str
+    eligible_cdm_count: int
+    latest_observed_risk_log10: float
+    latest_observed_risk_probability: Probability
+    latest_observation_time_to_tca_hours: float
+    latest_risk_elevated: bool
+
+
+class EventPage(BaseModel):
+    horizon_hours: Horizon
+    total: int
+    offset: int
+    limit: int
+    items: list[EventItem]
+
+
+class Replay(BaseModel):
+    history: EventHistory
+    baseline_final_risk_log10: float
+    baseline_final_risk_probability: Probability
+    prediction: Prediction
+    outcome_url: str
+
+
+class Outcome(BaseModel):
+    event_id: str
+    final_risk_log10: float
+    final_risk_probability: Probability
+    final_time_to_tca_hours: float
+    dangerous: bool
+    physical_risk_threshold_log10: float
+    target: Literal["final_recorded_cdm_risk"]
+
+
+class ForecastItem(BaseModel):
+    horizon_hours: Horizon
+    status: Literal["ready", "insufficient_history"]
+    prediction: Prediction | None
+
+
+class EventForecast(BaseModel):
+    event_id: str
+    forecasts: list[ForecastItem]
+
+
+class Health(BaseModel):
+    status: Literal["ok", "degraded"]
+    model_status: Literal["ready", "unavailable"]
+    available_horizons: list[Horizon]
+    audit_status: Literal["ready", "unavailable"]
+
+
+class ModelInfo(BaseModel):
+    model_version: str
+    horizon_hours: Horizon
+    classifier: str
+    risk_regression: str
+    physical_risk_threshold_log10: float
+    decision_threshold: Probability
+    calibration_method: str
+    nominal_coverage: Probability
+    features: list[str]
+
+
+class Models(BaseModel):
+    status: Literal["ready", "unavailable"]
+    items: list[ModelInfo]
+
+
+class DecisionSummary(BaseModel):
+    events: int
+    high_risk_events: int
+    recall: float
+    precision: float
+    missed_dangerous_events: int
+    unnecessary_manoeuvre_proxy: int
+
+
+class BenchmarkSummary(DecisionSummary):
+    pr_auc: float | None
+
+
+class Dashboard(BaseModel):
+    name: Literal["OrbitGuard AI"] = "OrbitGuard AI"
+    tagline: str
+    status: Literal["ready", "unavailable"]
+    available_horizons: list[Horizon]
+    replay_event_count: int
+    default_horizon_hours: Literal[48] = 48
+    physical_risk_threshold_log10: float | None
+    baseline: BenchmarkSummary | None
+    classifier: BenchmarkSummary | None
+
+
+class Metrics(BaseModel):
+    split_method: str
+    chronological: bool
+    seed: int
+    pr_auc_definition: str
+    trained_at_utc: str
+    software_versions: dict[str, str]
+    horizons: dict[str, dict[str, JsonValue]]
+
+
+class DataQuality(BaseModel):
+    dataset_audit: dict[str, JsonValue]
+    warning_definitions: dict[str, str]
+
+
+class Reliability(BaseModel):
+    horizons: dict[str, dict[str, JsonValue]]
+
+
+class SimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    horizon_hours: Horizon = 48
+    miss_cost: Annotated[FiniteFloat, Field(gt=0, le=1e9)] = 20
+    unnecessary_cost: Annotated[FiniteFloat, Field(gt=0, le=1e9)] = 1
+    thresholds: Annotated[list[Probability], Field(min_length=1, max_length=100)] | None = None
+
+
+class SimulationPoint(DecisionSummary):
+    threshold: Probability
+    true_positives: int
+    true_negatives: int
+    false_positives: int
+    false_negatives: int
+    confusion_matrix: list[list[int]]
+    recall_95_ci: list[float] | None
+    precision_95_ci: list[float] | None
+    f1: float
+    f2: float
+    balanced_accuracy: float | None
+    mcc: float | None
+    relative_cost: float
+
+
+class Simulation(BaseModel):
+    partition: Literal["validation"]
+    horizon_hours: Horizon
+    model_version: str
+    probability_calibration: str
+    physical_risk_threshold_log10: float
+    miss_cost: float
+    unnecessary_cost: float
+    probability_cost_threshold: Probability
+    validation_optimal: SimulationPoint
+    points: list[SimulationPoint]
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    fields: list[dict[str, JsonValue]] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
