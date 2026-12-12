@@ -18,14 +18,15 @@ export function UncertaintyEllipsoid({
   visible = true,
 }: UncertaintyEllipsoidProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const currentRadii = useRef<THREE.Vector3>(new THREE.Vector3(radii[0], radii[1], radii[2]));
+  // Map RTN [Radial, Transverse-Along-Track, Normal] -> LVLH scene axes [X=R, Y=N, Z=T]
+  const currentRadii = useRef<THREE.Vector3>(new THREE.Vector3(radii[0], radii[2], radii[1]));
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     const damp = 1 - Math.exp(-8 * Math.min(0.1, delta));
     currentRadii.current.x = THREE.MathUtils.lerp(currentRadii.current.x, radii[0], damp);
-    currentRadii.current.y = THREE.MathUtils.lerp(currentRadii.current.y, radii[1], damp);
-    currentRadii.current.z = THREE.MathUtils.lerp(currentRadii.current.z, radii[2], damp);
+    currentRadii.current.y = THREE.MathUtils.lerp(currentRadii.current.y, radii[2], damp);
+    currentRadii.current.z = THREE.MathUtils.lerp(currentRadii.current.z, radii[1], damp);
     groupRef.current.scale.copy(currentRadii.current);
   });
 

@@ -104,7 +104,7 @@ export function ReasonDrawer({ open, onClose }: ReasonDrawerProps) {
             </div>
 
             <div className="border-t border-[#1B2A44] pt-4 text-xs text-[#94A3B8]">
-              Features normalized at T-48h (`time_to_tca &ge; 2.0d`). Zero post-cutoff telemetry enters model scoring.
+              Features normalized at T-48h (<code className="font-mono text-[#CBD5E1]">time_to_tca &ge; 2.0d</code>). Zero post-cutoff telemetry enters model scoring.
             </div>
           </motion.aside>
         </div>

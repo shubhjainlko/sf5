@@ -249,41 +249,43 @@ export function ReplayStage({ frame, compactHeightClass = "h-[460px] lg:h-[540px
         />
       )}
 
-      {/* Top-Left Camera Shot + Honesty Provenance Chips */}
-      <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap items-center gap-2">
+      {/* Top-Left Camera Shot + Top-Right Telemetry Readout (Zero Collision Flex Bar) */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
         <span className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#22D3EE]">
           {frame.viewMode === "encounter" ? "Encounter View" : "Orbit View"} ·{" "}
           {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
         </span>
 
-        <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[11px] text-[#CBD5E1]">
+        <div className="glass-overlay shrink-0 rounded-xl border border-[#1B2A44] px-3 py-1.5 text-right font-mono text-xs">
+          <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            Projected Miss ({celestialBody.toUpperCase()})
+          </div>
+          <div className="mt-0.5 text-sm font-bold tabular-nums text-[#F1F5F9]">
+            {frame.currentMissDistanceMeters.toFixed(0)} m
+          </div>
+          <div className="text-[10px] tabular-nums text-[#22D3EE]">
+            Primary sigma-T: {frame.currentSigmaPrimary[1].toFixed(0)} m
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom-Left Honesty Provenance Chips */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">
+        <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[10px] text-[#CBD5E1]">
           {frame.sigmaScaleNote}
         </span>
 
         {showSchematicRtn && (
-          <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[11px] text-[#94A3B8]">
+          <span className="glass-overlay rounded-full border border-[#1B2A44] px-2.5 py-1 font-mono text-[10px] text-[#94A3B8]">
             Schematic RTN
           </span>
         )}
 
         {showIllustrative && (
-          <span className="rounded-full border border-[#F2A93B]/60 bg-[#F2A93B]/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F2A93B]">
+          <span className="rounded-full border border-[#F2A93B]/60 bg-[#F2A93B]/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#F2A93B]">
             Illustrative
           </span>
         )}
-      </div>
-
-      {/* Top-Right Instantaneous Telemetry Readout */}
-      <div className="glass-overlay pointer-events-none absolute right-4 top-4 rounded-xl border border-[#1B2A44] px-3.5 py-2 text-right font-mono text-xs">
-        <div className="text-[10px] uppercase tracking-wider text-[#94A3B8]">
-          Projected Miss ({celestialBody.toUpperCase()})
-        </div>
-        <div className="mt-0.5 text-sm font-bold tabular-nums text-[#F1F5F9]">
-          {frame.currentMissDistanceMeters.toFixed(0)} m
-        </div>
-        <div className="text-[10px] tabular-nums text-[#22D3EE]">
-          Primary sigma-T: {frame.currentSigmaPrimary[1].toFixed(0)} m
-        </div>
       </div>
     </div>
   );
