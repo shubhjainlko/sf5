@@ -100,9 +100,9 @@ export function AuditLogView({
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
-                      {formatDecisionLabel(entry.recommended_decision, true)} →{" "}
+                      {formatDecisionLabel(entry.recommended_decision)} →{" "}
                       <span className="font-semibold text-ink">
-                        {formatDecisionLabel(entry.final_decision, true)}
+                        {formatDecisionLabel(entry.final_decision)}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
