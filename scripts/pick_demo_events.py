@@ -57,7 +57,8 @@ def pick_demo_events(
         passed = sum(1 for c in rep.checks if not c.flipped)
         return rep.status, passed
 
-    # 1. Rising threat: baseline latest CDM < -6.0 misses threat; final >= -6.0; OrbitGuard says MANOEUVRE cleanly
+    # 1. Rising threat: baseline latest CDM < -6.0 misses threat; final >= -6.0; OrbitGuard says MANOEUVRE cleanly.
+    # Prefer visible climb inside [-15, -6] so RiskTimeline visualizes pre-48h curve cleanly.
     rising_candidates = sorted(
         (
             p
@@ -67,7 +68,7 @@ def pick_demo_events(
             and p.last_risk < HIGH_RISK_LOG10_THRESHOLD
             and (targets_map.get(p.event_id, -99.0) >= HIGH_RISK_LOG10_THRESHOLD)
         ),
-        key=lambda p: p.manoeuvre_probability,
+        key=lambda p: (1 if p.last_risk > -15.0 else 0, p.manoeuvre_probability),
         reverse=True,
     )
     rising_pred = None
