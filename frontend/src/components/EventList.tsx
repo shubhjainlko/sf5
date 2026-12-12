@@ -1,12 +1,8 @@
-import { useEffect, useRef } from "react";
-import { AlertTriangle, CheckCircle2, Search, ShieldAlert } from "lucide-react";
+import { motion } from "framer-motion";
+import { Search } from "lucide-react";
+import { useLiteMode } from "../context/LiteModeContext";
+import { MOTION_EASE_OUT } from "../motion";
 import type { EventQueueFilter, EventSummary } from "../types/api";
-import {
-  formatDecisionLabel,
-  formatStabilityBadge,
-  getDecisionBadgeClasses,
-  getStabilityBadgeClasses,
-} from "../utils/format";
 
 interface EventListProps {
   events: EventSummary[];
@@ -21,6 +17,48 @@ interface EventListProps {
   onSearchChange: (next: string) => void;
 }
 
+function clampRiskY(riskLog10: number): number {
+  // Map -10 (bottom y=16) .. -3 (top y=2) cleanly for 48x18 sparkline
+  const clamped = Math.max(-10, Math.min(-3, riskLog10));
+  const ratio = (clamped - -10) / 7;
+  return Number((16 - ratio * 14).toFixed(1));
+}
+
+function MiniSparkline({ event }: { event: EventSummary }) {
+  const early = Math.max(-10, event.last_risk - (event.predicted_final_log10_risk - event.last_risk) * 0.45);
+  const mid = event.max_risk;
+  const last = event.last_risk;
+  const forecast = event.predicted_final_log10_risk;
+
+  const points = `2,${clampRiskY(early)} 16,${clampRiskY(mid)} 31,${clampRiskY(last)} 46,${clampRiskY(forecast)}`;
+  const stroke =
+    event.decision === "MANOEUVRE"
+      ? "#F27D6D"
+      : event.stability_status !== "FIRM"
+        ? "#F2A93B"
+        : "#2BB3A8";
+
+  return (
+    <svg
+      width="48"
+      height="18"
+      viewBox="0 0 48 18"
+      className="shrink-0"
+      aria-hidden="true"
+    >
+      <polyline
+        fill="none"
+        stroke={stroke}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+      <circle cx="46" cy={clampRiskY(forecast)} r="2.2" fill={stroke} />
+    </svg>
+  );
+}
+
 export function EventList({
   events,
   selectedEventId,
@@ -33,149 +71,114 @@ export function EventList({
   onFilterChange,
   onSearchChange,
 }: EventListProps) {
-  const selectedButtonRef = useRef<HTMLButtonElement | null>(null);
+  const { motionReduced } = useLiteMode();
 
-  useEffect(() => {
-    selectedButtonRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [selectedEventId]);
+  const filters: ReadonlyArray<{ id: EventQueueFilter; label: string; count?: number }> = [
+    { id: "all", label: "All", count: totalCount },
+    { id: "manoeuvre", label: "Alerts", count: manoeuvreCount },
+    { id: "flagged", label: "Review", count: flaggedCount },
+    { id: "safe", label: "Safe" },
+  ];
 
   return (
-    <aside className="flex h-full flex-col rounded-xl border border-subtle bg-surface shadow-sm dark:shadow-none">
-      <div className="border-b border-subtle p-3.5">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">
-            Event Queue (n={totalCount})
+    <aside
+      aria-label="Conjunction Queue"
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#243554] bg-[#111A2D]"
+    >
+      <div className="border-b border-[#243554] p-3.5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-sm font-bold tracking-tight text-[#F1F5F9]">
+            Event Queue
           </h2>
-          <div className="flex items-center gap-1">
-            <span className="rounded-full bg-red-700/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B91C1C] dark:bg-[#FB7185]/15 dark:text-[#FB7185]">
-              {manoeuvreCount} alerts
-            </span>
-            <span className="rounded-full bg-amber-700/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#B45309] dark:bg-[#F59E0B]/15 dark:text-[#F59E0B]">
-              {flaggedCount} flag
-            </span>
-          </div>
+          <span className="font-mono text-xs text-[#94A3B8] tabular-nums">{events.length}</span>
         </div>
 
-        <div className="relative mb-2.5">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted" />
+        {/* Properly labeled Search Box */}
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+            aria-hidden="true"
+          />
+          <label htmlFor="event-queue-search" className="sr-only">
+            Filter events by ID
+          </label>
           <input
-            id="event-search"
-            name="event-search"
-            type="text"
+            id="event-queue-search"
+            name="eventQueueSearch"
+            type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search ID (e.g. EVT-00042)"
-            className="w-full rounded-lg border border-subtle bg-surface py-1.5 pl-8 pr-3 font-mono text-xs text-ink placeholder-muted/80 focus:border-[#0369A1] focus:outline-none dark:bg-canvas dark:focus:border-[#38BDF8]"
+            placeholder="Search ID..."
+            className="min-h-[44px] w-full rounded-xl border border-[#243554] bg-[#070C16] py-2 pl-9 pr-3 font-mono text-sm text-[#F1F5F9] placeholder:text-[#94A3B8] focus:border-[#5CC2F2] focus:outline-none"
           />
         </div>
 
-        <div className="grid grid-cols-4 gap-1 rounded-lg border border-subtle bg-canvas p-1">
-          {(
-            [
-              { id: "all", label: "All" },
-              { id: "flagged", label: "Flagged" },
-              { id: "manoeuvre", label: "Alert" },
-              { id: "safe", label: "Safe" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onFilterChange(tab.id)}
-              className={`whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-semibold transition ${
-                filter === tab.id
-                  ? tab.id === "flagged"
-                    ? "bg-amber-700/15 text-[#B45309] ring-1 ring-[#B45309]/40 dark:bg-[#F59E0B]/20 dark:text-[#F59E0B] dark:ring-[#F59E0B]/50"
-                    : "bg-sky-700/15 text-[#0369A1] ring-1 ring-[#0369A1]/40 dark:bg-[#38BDF8]/20 dark:text-[#38BDF8] dark:ring-[#38BDF8]/50"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* Compact Filter Pills (>= 44px height) */}
+        <div className="mt-2.5 grid grid-cols-4 gap-1">
+          {filters.map((item) => {
+            const active = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onFilterChange(item.id)}
+                title={item.count !== undefined ? `${item.label}: ${item.count}` : item.label}
+                className={`min-h-[44px] rounded-xl border px-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-[#5CC2F2]/60 bg-[#18243D] text-[#5CC2F2]"
+                    : "border-transparent bg-[#0B1324] text-[#94A3B8] hover:border-[#243554] hover:text-[#F1F5F9]"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="flex-1 divide-y divide-subtle/70 overflow-y-auto">
+      {/* Compact Scrollable Card Rail: Dot + ID + Mini Sparkline ONLY */}
+      <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
         {events.length === 0 ? (
-          <div className="p-6 text-center text-xs text-muted">
-            No conjunction events match the current filter.
+          <div className="rounded-xl border border-dashed border-[#243554] p-6 text-center text-sm text-[#94A3B8]">
+            No matching conjunctions
           </div>
         ) : (
           events.map((ev) => {
             const isSelected = ev.event_id === selectedEventId;
-            const isManoeuvre = ev.decision === "MANOEUVRE";
-            const isFragile = ev.stability_status === "FRAGILE";
+            const dotClass =
+              ev.decision === "MANOEUVRE"
+                ? "bg-[#C8412D]"
+                : ev.stability_status !== "FIRM"
+                  ? "bg-[#F2A93B]"
+                  : "bg-[#2BB3A8]";
+
             return (
               <button
                 key={ev.event_id}
-                ref={isSelected ? selectedButtonRef : null}
                 type="button"
                 onClick={() => onSelect(ev.event_id)}
-                className={`w-full px-3.5 py-2.5 text-left transition ${
-                  isSelected
-                    ? "border-l-2 border-l-[#0369A1] bg-elevated dark:border-l-[#38BDF8]"
-                    : "hover:bg-elevated/65"
-                }`}
+                aria-pressed={isSelected}
+                className="relative flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-[#18243D]/70"
               >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="font-mono text-xs font-semibold text-ink">
+                {isSelected && (
+                  <motion.span
+                    layoutId={motionReduced ? undefined : "queue-active-pill"}
+                    transition={{ duration: 0.25, ease: MOTION_EASE_OUT }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-xl border border-[#5CC2F2]/60 bg-[#18243D]"
+                  />
+                )}
+
+                <span className="relative z-10 flex items-center gap-2.5">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
+                  <span className="font-mono text-sm font-semibold text-[#F1F5F9] tabular-nums">
                     {ev.event_id}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${getDecisionBadgeClasses(
-                        ev.decision
-                      )}`}
-                    >
-                      {isManoeuvre ? (
-                        <ShieldAlert className="h-2.5 w-2.5" />
-                      ) : (
-                        <CheckCircle2 className="h-2.5 w-2.5" />
-                      )}
-                      {formatDecisionLabel(ev.decision, true)}
-                    </span>
-                    <span
-                      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${getStabilityBadgeClasses(
-                        ev.stability_status
-                      )}`}
-                    >
-                      {formatStabilityBadge(ev.stability_status, true)}
-                      {isFragile && <AlertTriangle className="h-2.5 w-2.5" />}
-                    </span>
-                  </div>
-                </div>
+                </span>
 
-                <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[11px] text-muted">
-                  <div>
-                    <span className="block text-[9px] uppercase text-muted/85">P(Risk)</span>
-                    <span
-                      className={
-                        isManoeuvre
-                          ? "font-semibold text-[#B91C1C] dark:text-[#FB7185]"
-                          : "text-ink"
-                      }
-                    >
-                      {(ev.manoeuvre_probability * 100).toFixed(2)}%
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] uppercase text-muted/85">LGBM</span>
-                    <span
-                      className={
-                        ev.predicted_final_log10_risk >= -6
-                          ? "font-semibold text-[#B91C1C] dark:text-[#FB7185]"
-                          : "text-ink"
-                      }
-                    >
-                      {ev.predicted_final_log10_risk.toFixed(2)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-[9px] uppercase text-muted/85">Stab</span>
-                    <span className="text-ink">{ev.stability_passed}/5</span>
-                  </div>
-                </div>
+                <span className="relative z-10 flex items-center">
+                  <MiniSparkline event={ev} />
+                </span>
               </button>
             );
           })

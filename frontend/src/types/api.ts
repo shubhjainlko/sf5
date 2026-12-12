@@ -4,6 +4,7 @@ export type StabilityStatusType = "FIRM" | "BORDERLINE" | "FRAGILE";
 export type AuditActionType = "APPROVE" | "OVERRIDE";
 export type EventQueueFilter = "all" | "flagged" | "manoeuvre" | "safe";
 export type ConsoleTab =
+  | "landing"
   | "mission"
   | "event"
   | "replay"

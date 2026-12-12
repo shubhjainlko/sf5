@@ -1,10 +1,12 @@
 import { CheckCircle2, FileCheck2, RefreshCw, ShieldAlert } from "lucide-react";
+import { FirewallProbe } from "../components/FirewallProbe";
 import type { AuditLogEntry } from "../types/api";
 import { formatDecisionLabel } from "../utils/format";
 
 interface AuditLogViewProps {
   entries: AuditLogEntry[];
   loading: boolean;
+  activeCostRatio: number;
   onRefresh: () => void;
   onInspectEvent: (eventId: string) => void;
 }
@@ -12,11 +14,13 @@ interface AuditLogViewProps {
 export function AuditLogView({
   entries,
   loading,
+  activeCostRatio,
   onRefresh,
   onInspectEvent,
 }: AuditLogViewProps) {
   return (
-    <div className="rounded-xl border border-subtle bg-surface p-4 shadow-sm dark:shadow-none">
+    <div className="space-y-4">
+      <div className="rounded-xl border border-subtle bg-surface p-4 shadow-sm dark:shadow-none">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
@@ -119,6 +123,9 @@ export function AuditLogView({
           </table>
         </div>
       )}
+      </div>
+
+      <FirewallProbe activeCostRatio={activeCostRatio} />
     </div>
   );
 }

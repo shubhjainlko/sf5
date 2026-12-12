@@ -1,32 +1,20 @@
 import { useEffect, useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
-  BarChart3,
-  CheckCircle2,
-  Database,
-  FileCheck2,
-  FlaskConical,
-  Info,
-  Orbit,
-  PlayCircle,
-  Radio,
-  Shield,
-  TrendingUp,
-} from "lucide-react";
-import {
   fetchAuditLogs,
   fetchEvaluation,
   fetchEventDetail,
   fetchEvents,
   fetchHealth,
+  isMockModeEnabled,
 } from "./api/client";
+import { AppShell } from "./components/AppShell";
+import { AuditToast, type AuditToastData } from "./components/AuditToast";
 import { EconomicsPanel } from "./components/EconomicsPanel";
 import { EventDetail } from "./components/EventDetail";
 import { EventList } from "./components/EventList";
-import { ThemeToggle } from "./components/ThemeToggle";
 import { AuditLogView } from "./views/AuditLogView";
 import { EvaluationView } from "./views/EvaluationView";
+import { LandingView } from "./views/LandingView";
 import { MissionControlView } from "./views/MissionControlView";
 import { MissionReplayView } from "./views/MissionReplayView";
 import { StabilityLabView } from "./views/StabilityLabView";
@@ -48,8 +36,21 @@ import type {
   HealthResponse,
 } from "./types/api";
 
+const CALLSIGN_STORAGE_KEY = "orbitguard-callsign";
+
+function readInitialCallsign(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(CALLSIGN_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<ConsoleTab>("event");
+  const mockMode = isMockModeEnabled();
+  const [activeTab, setActiveTab] = useState<ConsoleTab>("landing");
+  const [callsign, setCallsign] = useState<string>(readInitialCallsign);
   const [health, setHealth] = useState<HealthResponse>(MOCK_HEALTH);
   const [apiOnline, setApiOnline] = useState(false);
 
@@ -80,6 +81,7 @@ export function App() {
 
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
+  const [auditToast, setAuditToast] = useState<AuditToastData | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -89,7 +91,7 @@ export function App() {
         setHealth(res);
         setCostRatio(res.default_cost_ratio);
         setActiveThreshold(res.decision_threshold);
-        setApiOnline(true);
+        setApiOnline(!mockMode);
       })
       .catch(() => {
         if (!active) return;
@@ -98,14 +100,14 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [mockMode]);
 
   useEffect(() => {
     let active = true;
     fetchEvents({ filter, search, limit: 80, costRatio })
       .then((res) => {
         if (!active) return;
-        setApiOnline(true);
+        setApiOnline(!mockMode);
         setEvents(res.events);
         setTotalEvents(res.total);
         setManoeuvreCount(res.manoeuvre_count);
@@ -141,7 +143,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [filter, search, costRatio]);
+  }, [filter, search, costRatio, mockMode]);
 
   useEffect(() => {
     if (!selectedEventId) {
@@ -150,7 +152,7 @@ export function App() {
     }
 
     let active = true;
-    if (!apiOnline) {
+    if (!apiOnline && !mockMode) {
       setDetail(MOCK_EVENT_DETAILS[selectedEventId] ?? null);
       return;
     }
@@ -172,10 +174,10 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [selectedEventId, costRatio, apiOnline]);
+  }, [selectedEventId, costRatio, apiOnline, mockMode]);
 
   useEffect(() => {
-    if (!apiOnline) return;
+    if (!apiOnline && !mockMode) return;
     let active = true;
     setLoadingEvaluation(true);
     fetchEvaluation()
@@ -191,10 +193,10 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [apiOnline]);
+  }, [apiOnline, mockMode]);
 
   function refreshAuditLogs() {
-    if (!apiOnline) return;
+    if (!apiOnline && !mockMode) return;
     setLoadingAudit(true);
     fetchAuditLogs(100)
       .then((res) => setAuditEntries(res.entries))
@@ -202,10 +204,10 @@ export function App() {
   }
 
   useEffect(() => {
-    if (apiOnline) {
+    if (apiOnline || mockMode) {
       refreshAuditLogs();
     }
-  }, [apiOnline]);
+  }, [apiOnline, mockMode]);
 
   function handleSelectDemo(eventId: string) {
     if (activeTab === "mission" || activeTab === "evaluation" || activeTab === "audit") {
@@ -223,167 +225,90 @@ export function App() {
 
   function handleAuditRecorded(entry: AuditLogEntry) {
     setAuditEntries((prev) => [entry, ...prev]);
+    setAuditToast({
+      id: Date.now(),
+      title: entry.action === "APPROVE" ? "Decision Approved" : "Decision Overridden",
+      eventId: entry.event_id,
+      subtitle: `${entry.final_decision} · ${entry.model_version} · ${entry.data_hash.slice(0, 8)}`,
+      tone: entry.action === "APPROVE" ? "teal" : "amber",
+    });
+  }
+
+  function handleReplayRevealed(eventId: string, finalRisk: number, modelVersion: string) {
+    setAuditToast({
+      id: Date.now(),
+      title: "Final CDM Revealed",
+      eventId,
+      subtitle: `Actual log10 risk ${finalRisk.toFixed(2)} · ${modelVersion}`,
+      tone: finalRisk >= -6 ? "red" : "teal",
+    });
   }
 
   const showSplitQueue =
     activeTab === "event" || activeTab === "replay" || activeTab === "stability";
 
-  const navTabs: ReadonlyArray<{
-    id: ConsoleTab;
-    label: string;
-    icon: typeof Orbit;
-  }> = [
-    { id: "mission", label: "Mission Control", icon: Orbit },
-    { id: "event", label: "Event View", icon: Activity },
-    { id: "replay", label: "Mission Replay", icon: PlayCircle },
-    { id: "stability", label: "Stability Lab", icon: FlaskConical },
-    { id: "evaluation", label: "Evaluation", icon: BarChart3 },
-    { id: "audit", label: `Audit Log (${auditEntries.length})`, icon: FileCheck2 },
-  ];
+  function handleCallsignChange(next: string) {
+    setCallsign(next);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(CALLSIGN_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage error
+      }
+    }
+  }
+
+  function handleTabChange(tab: ConsoleTab) {
+    setActiveTab(tab);
+    if (tab === "audit") {
+      refreshAuditLogs();
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      {/* Compact Top Mission Control Bar (6 Tabs + Telemetry Status + Theme Toggle) */}
-      <header className="border-b border-subtle bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#0369A1]/40 bg-surface dark:border-[#38BDF8]/40">
-                <Orbit className="h-4 w-4 text-[#0369A1] dark:text-[#38BDF8]" />
-              </div>
-              <span className="font-sans text-sm font-bold tracking-tight text-ink sm:text-base">
-                ORBITGUARD AI
-              </span>
-            </div>
+    <>
+      <AppShell
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        auditCount={auditEntries.length}
+        apiOnline={apiOnline}
+        isMockMode={mockMode}
+        callsign={callsign}
+        health={health}
+        curatedDemos={curatedDemos}
+        selectedEventId={selectedEventId}
+        onSelectDemo={handleSelectDemo}
+      >
+        {activeTab === "landing" && (
+          <LandingView
+            callsign={callsign}
+            onCallsignChange={handleCallsignChange}
+            onEnterMissionControl={() => handleTabChange("mission")}
+            showingIllustrative={mockMode || !apiOnline}
+          />
+        )}
 
-            <nav className="flex flex-wrap items-center gap-1" aria-label="Mission Console Tabs">
-              {navTabs.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab.id);
-                      if (tab.id === "audit") refreshAuditLogs();
-                    }}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "border border-[#0369A1]/40 bg-elevated text-[#0369A1] dark:border-[#38BDF8]/50 dark:text-[#38BDF8]"
-                        : "border border-transparent text-muted hover:bg-surface hover:text-ink"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#B45309]/40 bg-surface px-2.5 py-1 font-semibold text-[#B45309] dark:border-[#F59E0B]/40 dark:text-[#F59E0B]">
-              <Shield className="h-3 w-3" />
-              T-{health.cutoff_hours}h Firewall
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-subtle bg-surface px-2.5 py-1 text-muted">
-              <Database className="h-3 w-3 text-[#0369A1] dark:text-[#38BDF8]" />
-              {health.database_backend}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-semibold ${
-                apiOnline
-                  ? "border-[#0F766E]/40 bg-teal-700/10 text-[#0F766E] dark:border-[#14B8A6]/50 dark:bg-[#14B8A6]/15 dark:text-[#14B8A6]"
-                  : "border-subtle bg-surface text-muted"
-              }`}
-            >
-              <Radio className="h-3 w-3" />
-              {apiOnline ? "API: OK" : "Offline Mock"}
-            </span>
-            <ThemeToggle />
-          </div>
-        </div>
-
-        {/* Hero Demo Presets Strip */}
-        <div className="border-t border-subtle/80 bg-elevated/45">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
-                Demo Presets:
-              </span>
-              {curatedDemos.low_risk_event_id && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectDemo(curatedDemos.low_risk_event_id!)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
-                    selectedEventId === curatedDemos.low_risk_event_id
-                      ? "border-[#0F766E] bg-teal-700/15 text-[#0F766E] dark:border-[#14B8A6] dark:bg-[#14B8A6]/20 dark:text-[#14B8A6]"
-                      : "border-subtle bg-canvas text-[#0F766E] hover:border-[#0F766E]/60 dark:text-[#14B8A6] dark:hover:border-[#14B8A6]/60"
-                  }`}
-                >
-                  <CheckCircle2 className="h-3 w-3" />
-                  1: Low-Risk ({curatedDemos.low_risk_event_id})
-                </button>
-              )}
-              {curatedDemos.rising_risk_event_id && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectDemo(curatedDemos.rising_risk_event_id!)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
-                    selectedEventId === curatedDemos.rising_risk_event_id
-                      ? "border-[#B91C1C] bg-red-700/15 text-[#B91C1C] dark:border-[#FB7185] dark:bg-[#FB7185]/20 dark:text-[#FB7185]"
-                      : "border-subtle bg-canvas text-[#B91C1C] hover:border-[#B91C1C]/60 dark:text-[#FB7185] dark:hover:border-[#FB7185]/60"
-                  }`}
-                >
-                  <TrendingUp className="h-3 w-3" />
-                  2: Rising-Risk ({curatedDemos.rising_risk_event_id})
-                </button>
-              )}
-              {curatedDemos.fragile_event_id && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectDemo(curatedDemos.fragile_event_id!)}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition ${
-                    selectedEventId === curatedDemos.fragile_event_id
-                      ? "border-[#B45309] bg-amber-700/15 text-[#B45309] dark:border-[#F59E0B] dark:bg-[#F59E0B]/20 dark:text-[#F59E0B]"
-                      : "border-subtle bg-canvas text-[#B45309] hover:border-[#B45309]/60 dark:text-[#F59E0B] dark:hover:border-[#F59E0B]/60"
-                  }`}
-                >
-                  <AlertTriangle className="h-3 w-3" />
-                  3: Uncertain/Fragile ({curatedDemos.fragile_event_id})
-                </button>
-              )}
-            </div>
-
-            <span className="font-mono text-[10px] text-muted">
-              {health.is_synthetic ? "BENCHMARK: SYNTHETIC KELVINS SCHEMA" : "ESA KELVINS DATASET"}
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1440px] space-y-3 px-4 py-3 sm:px-6">
-        <EconomicsPanel
-          activeCostRatio={costRatio}
-          defaultCostRatio={health.default_cost_ratio}
-          activeThreshold={activeThreshold}
-          onCostRatioChange={setCostRatio}
-        />
+        {(activeTab === "stability" || activeTab === "evaluation") && (
+          <EconomicsPanel
+            activeCostRatio={costRatio}
+            defaultCostRatio={health.default_cost_ratio}
+            activeThreshold={activeThreshold}
+            onCostRatioChange={setCostRatio}
+          />
+        )}
 
         {activeTab === "mission" && (
           <MissionControlView
             events={events}
+            selectedEventId={selectedEventId}
             totalEvents={totalEvents}
             manoeuvreCount={manoeuvreCount}
             flaggedCount={flaggedCount}
             filter={filter}
             search={search}
-            activeCostRatio={costRatio}
-            activeThreshold={activeThreshold}
-            health={health}
-            curatedDemos={curatedDemos}
             apiOnline={apiOnline}
+            isMockMode={mockMode}
+            onSelectEvent={setSelectedEventId}
             onFilterChange={setFilter}
             onSearchChange={setSearch}
             onInspectEvent={handleInspectEvent}
@@ -391,8 +316,8 @@ export function App() {
         )}
 
         {showSplitQueue && (
-          <div className="grid gap-3 lg:grid-cols-12">
-            <div className="h-[540px] lg:col-span-4 xl:col-span-3 xl:h-[660px]">
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="h-[520px] lg:col-span-4 xl:col-span-3 xl:h-[600px]">
               <EventList
                 events={events}
                 selectedEventId={selectedEventId}
@@ -424,6 +349,8 @@ export function App() {
                   detail={detail}
                   loading={loadingDetail}
                   apiOnline={apiOnline}
+                  isMockMode={mockMode}
+                  onReplayRevealed={handleReplayRevealed}
                 />
               )}
 
@@ -452,25 +379,15 @@ export function App() {
           <AuditLogView
             entries={auditEntries}
             loading={loadingAudit}
+            activeCostRatio={costRatio}
             onRefresh={refreshAuditLogs}
             onInspectEvent={(eventId) => handleInspectEvent(eventId, "event")}
           />
         )}
+      </AppShell>
 
-        {/* Non-Dismissible Honest-Scope Footer */}
-        <footer className="rounded-xl border border-subtle bg-surface px-4 py-2.5 text-[11px] text-muted shadow-sm dark:shadow-none">
-          <div className="flex items-start gap-2">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0369A1] dark:text-[#38BDF8]" />
-            <p>
-              <strong className="text-ink">HONEST SCOPE:</strong> Final-CDM risk is a modeled
-              proxy label, not an observed physical collision. Decision support only — no autonomous
-              spacecraft commands. All performance metrics are derived strictly from held-out
-              offline events under the historical ESA Kelvins schema.
-            </p>
-          </div>
-        </footer>
-      </main>
-    </div>
+      <AuditToast toast={auditToast} onDismiss={() => setAuditToast(null)} />
+    </>
   );
 }
 
