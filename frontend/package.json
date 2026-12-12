@@ -16,14 +16,18 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
+    "@react-three/postprocessing": "^2.19.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.468.0",
+    "postprocessing": "^6.39.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.6",
-    "three": "^0.169.0"
+    "three": "^0.169.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.5",
     "@types/three": "^0.169.0",
@@ -32,6 +36,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
-    "vite": "^6.0.3"
+    "vite": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -25,7 +25,9 @@ export function LegendPanel({
   cameraPreset,
   onSelectPreset,
 }: LegendPanelProps) {
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
   const [layersOpen, setLayersOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);

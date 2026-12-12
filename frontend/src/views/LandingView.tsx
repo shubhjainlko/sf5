@@ -54,7 +54,7 @@ export function LandingView({ evaluation, apiOnline, useMock }: LandingViewProps
     <div className="bg-starfield min-h-screen bg-canvas text-ink">
       <LandingNav />
 
-      <main>
+      <main className="relative">
         <section
           id="product"
           ref={heroRef}

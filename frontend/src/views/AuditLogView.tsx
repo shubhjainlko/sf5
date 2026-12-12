@@ -174,8 +174,8 @@ export function AuditLogView({
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-3 text-ink">
-                        {formatDecisionLabel(entry.recommended_decision, true)} &rarr;{" "}
-                        <strong>{formatDecisionLabel(entry.final_decision, true)}</strong>
+                        {formatDecisionLabel(entry.recommended_decision)} &rarr;{" "}
+                        <strong>{formatDecisionLabel(entry.final_decision)}</strong>
                       </td>
                       <td className="max-w-xs truncate px-3.5 py-3 font-sans text-secondary">
                         {entry.operator_note || "—"}
