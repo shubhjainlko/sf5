@@ -3,11 +3,17 @@ import { MOCK_REPLAY_BUNDLES } from "../mock/replay";
 import { heroDebrisOrbitPosition, orbitPosition } from "./orbitMath";
 import { SCENE_CONFIG } from "./sceneConfig";
 import {
+  ENCOUNTER_FULL_DAYS,
+  ENCOUNTER_START_DAYS,
   PHASE_C_SHOTS,
   SHOT_CAPTIONS,
+  resolveCameraShotId,
   resolvePhaseCShotId,
   selectCameraShot,
+  selectEncounterCameraShot,
   type CameraShotOutput,
+  type EncounterShotContext,
+  type EncounterShotOutput,
 } from "./shots";
 
 function dist3(
@@ -18,7 +24,7 @@ function dist3(
 }
 
 describe("replay/shots", () => {
-  it("covers [7, 2] cleanly with 3 unique shots and exact captions", () => {
+  it("covers [7, 2] cleanly with 3 unique Phase C shots and exact captions", () => {
     expect(PHASE_C_SHOTS.map((s) => s.id)).toEqual(["establishing", "tracking", "freeze"]);
     expect(PHASE_C_SHOTS[0]?.tStart).toBe(7);
     expect(PHASE_C_SHOTS[0]?.tEnd).toBe(5);
@@ -85,14 +91,12 @@ describe("replay/shots", () => {
         debrisPos: debris,
       });
 
-      // Camera stays safely outside planet across all shots
       const camRadius = Math.hypot(shot.position[0], shot.position[1], shot.position[2]);
       expect(camRadius).toBeGreaterThan(SCENE_CONFIG.PLANET_RADIUS + 2);
       expect(shot.desaturate).toBeGreaterThanOrEqual(0);
       expect(shot.desaturate).toBeLessThanOrEqual(0.45);
 
       if (prevPos && prevLook && prevFov !== null && prevDesat !== null) {
-        // Bounded step continuity even across t=5.0 and t=2.5 transitions
         expect(dist3(prevPos, shot.position)).toBeLessThan(2.0);
         expect(dist3(prevLook, shot.lookAt)).toBeLessThan(1.2);
         expect(Math.abs(prevFov - shot.fov)).toBeLessThan(1.0);
@@ -105,7 +109,6 @@ describe("replay/shots", () => {
       prevDesat = shot.desaturate;
     }
 
-    // Zero-allocation buffer reuse check
     const outPos: [number, number, number] = [0, 0, 0];
     const outLookAt: [number, number, number] = [0, 0, 0];
     const outResult: CameraShotOutput = {
@@ -130,5 +133,67 @@ describe("replay/shots", () => {
     expect(res.position).toBe(outPos);
     expect(res.lookAt).toBe(outLookAt);
     expect(res.desaturate).toBe(0.45);
+  });
+
+  it("extends resolveCameraShotId across all 5 shots and evaluates smooth Encounter & Aftermath dolly", () => {
+    expect(ENCOUNTER_START_DAYS).toBe(1.25);
+    expect(ENCOUNTER_FULL_DAYS).toBe(0.7);
+
+    expect(resolveCameraShotId(6.5, false)).toBe("establishing");
+    expect(resolveCameraShotId(3.5, false)).toBe("tracking");
+    expect(resolveCameraShotId(2.0, true)).toBe("freeze");
+    expect(resolveCameraShotId(1.5, false)).toBe("freeze");
+    expect(resolveCameraShotId(1.25, false)).toBe("encounter");
+    expect(resolveCameraShotId(0.5, false)).toBe("encounter");
+    expect(resolveCameraShotId(0.01, false)).toBe("encounter");
+    expect(resolveCameraShotId(0, false)).toBe("aftermath");
+    expect(resolveCameraShotId(-0.02, false)).toBe("aftermath");
+
+    const ctx: EncounterShotContext = {
+      primaryPos: [0, 0, 0],
+      secondaryPos: [0.4, 0.1, -0.2],
+      relVelDir: [0.05, 0.1, 0.99],
+    };
+
+    const startEnc = selectEncounterCameraShot(ENCOUNTER_START_DAYS, ctx);
+    const midEnc = selectEncounterCameraShot(0.625, ctx);
+    const tcaEnc = selectEncounterCameraShot(0.001, ctx);
+    const atZero = selectEncounterCameraShot(0, ctx);
+    const endAfter = selectEncounterCameraShot(-0.025, ctx);
+
+    // Encounter tightens FOV 38 -> 31 and pulls closer with subtle roll
+    expect(startEnc.id).toBe("encounter");
+    expect(startEnc.fov).toBeCloseTo(38, 6);
+    expect(Math.abs(midEnc.rollRad)).toBeGreaterThan(0.01);
+    expect(tcaEnc.fov).toBeCloseTo(31, 1);
+    expect(dist3(tcaEnc.position, tcaEnc.lookAt)).toBeLessThan(
+      dist3(startEnc.position, startEnc.lookAt)
+    );
+
+    // Continuous across t=0 and pulls back/up to fov=40 in Aftermath
+    expect(dist3(tcaEnc.position, atZero.position)).toBeLessThan(0.05);
+    expect(endAfter.id).toBe("aftermath");
+    expect(endAfter.fov).toBeCloseTo(40, 6);
+    expect(endAfter.rollRad).toBeCloseTo(0, 6);
+    expect(endAfter.position[1]).toBeGreaterThan(atZero.position[1]);
+    expect(dist3(endAfter.position, endAfter.lookAt)).toBeGreaterThan(
+      dist3(atZero.position, atZero.lookAt)
+    );
+
+    // Zero-alloc buffer reuse
+    const outPos: [number, number, number] = [0, 0, 0];
+    const outLook: [number, number, number] = [0, 0, 0];
+    const outObj: EncounterShotOutput = {
+      id: "encounter",
+      position: outPos,
+      lookAt: outLook,
+      fov: 38,
+      rollRad: 0,
+      caption: "",
+    };
+    const reused = selectEncounterCameraShot(0.5, ctx, outPos, outLook, outObj);
+    expect(reused).toBe(outObj);
+    expect(reused.position).toBe(outPos);
+    expect(reused.lookAt).toBe(outLook);
   });
 });

@@ -1,21 +1,29 @@
 import { create } from "zustand";
 import { DEMO_CONFIG, loadOutcomeIntoPayload, loadReplayBundle } from "./adapter";
+import { applyBurn, extractTcaRelPosMeters } from "./encounterMath";
 import { computeTimeWarpRate, deriveCameraShot } from "./geometry";
 import { SCENE_CONFIG } from "./sceneConfig";
-import { resolvePhaseCShotId, SHOT_CAPTIONS } from "./shots";
+import { ALL_SHOT_CAPTIONS, resolveCameraShotId, SHOT_CAPTIONS } from "./shots";
 import {
   isInFreezeHold,
-  PHASE_C_TOTAL_SECONDS,
+  isInTcaHold,
+  MIN_TDAYS,
+  REVIEW_STOP_DAYS,
   toPlaySeconds,
+  TOTAL_REPLAY_SECONDS,
   toTDays,
 } from "./timeWarp";
 import type {
+  BurnState,
   CameraShot,
   CelestialBody,
+  ReplayCDM,
   ReplayMode,
   ReplayPayload,
   ReplaySceneId,
 } from "./types";
+
+export const REVIEW_HOLD_CAPTION = "Decision is fragile. A human reviews.";
 
 export interface ReplayStoreState {
   eventId: string;
@@ -28,18 +36,27 @@ export interface ReplayStoreState {
   cameraShot: CameraShot;
   caption: string;
   freezeHoldActive: boolean;
+  tcaHoldActive: boolean;
+  reviewHoldActive: boolean;
   mode: ReplayMode;
   freeOrbit: boolean;
   celestialBody: CelestialBody;
   body: CelestialBody;
   liveMissKm: number | null;
   liveRiskLog10: number | null;
+  liveSigmaKm: [number, number, number] | null;
   cdmIndex: number;
+  cdmPulseAt: number | null;
   burnSizeScale: number;
   burnApproved: boolean;
+  burnState: BurnState;
+  missBeforeKm: number | null;
+  missAfterKm: number | null;
+  outcomeLabel: string | null;
   revealedOutcome: boolean;
   freezePauseRemainingSec: number;
   didFreezeHoldForEvent: boolean;
+  didReviewStopForEvent: boolean;
   captionOverride: string | null;
   recordingSceneCardTitle: string | null;
   recordingClosingVisible: boolean;
@@ -63,7 +80,12 @@ export interface ReplayStoreState {
   setMode: (mode: ReplayMode) => void;
   setBody: (body: CelestialBody) => void;
   toggleCelestialBody: () => void;
-  setLiveReadout: (missKm: number | null, riskLog10: number | null, cdmIndex: number) => void;
+  setLiveReadout: (
+    missKm: number | null,
+    riskLog10: number | null,
+    cdmIndex: number,
+    sigmaKm?: [number, number, number] | null
+  ) => void;
   setShotAndCaption: (cameraShot: CameraShot, caption: string) => void;
   setBurnSizeScale: (scale: number) => void;
   approveBurn: () => void;
@@ -74,6 +96,81 @@ export interface ReplayStoreState {
     closingVisible: boolean,
     captionOverride?: string | null
   ) => void;
+}
+
+function findLastPreCutoffCdm(payload: ReplayPayload | null): ReplayCDM | null {
+  if (!payload || payload.cdms.length === 0) return null;
+  let best: ReplayCDM | null = null;
+  for (let i = 0; i < payload.cdms.length; i += 1) {
+    const c = payload.cdms[i];
+    if (!c) continue;
+    if (!best || c.time_to_tca < best.time_to_tca) {
+      best = c;
+    }
+  }
+  return best;
+}
+
+function deriveBurnMetrics(
+  payload: ReplayPayload | null,
+  tDays: number,
+  burnApproved: boolean,
+  burnSizeScale: number
+): {
+  burnState: BurnState;
+  missBeforeKm: number | null;
+  missAfterKm: number | null;
+} {
+  const refCdm = findLastPreCutoffCdm(payload);
+  if (!payload || !refCdm) {
+    return { burnState: "none", missBeforeKm: null, missAfterKm: null };
+  }
+
+  const missBeforeKm = Number((refCdm.miss_distance / 1000).toFixed(4));
+  if (payload.prediction.decision !== "MANOEUVRE") {
+    return {
+      burnState: "none",
+      missBeforeKm,
+      missAfterKm: missBeforeKm,
+    };
+  }
+
+  if (payload.prediction.review_flag && !burnApproved) {
+    return {
+      burnState: "pending_review",
+      missBeforeKm,
+      missAfterKm: missBeforeKm,
+    };
+  }
+
+  const defaultOffsetKm = DEMO_CONFIG.default_burn_offset_km ?? 0.45;
+  const effectiveOffsetKm = defaultOffsetKm * burnSizeScale;
+  const tcaPosM = extractTcaRelPosMeters(refCdm);
+  const relPosKm: [number, number, number] = [
+    tcaPosM[0] / 1000,
+    tcaPosM[1] / 1000,
+    tcaPosM[2] / 1000,
+  ];
+  const relVelKmS: [number, number, number] = [
+    refCdm.rel_vel[0] / 1000,
+    refCdm.rel_vel[1] / 1000,
+    refCdm.rel_vel[2] / 1000,
+  ];
+  const burn = applyBurn(relPosKm, relVelKmS, effectiveOffsetKm);
+  const missAfterKm = Number(burn.missAfterKm.toFixed(4));
+
+  let burnState: BurnState = "armed";
+  if (tDays <= 0.45) {
+    burnState = "completed";
+  } else if (tDays <= payload.cutoff_days) {
+    burnState = "burning";
+  }
+
+  return {
+    burnState,
+    missBeforeKm,
+    missAfterKm,
+  };
 }
 
 export const useReplayStore = create<ReplayStoreState>((set, get) => ({
@@ -87,18 +184,27 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
   cameraShot: "establishing",
   caption: SHOT_CAPTIONS.establishing,
   freezeHoldActive: false,
+  tcaHoldActive: false,
+  reviewHoldActive: false,
   mode: "interactive",
   freeOrbit: false,
   celestialBody: "earth",
   body: "earth",
   liveMissKm: null,
   liveRiskLog10: null,
+  liveSigmaKm: null,
   cdmIndex: -1,
+  cdmPulseAt: null,
   burnSizeScale: 1.0,
   burnApproved: true,
+  burnState: "none",
+  missBeforeKm: null,
+  missAfterKm: null,
+  outcomeLabel: null,
   revealedOutcome: false,
   freezePauseRemainingSec: 0,
   didFreezeHoldForEvent: false,
+  didReviewStopForEvent: false,
   captionOverride: null,
   recordingSceneCardTitle: null,
   recordingClosingVisible: false,
@@ -108,6 +214,7 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
 
   loadScene: async (scene, options) => {
     const targetId = options?.eventIdOverride ?? DEMO_CONFIG.scenes[scene].event_id;
+    const initialApproved = scene !== "uncertain_fragile";
     set({
       scene,
       eventId: targetId,
@@ -117,16 +224,25 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
       tDays: SCENE_CONFIG.T0_DAYS,
       playSeconds: 0,
       freezeHoldActive: false,
+      tcaHoldActive: false,
+      reviewHoldActive: false,
       cameraShot: "establishing",
       caption: SHOT_CAPTIONS.establishing,
       liveMissKm: null,
       liveRiskLog10: null,
+      liveSigmaKm: null,
       cdmIndex: -1,
+      cdmPulseAt: null,
+      burnState: "none",
+      missBeforeKm: null,
+      missAfterKm: null,
+      outcomeLabel: null,
       revealedOutcome: false,
       freezePauseRemainingSec: 0,
       didFreezeHoldForEvent: false,
+      didReviewStopForEvent: false,
       captionOverride: null,
-      burnApproved: scene !== "uncertain_fragile",
+      burnApproved: initialApproved,
     });
 
     try {
@@ -136,6 +252,12 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
         Boolean(options?.prefetchOutcome)
       );
       const startDays = SCENE_CONFIG.T0_DAYS;
+      const burnMetrics = deriveBurnMetrics(
+        payload,
+        startDays,
+        initialApproved,
+        get().burnSizeScale
+      );
       set({
         payload,
         eventId: payload.event_id,
@@ -143,13 +265,19 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
         tDays: startDays,
         playSeconds: 0,
         freezeHoldActive: false,
+        tcaHoldActive: false,
+        reviewHoldActive: false,
         cameraShot: "establishing",
         caption: SHOT_CAPTIONS.establishing,
         liveMissKm: null,
         liveRiskLog10: null,
+        liveSigmaKm: null,
         cdmIndex: -1,
+        cdmPulseAt: null,
+        outcomeLabel: null,
         playing: Boolean(options?.autoplay),
         loading: false,
+        ...burnMetrics,
       });
     } catch (err) {
       set({
@@ -162,19 +290,35 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
   setPlaySeconds: (sec) => {
     if (!Number.isFinite(sec)) return;
     const state = get();
-    const clamped = Math.max(0, Math.min(PHASE_C_TOTAL_SECONDS, sec));
+    const clamped = Math.max(0, Math.min(TOTAL_REPLAY_SECONDS, sec));
     const nextTDays = toTDays(clamped);
-    const nextHold = isInFreezeHold(clamped);
-    const resolvedShot = resolvePhaseCShotId(nextTDays, nextHold);
+    const nextFreezeHold = isInFreezeHold(clamped);
+    const nextTcaHold = isInTcaHold(clamped);
+    const resolvedShot = resolveCameraShotId(nextTDays, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      nextTDays,
+      state.burnApproved,
+      state.burnSizeScale
+    );
+    const nextOutcomeLabel =
+      state.outcomeLabel ??
+      (nextTDays <= 0 && state.payload?.outcome ? state.payload.outcome.label : null);
 
     if (
       state.playSeconds === clamped &&
       state.tDays === nextTDays &&
-      state.freezeHoldActive === nextHold &&
+      state.freezeHoldActive === nextFreezeHold &&
+      state.tcaHoldActive === nextTcaHold &&
+      !state.reviewHoldActive &&
       state.cameraShot === nextShot &&
-      state.caption === nextCaption
+      state.caption === nextCaption &&
+      state.burnState === burnMetrics.burnState &&
+      state.missBeforeKm === burnMetrics.missBeforeKm &&
+      state.missAfterKm === burnMetrics.missAfterKm &&
+      state.outcomeLabel === nextOutcomeLabel
     ) {
       return;
     }
@@ -182,9 +326,14 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     set({
       playSeconds: clamped,
       tDays: nextTDays,
-      freezeHoldActive: nextHold,
+      freezeHoldActive: nextFreezeHold,
+      tcaHoldActive: nextTcaHold,
+      reviewHoldActive: false,
+      didReviewStopForEvent: nextTDays > REVIEW_STOP_DAYS ? false : state.didReviewStopForEvent,
       cameraShot: nextShot,
       caption: nextCaption,
+      outcomeLabel: nextOutcomeLabel,
+      ...burnMetrics,
     });
   },
 
@@ -193,23 +342,72 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     if (!state.playing || !Number.isFinite(dtSec) || dtSec <= 0) return;
 
     const nextSec = Math.min(
-      PHASE_C_TOTAL_SECONDS,
+      TOTAL_REPLAY_SECONDS,
       Math.max(0, state.playSeconds + dtSec * state.speed)
     );
     const nextTDays = toTDays(nextSec);
-    const nextHold = isInFreezeHold(nextSec);
-    const ended = nextSec >= PHASE_C_TOTAL_SECONDS;
-    const resolvedShot = resolvePhaseCShotId(nextTDays, nextHold);
+
+    const shouldStopForReview =
+      Boolean(state.payload?.prediction.review_flag) &&
+      !state.burnApproved &&
+      !state.didReviewStopForEvent &&
+      state.tDays > REVIEW_STOP_DAYS &&
+      nextTDays <= REVIEW_STOP_DAYS;
+
+    if (shouldStopForReview) {
+      const stopSec = toPlaySeconds(REVIEW_STOP_DAYS);
+      const resolvedShot = resolveCameraShotId(REVIEW_STOP_DAYS, false);
+      const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
+      const burnMetrics = deriveBurnMetrics(
+        state.payload,
+        REVIEW_STOP_DAYS,
+        state.burnApproved,
+        state.burnSizeScale
+      );
+      set({
+        playSeconds: stopSec,
+        tDays: REVIEW_STOP_DAYS,
+        freezeHoldActive: false,
+        tcaHoldActive: false,
+        reviewHoldActive: true,
+        didReviewStopForEvent: true,
+        playing: false,
+        cameraShot: nextShot,
+        caption: REVIEW_HOLD_CAPTION,
+        ...burnMetrics,
+      });
+      return;
+    }
+
+    const nextFreezeHold = isInFreezeHold(nextSec);
+    const nextTcaHold = isInTcaHold(nextSec);
+    const ended = nextSec >= TOTAL_REPLAY_SECONDS;
+    const resolvedShot = resolveCameraShotId(nextTDays, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      nextTDays,
+      state.burnApproved,
+      state.burnSizeScale
+    );
+    const nextOutcomeLabel =
+      state.outcomeLabel ??
+      (nextTDays <= 0 && state.payload?.outcome ? state.payload.outcome.label : null);
 
     if (
       state.playSeconds === nextSec &&
       state.tDays === nextTDays &&
-      state.freezeHoldActive === nextHold &&
+      state.freezeHoldActive === nextFreezeHold &&
+      state.tcaHoldActive === nextTcaHold &&
+      !state.reviewHoldActive &&
       state.playing === !ended &&
       state.cameraShot === nextShot &&
-      state.caption === nextCaption
+      state.caption === nextCaption &&
+      state.burnState === burnMetrics.burnState &&
+      state.missBeforeKm === burnMetrics.missBeforeKm &&
+      state.missAfterKm === burnMetrics.missAfterKm &&
+      state.outcomeLabel === nextOutcomeLabel
     ) {
       return;
     }
@@ -217,31 +415,51 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     set({
       playSeconds: nextSec,
       tDays: nextTDays,
-      freezeHoldActive: nextHold,
+      freezeHoldActive: nextFreezeHold,
+      tcaHoldActive: nextTcaHold,
+      reviewHoldActive: false,
       playing: !ended,
       cameraShot: nextShot,
       caption: nextCaption,
+      outcomeLabel: nextOutcomeLabel,
+      ...burnMetrics,
     });
   },
 
   setTDays: (next) => {
     if (!Number.isFinite(next)) return;
     const state = get();
-    const minDays = SCENE_CONFIG.FREEZE_DAYS;
+    const minDays = MIN_TDAYS;
     const maxDays = Math.max(minDays, state.startDays);
     const clamped = Math.max(minDays, Math.min(maxDays, next));
     const nextPlaySeconds = toPlaySeconds(clamped);
-    const nextHold = isInFreezeHold(nextPlaySeconds);
-    const resolvedShot = resolvePhaseCShotId(clamped, nextHold);
+    const nextFreezeHold = isInFreezeHold(nextPlaySeconds);
+    const nextTcaHold = isInTcaHold(nextPlaySeconds);
+    const resolvedShot = resolveCameraShotId(clamped, nextFreezeHold);
     const nextShot = state.freeOrbit ? state.cameraShot : resolvedShot;
-    const nextCaption = SHOT_CAPTIONS[resolvedShot];
+    const nextCaption = ALL_SHOT_CAPTIONS[resolvedShot];
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      clamped,
+      state.burnApproved,
+      state.burnSizeScale
+    );
+    const nextOutcomeLabel =
+      state.outcomeLabel ??
+      (clamped <= 0 && state.payload?.outcome ? state.payload.outcome.label : null);
 
     if (
       state.tDays === clamped &&
       state.playSeconds === nextPlaySeconds &&
-      state.freezeHoldActive === nextHold &&
+      state.freezeHoldActive === nextFreezeHold &&
+      state.tcaHoldActive === nextTcaHold &&
+      !state.reviewHoldActive &&
       state.cameraShot === nextShot &&
-      state.caption === nextCaption
+      state.caption === nextCaption &&
+      state.burnState === burnMetrics.burnState &&
+      state.missBeforeKm === burnMetrics.missBeforeKm &&
+      state.missAfterKm === burnMetrics.missAfterKm &&
+      state.outcomeLabel === nextOutcomeLabel
     ) {
       return;
     }
@@ -249,9 +467,14 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     set({
       tDays: clamped,
       playSeconds: nextPlaySeconds,
-      freezeHoldActive: nextHold,
+      freezeHoldActive: nextFreezeHold,
+      tcaHoldActive: nextTcaHold,
+      reviewHoldActive: false,
+      didReviewStopForEvent: clamped > REVIEW_STOP_DAYS ? false : state.didReviewStopForEvent,
       cameraShot: nextShot,
       caption: nextCaption,
+      outcomeLabel: nextOutcomeLabel,
+      ...burnMetrics,
     });
   },
 
@@ -303,25 +526,42 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
 
   togglePlay: () => {
     const state = get();
-    if (!state.playing && state.playSeconds >= PHASE_C_TOTAL_SECONDS - 0.001) {
+    if (!state.playing && state.playSeconds >= TOTAL_REPLAY_SECONDS - 0.001) {
+      const burnMetrics = deriveBurnMetrics(
+        state.payload,
+        state.startDays,
+        state.burnApproved,
+        state.burnSizeScale
+      );
       set({
         tDays: state.startDays,
         playSeconds: 0,
         freezeHoldActive: false,
+        tcaHoldActive: false,
+        reviewHoldActive: false,
         cameraShot: state.freeOrbit ? state.cameraShot : "establishing",
         caption: SHOT_CAPTIONS.establishing,
         didFreezeHoldForEvent: false,
+        didReviewStopForEvent: false,
         freezePauseRemainingSec: 0,
         playing: true,
+        ...burnMetrics,
       });
       return;
     }
-    set({ playing: !state.playing });
+    set({
+      playing: !state.playing,
+      reviewHoldActive: !state.playing ? false : state.reviewHoldActive,
+    });
   },
 
   setPlaying: (playing) => {
-    if (get().playing === playing) return;
-    set({ playing });
+    const state = get();
+    if (state.playing === playing && (!playing || !state.reviewHoldActive)) return;
+    set({
+      playing,
+      reviewHoldActive: playing ? false : state.reviewHoldActive,
+    });
   },
 
   setSpeed: (speed) => {
@@ -362,16 +602,40 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
       return { celestialBody: next, body: next };
     }),
 
-  setLiveReadout: (missKm, riskLog10, cdmIndex) => {
+  setLiveReadout: (missKm, riskLog10, cdmIndex, sigmaKm) => {
     const state = get();
+    const nextSigma = sigmaKm === undefined ? state.liveSigmaKm : sigmaKm;
+    const sigmaSame =
+      nextSigma === state.liveSigmaKm ||
+      (nextSigma !== null &&
+        state.liveSigmaKm !== null &&
+        nextSigma[0] === state.liveSigmaKm[0] &&
+        nextSigma[1] === state.liveSigmaKm[1] &&
+        nextSigma[2] === state.liveSigmaKm[2]);
+
     if (
       state.liveMissKm === missKm &&
       state.liveRiskLog10 === riskLog10 &&
-      state.cdmIndex === cdmIndex
+      state.cdmIndex === cdmIndex &&
+      sigmaSame
     ) {
       return;
     }
-    set({ liveMissKm: missKm, liveRiskLog10: riskLog10, cdmIndex });
+
+    const nextPulse =
+      cdmIndex >= 0 && cdmIndex !== state.cdmIndex
+        ? Date.now()
+        : cdmIndex < 0
+          ? null
+          : state.cdmPulseAt;
+
+    set({
+      liveMissKm: missKm,
+      liveRiskLog10: riskLog10,
+      cdmIndex,
+      liveSigmaKm: nextSigma,
+      cdmPulseAt: nextPulse,
+    });
   },
 
   setShotAndCaption: (cameraShot, caption) => {
@@ -382,9 +646,46 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     set({ cameraShot, caption });
   },
 
-  setBurnSizeScale: (scale) => set({ burnSizeScale: Math.max(0.25, Math.min(2.5, scale)) }),
+  setBurnSizeScale: (scale) => {
+    if (!Number.isFinite(scale)) return;
+    const state = get();
+    const clamped = Math.max(0.25, Math.min(2.5, scale));
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      state.tDays,
+      state.burnApproved,
+      clamped
+    );
+    if (
+      state.burnSizeScale === clamped &&
+      state.burnState === burnMetrics.burnState &&
+      state.missBeforeKm === burnMetrics.missBeforeKm &&
+      state.missAfterKm === burnMetrics.missAfterKm
+    ) {
+      return;
+    }
+    set({ burnSizeScale: clamped, ...burnMetrics });
+  },
 
-  approveBurn: () => set({ burnApproved: true }),
+  approveBurn: () => {
+    const state = get();
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      state.tDays,
+      true,
+      state.burnSizeScale
+    );
+    const nextCaption =
+      state.caption === REVIEW_HOLD_CAPTION
+        ? "Operator approves manoeuvre. Thrusters shift orbital ring."
+        : state.caption;
+    set({
+      burnApproved: true,
+      reviewHoldActive: false,
+      caption: nextCaption,
+      ...burnMetrics,
+    });
+  },
 
   revealFinalOutcome: async () => {
     const state = get();
@@ -394,6 +695,7 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
       set({
         payload: withOutcome,
         revealedOutcome: true,
+        outcomeLabel: withOutcome.outcome?.label ?? null,
       });
     } catch (err) {
       set({
@@ -404,21 +706,35 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
 
   resetReplay: () => {
     const state = get();
+    const nextApproved = state.scene !== "uncertain_fragile";
+    const burnMetrics = deriveBurnMetrics(
+      state.payload,
+      state.startDays,
+      nextApproved,
+      state.burnSizeScale
+    );
     set({
       tDays: state.startDays,
       playSeconds: 0,
       playing: false,
       freezeHoldActive: false,
+      tcaHoldActive: false,
+      reviewHoldActive: false,
       revealedOutcome: false,
+      outcomeLabel: null,
       freezePauseRemainingSec: 0,
       didFreezeHoldForEvent: false,
+      didReviewStopForEvent: false,
       cameraShot: state.freeOrbit ? state.cameraShot : "establishing",
       caption: SHOT_CAPTIONS.establishing,
       liveMissKm: null,
       liveRiskLog10: null,
+      liveSigmaKm: null,
       cdmIndex: -1,
-      burnApproved: state.scene !== "uncertain_fragile",
+      cdmPulseAt: null,
+      burnApproved: nextApproved,
       captionOverride: null,
+      ...burnMetrics,
     });
   },
 

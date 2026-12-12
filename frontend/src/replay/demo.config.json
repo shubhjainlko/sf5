@@ -3,6 +3,7 @@
   "split": "held_out_test",
   "held_out_count": 1974,
   "cutoff_days": 2.0,
+  "default_burn_offset_km": 0.45,
   "dataset_source": "synthetic:synthetic_kelvins.csv",
   "is_synthetic": true,
   "scenes": {

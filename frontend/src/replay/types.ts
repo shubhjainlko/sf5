@@ -19,6 +19,13 @@ export type ReplayDecision = "MANOEUVRE" | "NO_MANOEUVRE";
 
 export type ReplayConfidenceLevel = "High" | "Medium" | "Low";
 
+export type BurnState =
+  | "none"
+  | "pending_review"
+  | "armed"
+  | "burning"
+  | "completed";
+
 export interface ReplayCDM {
   time_to_tca: number;
   risk_log10: number;
@@ -38,6 +45,7 @@ export interface ReplayPayload {
   cdms: ReplayCDM[];
   post_cutoff_cdms: ReplayCDM[];
   cutoff_days: number;
+  hard_body_radius?: number;
   decision_threshold: number;
   prediction: {
     final_log10: number;
@@ -88,6 +96,7 @@ export interface DemoConfigFile {
   split: string;
   held_out_count: number;
   cutoff_days: number;
+  default_burn_offset_km?: number;
   dataset_source: string;
   is_synthetic: boolean;
   scenes: Record<ReplaySceneId, DemoSceneMeta>;

@@ -90,13 +90,20 @@ export function CameraDirector({ motionReduced }: CameraDirectorProps) {
 
   // Critically damped spring states
   const initializedRef = useRef(false);
-  const prevFreeOrbitRef = useRef(freeOrbit);
+  const lastLayoutFreeRef = useRef(freeOrbit);
+  const lastFrameFreeRef = useRef(freeOrbit);
   const camPosRef = useRef(new THREE.Vector3());
   const camVelRef = useRef(new THREE.Vector3());
   const lookPosRef = useRef(new THREE.Vector3());
   const lookVelRef = useRef(new THREE.Vector3());
   const fovRef = useRef(42);
   const fovVelRef = useRef(0);
+
+  // Saved manual OrbitControls placement preserved across Auto <-> Free Orbit toggles
+  const hasSavedManualRef = useRef(false);
+  const freeEntryPosRef = useRef(new THREE.Vector3());
+  const savedManualPosRef = useRef(new THREE.Vector3());
+  const savedManualTargetRef = useRef(new THREE.Vector3());
 
   // Zero-allocation scratch buffers for selectCameraShot & orbitMath
   const tmpSatPosRef = useRef<[number, number, number]>([0, 0, 0]);
@@ -181,22 +188,51 @@ export function CameraDirector({ motionReduced }: CameraDirectorProps) {
     initializedRef.current = true;
   }, [camera, tDays, freezeHoldActive]);
 
-  // Handle seamless transition into and out of Free Orbit without losing OrbitControls state
+  function captureFreeOrbitPose(): void {
+    const controls = controlsRef.current;
+    if (
+      hasSavedManualRef.current ||
+      camera.position.distanceToSquared(freeEntryPosRef.current) > 1e-6
+    ) {
+      savedManualPosRef.current.copy(camera.position);
+      savedManualTargetRef.current.copy(controls ? controls.target : lookPosRef.current);
+      hasSavedManualRef.current = true;
+    }
+
+    camPosRef.current.copy(camera.position);
+    camVelRef.current.set(0, 0, 0);
+    if (controls) {
+      lookPosRef.current.copy(controls.target);
+      lookVelRef.current.set(0, 0, 0);
+    }
+    fovVelRef.current = 0;
+  }
+
+  // Handle seamless transition into and out of Free Orbit while preserving manual camera state across toggles
   useLayoutEffect(() => {
-    const wasFree = prevFreeOrbitRef.current;
-    prevFreeOrbitRef.current = freeOrbit;
+    const wasFree = lastLayoutFreeRef.current;
+    lastLayoutFreeRef.current = freeOrbit;
 
     if (!wasFree && freeOrbit && controlsRef.current) {
-      controlsRef.current.target.copy(lookPosRef.current);
-      controlsRef.current.update();
-    } else if (wasFree && !freeOrbit) {
-      camPosRef.current.copy(camera.position);
-      camVelRef.current.set(0, 0, 0);
-      if (controlsRef.current) {
-        lookPosRef.current.copy(controlsRef.current.target);
-        lookVelRef.current.set(0, 0, 0);
+      lastFrameFreeRef.current = true;
+      const controls = controlsRef.current;
+      // Flush any residual damping momentum before restoring saved manual pose
+      controls.enableDamping = false;
+      controls.update();
+
+      if (hasSavedManualRef.current) {
+        camera.position.copy(savedManualPosRef.current);
+        controls.target.copy(savedManualTargetRef.current);
+        camera.lookAt(savedManualTargetRef.current);
+      } else {
+        controls.target.copy(lookPosRef.current);
       }
-      fovVelRef.current = 0;
+      controls.update();
+      controls.enableDamping = !motionReducedRef.current;
+      freeEntryPosRef.current.copy(camera.position);
+    } else if (wasFree && !freeOrbit && lastFrameFreeRef.current) {
+      captureFreeOrbitPose();
+      lastFrameFreeRef.current = false;
     }
   }, [freeOrbit, camera]);
 
@@ -205,7 +241,13 @@ export function CameraDirector({ motionReduced }: CameraDirectorProps) {
 
     // Yield completely to OrbitControls while Free Orbit is active
     if (state.freeOrbit) {
+      lastFrameFreeRef.current = true;
       return;
+    }
+
+    if (lastFrameFreeRef.current) {
+      captureFreeOrbitPose();
+      lastFrameFreeRef.current = false;
     }
 
     const shot = evaluateShot(state.tDays, state.freezeHoldActive);
