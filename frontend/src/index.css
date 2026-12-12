@@ -113,6 +113,25 @@ input[type="range"].cost-slider {
   animation: gradientShimmerOnce 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes heroShimmerOnce {
+  0% {
+    filter: brightness(1);
+    background-size: 100% 100%;
+  }
+  45% {
+    filter: brightness(1.22) drop-shadow(0 0 12px rgba(34, 211, 238, 0.28));
+    background-size: 165% 100%;
+  }
+  100% {
+    filter: brightness(1);
+    background-size: 100% 100%;
+  }
+}
+
+.hero-shimmer-once {
+  animation: heroShimmerOnce 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.75s 1 both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -121,7 +140,8 @@ input[type="range"].cost-slider {
     transition-duration: 0.01ms !important;
   }
 
-  .animate-gradient-shimmer {
+  .animate-gradient-shimmer,
+  .hero-shimmer-once {
     animation: none !important;
   }
 }
