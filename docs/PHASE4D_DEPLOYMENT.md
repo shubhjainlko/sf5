@@ -5,8 +5,8 @@ The release activates `og-phase4c-6bcce1e51daf-48h` for classification. It uses 
 ## Activate and verify
 
 1. Run from the repository root with the project virtual environment. Install `requirements.lock.txt` if required and run `python -m pip check`. The verified Windows runtime uses CatBoost `1.2.10`.
-2. Keep `artifacts/models/orbitguard.joblib` as the base bundle. Verify its SHA-256 against [the release manifest](../artifacts/releases/phase4d.json) and preserve a byte-identical copy at `artifacts/models/rollback/orbitguard.pre-phase4d.joblib`.
-3. Copy the existing `final_candidate_48h.joblib`, `locked_evaluation_protocol.json`, `locked_evaluation_benchmark.json`, `paired_uncertainty.json` and `second_seed_development_oof.csv.gz` from `artifacts/research/phase4c/` into `artifacts/models/releases/phase4d/`. Copy the files as bytes and check them against the manifest. The release reads the frozen research evidence and development policy file. It requires no access to the locked competition labels.
+2. Verify the committed base bundle at `artifacts/models/orbitguard.joblib` and its byte-identical rollback copy at `artifacts/models/rollback/orbitguard.pre-phase4d.joblib` against [the release manifest](../artifacts/releases/phase4d.json).
+3. The checkout includes `final_candidate_48h.joblib`, `locked_evaluation_protocol.json`, `locked_evaluation_benchmark.json`, `paired_uncertainty.json` and `second_seed_development_oof.csv.gz` under `artifacts/models/releases/phase4d/`. Startup checks and uses these exact files. The policy CSV contains development evidence used by the decision simulator. The competition labels are separate and are unnecessary for serving.
 4. Start or restart the normal backend. `ORBITGUARD_CLASSIFIER_RELEASE` can name the release manifest and defaults to `artifacts/releases/phase4d.json`. Leave `ORBITGUARD_MODEL_DIR` pointed to the directory holding the baseline and release files.
 
 ```powershell

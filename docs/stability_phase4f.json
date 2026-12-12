@@ -1,0 +1,140 @@
+{
+  "result_type": "Development replay of the final fitted classifier; these outcomes were available for model fitting",
+  "model_version": "og-phase4c-6bcce1e51daf-48h",
+  "decision_threshold": 0.06099217107438958,
+  "review_rules": {
+    "agreement_threshold": 1.0,
+    "width_threshold_log10": 18.111762227127684,
+    "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+  },
+  "events": 6269,
+  "dangerous_events": 169,
+  "false_negatives": 1,
+  "false_positives": 185,
+  "valid_scenarios": 33866,
+  "attempted_scenarios": 37614,
+  "scenario_flips": 401,
+  "scenario_flip_rate": 0.011840784267406838,
+  "events_with_any_flip": 273,
+  "events_with_stability_score": 6002,
+  "mean_scored_agreement": 0.9880484283016772,
+  "mean_absolute_probability_change": 0.007804727054908146,
+  "absolute_probability_change_p95": 0.014291317214081778,
+  "by_scenario": {
+    "latest_cdm_removed": {
+      "statuses": {
+        "valid": 6002,
+        "insufficient_history": 267
+      },
+      "flips": 136,
+      "mean_absolute_probability_change": 0.013839148534922428
+    },
+    "random_cdm_removal_1": {
+      "statuses": {
+        "valid": 5466,
+        "duplicate": 536,
+        "unchanged": 267
+      },
+      "flips": 33,
+      "mean_absolute_probability_change": 0.00367865445472675
+    },
+    "random_cdm_removal_2": {
+      "statuses": {
+        "valid": 6002,
+        "unchanged": 267
+      },
+      "flips": 30,
+      "mean_absolute_probability_change": 0.00317047231742863
+    },
+    "noncritical_features_missing": {
+      "statuses": {
+        "valid": 6269
+      },
+      "flips": 10,
+      "mean_absolute_probability_change": 0.0011337675383927656
+    },
+    "synthetic_risk_perturbation": {
+      "statuses": {
+        "valid": 6269
+      },
+      "flips": 49,
+      "mean_absolute_probability_change": 0.005129158183507314
+    },
+    "stale_history": {
+      "statuses": {
+        "unchanged": 1549,
+        "valid": 3858,
+        "duplicate": 511,
+        "insufficient_history": 351
+      },
+      "flips": 143,
+      "mean_absolute_probability_change": 0.026659755180295543
+    }
+  },
+  "flags": {
+    "instability_only": {
+      "flagged_events": 269,
+      "workload": 0.04290955495294305,
+      "flagged_errors": 50,
+      "unflagged_errors": 136,
+      "flagged_error_rate": 0.18587360594795538,
+      "unflagged_error_rate": 0.02266666666666667,
+      "errors_flagged_fraction": 0.26881720430107525,
+      "dangerous_misses_flagged": 0,
+      "dangerous_misses_unflagged": 1,
+      "dangerous_miss_detection_rate": 0.0,
+      "dangerous_miss_detection_wilson_95_ci": [
+        0.0,
+        0.7934506856227534
+      ]
+    },
+    "any_lab_review": {
+      "flagged_events": 2246,
+      "workload": 0.3582708565959483,
+      "flagged_errors": 88,
+      "unflagged_errors": 98,
+      "flagged_error_rate": 0.039180765805877114,
+      "unflagged_error_rate": 0.024359930400198855,
+      "errors_flagged_fraction": 0.4731182795698925,
+      "dangerous_misses_flagged": 0,
+      "dangerous_misses_unflagged": 1,
+      "dangerous_miss_detection_rate": 0.0,
+      "dangerous_miss_detection_wilson_95_ci": [
+        0.0,
+        0.7934506856227534
+      ]
+    }
+  },
+  "paired_event_bootstrap_95_ci": {
+    "scenario_flip_rate": [
+      0.010271763636473778,
+      0.01335009960966225
+    ],
+    "mean_absolute_probability_change": [
+      0.007103466403005702,
+      0.008524348676926488
+    ],
+    "event_with_any_flip_rate": [
+      0.0386026479502313,
+      0.04865209762322539
+    ],
+    "instability_only_error_rate_difference": [
+      0.11964176308106558,
+      0.213824230228338
+    ],
+    "any_lab_review_error_rate_difference": [
+      0.0058174161509684085,
+      0.024885130867197878
+    ]
+  },
+  "bootstrap_resamples": 1000,
+  "seed": 42,
+  "verified_deterministic_and_score_parity_fixtures": 24,
+  "different_seed_stability_changes": 2,
+  "sparse_fixture_unscoreable_scenarios": [
+    "latest_cdm_removed",
+    "stale_history"
+  ],
+  "locked_competition_label_reads": 0,
+  "wall_seconds": 675.5910244000843
+}

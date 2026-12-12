@@ -1,0 +1,9 @@
+{
+  "archive_parsing_seconds": 6.9922309999819845,
+  "archive_rows": 162634,
+  "archive_events": 13154,
+  "base_bundle_joblib_loading_seconds": 7.625373399932869,
+  "embedded_replay_catalog_events": 1792,
+  "verified_lock_versions": 48,
+  "lock_mismatches": {}
+}

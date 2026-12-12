@@ -6,15 +6,18 @@ OrbitGuard forecasts the final recorded conjunction risk from early ESA CDMs. It
 
 ## Start the local backend
 
-Run these commands from the repository root in PowerShell. The checked-in lock records the environment used to produce the model artifacts, on Windows x64 and Python 3.14.
+Run these commands from the `sanjay-backend` checkout root in PowerShell. The lock records the verified Windows x64 and Python 3.14 runtime. The branch carries the serving model, Phase 4D release assets, rollback bundle and original ESA training archive. Backend startup requires only the documented Python packages.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+.\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The existing workspace virtual environment can be used directly with the last command. If the Windows Store alias intercepts `python`, invoke the installed Python executable when creating the virtual environment. On the development laptop that executable is `$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe`. Open [Swagger](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/health).
+The existing workspace virtual environment can be used with the last command. If the Windows Store alias intercepts `python`, use the path to the installed Python 3.14 executable to create the virtual environment. Verify health, ready horizons `[48, 72, 96, 120]`, and `classifier_release_status` of `active`. The 48h classifier version is `og-phase4c-6bcce1e51daf-48h`. [Swagger](http://127.0.0.1:8000/docs) · [Health](http://127.0.0.1:8000/health) · [Model versions](http://127.0.0.1:8000/api/v1/models)
+
+The frontend defaults to `http://127.0.0.1:8000/api/v1`. The allowed browser origins by default are `http://localhost:5173` and `http://127.0.0.1:5173`. Start the API on loopback for the local demo. Operator approvals and overrides are simulated audit actions. [Frontend integration](API_CONTRACT.md) · [Release verification and rollback](docs/PHASE4D_DEPLOYMENT.md)
 
 ## Train from ESA data
 
@@ -32,8 +35,9 @@ Training runs offline when the archive is already on disk. Use `--horizons 48` f
 - [API contract](API_CONTRACT.md), [OpenAPI](docs/openapi.json) and [captured responses](docs/api_examples.json) for frontend integration.
 - [Data audit](DATASET_AUDIT.md) and [architecture](ARCHITECTURE.md) for evaluation assumptions and the cutoff policy.
 - [Verification results](TEST_RESULTS.md), [benchmark](artifacts/metrics/benchmark.json), [stress tests](artifacts/metrics/reliability.json) and [split manifest](artifacts/metrics/split_manifest.json).
-- Local binary model, replay data and preprocessing bundles in `artifacts/models/orbitguard.joblib`. Rebuild this file after a fresh clone.
+- Committed binary model, replay data and preprocessing bundles in `artifacts/models/orbitguard.joblib`. The normal startup path loads the trained assets directly.
 - SQLite audit database in `artifacts/decisions.sqlite`. Set `ORBITGUARD_AUDIT_DB` to choose another file.
+- [Final backend handover](FINAL_BACKEND_REPORT.md), [Stability Lab validation](PHASE4F_REPORT.md) and [final test results](FINAL_TEST_RESULTS.md).
 
 The evaluation target is the risk recorded by the last CDM. The release lacks absolute event chronology, so the benchmark uses seeded event-disjoint partitions. Read the data audit before interpreting retrospective scores or recommendations.
 

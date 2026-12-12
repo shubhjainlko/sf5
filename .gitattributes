@@ -1,0 +1,4 @@
+# The Phase 4D release verifies the frozen feature source byte-for-byte.
+ml/features.py text eol=lf
+# Frozen benchmark and protocol JSON were written with CRLF before hashing.
+artifacts/models/releases/phase4d/*.json text eol=crlf
