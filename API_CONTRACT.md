@@ -19,6 +19,11 @@ The local base URL is `http://127.0.0.1:8000`. Interactive schemas are at `/docs
 | GET | `/api/v1/data-quality` | Dataset audit and warning definitions |
 | GET | `/api/v1/reliability` | Held-out stress tests |
 | GET | `/api/v1/events/{event_id}/forecast` | Forecast across available horizons |
+| GET | `/api/v1/events/{event_id}/stability` | Decision Stability Lab for a catalog history |
+| POST | `/api/v1/stability/simulate` | Seeded Lab simulation for a catalog or submitted history |
+| GET | `/api/v1/stability/metrics` | Review workload and error analysis |
+| POST | `/api/v1/decisions/{audit_id}/operator` | Simulate approval or record an override |
+| GET | `/api/v1/decisions/{audit_id}/operator` | Read the persisted operator decision |
 
 Risk ending in `_log10` is log base 10. Risk ending in `_probability` is on the 0–1 probability scale. `dangerous_event_probability` forecasts whether the final recorded CDM risk meets the research threshold. `recommendation_confidence` is the calibrated probability of the class corresponding to the recommended action, when calibration is available. A cost-sensitive recommendation can have confidence below 0.5. Time fields ending in `_hours` are measured in hours.
 
@@ -35,15 +40,44 @@ The default horizon is 48 hours before TCA. The other supported horizons are 72,
 
 The [OpenAPI export](docs/openapi.json) defines the typed schemas. [Captured HTTP responses](docs/api_examples.json) come from held-out event 349 and include health, dashboard, listing, replay, outcome, prediction, simulation and errors. Both the schema and API responses are served locally. The optional interactive Swagger UI loads its standard static assets from a CDN.
 
+## Decision Stability Lab
+
+Existing prediction fields retain their types and forecast meanings. Prediction responses add a `stability` summary, and `data_quality_warnings` can include new Lab codes. `human_review_required` includes both the original quality checks and the Lab's review flags. Display `stability.observation_stability` and `recommendation_confidence` as separate quantities.
+
+The event stability route accepts `horizon_hours` and works at all four trained horizons. A simulation request can specify a seed and a list of up to eight miss-to-false-positive cost ratios. Omit `observations` to use a catalog history, or submit the same CDM list accepted by `POST /predict`. An empty `cost_ratios` list requests observation scenarios only.
+
+```json
+{"event_id":"349","horizon_hours":48,"seed":7,"cost_ratios":[5,20,40]}
+```
+
+The observation scenarios remove the latest message, run two seeded CDM subsamples, mask noncritical measurements, perturb recorded risk with synthetic uniform jitter of up to ±0.3 log₁₀ units, and omit observations within 24 hours of the cutoff. Every scenario starts from eligible CDMs. The response records original and scenario probabilities and recommendations, probability change, flips, and warnings. Only distinct changed histories with a usable prediction contribute to agreement. `unchanged`, `duplicate` and `insufficient_history` describe excluded cases. Agreement is null below three valid scenarios.
+
+Cost scenarios vary the validation-selected action threshold while preserving the original probability. They are excluded from observation agreement. `/stability/metrics` exposes the development-holdout assessment and retrospective frozen Phase 1 replay statistics. `/metrics` and `/reliability` continue to serve the original frozen benchmarks.
+
+## Simulated operator decisions
+
+Use the `audit_id` from a prediction. An approval records the model's recommendation. An override requires the opposite recommendation and a nonblank reason. Both actions store advisory records. The response includes the original recommendation, model version, recorded time, cutoff, thresholds, cost settings and stability snapshot. Older audit rows can have a null stability snapshot.
+
+```json
+{"action":"approve"}
+```
+
+```json
+{"action":"override","decision":"NO_MANOEUVRE","reason":"Simulated analyst review identified unresolved CDM quality concerns."}
+```
+
+Repeat an identical POST to retrieve the recorded decision. A conflicting decision for the same audit ID returns HTTP 409. A new forecast creates a new audit ID and allows a new decision.
+
 ## Error responses
 
 Failures use `{"error":{"code":"…","message":"…"}}`. Input validation also includes `fields` with the location and reason.
 
 | HTTP | Codes | Handling |
 | --- | --- | --- |
-| 404 | `EVENT_NOT_FOUND` | Select an ID from the held-out catalog |
-| 422 | `INVALID_REQUEST`, `INVALID_HORIZON`, `INSUFFICIENT_HISTORY` | Fix the request or display that this cutoff has no usable risk sample |
-| 503 | `MODEL_UNAVAILABLE`, `HORIZON_UNAVAILABLE`, `AUDIT_UNAVAILABLE` | Display an unavailable state |
+| 404 | `EVENT_NOT_FOUND`, `AUDIT_RECORD_NOT_FOUND` | Select a known event or audit record |
+| 409 | `OPERATOR_DECISION_EXISTS` | Show the existing decision |
+| 422 | `INVALID_REQUEST`, `INVALID_HORIZON`, `INSUFFICIENT_HISTORY`, `INVALID_OPERATOR_DECISION` | Fix the request or display the cutoff or decision error |
+| 503 | `MODEL_UNAVAILABLE`, `HORIZON_UNAVAILABLE`, `AUDIT_UNAVAILABLE`, `METRICS_UNAVAILABLE` | Display an unavailable state |
 
 `/health`, `/dashboard` and `/models` expose readiness even before artifacts are loaded.
 

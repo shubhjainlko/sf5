@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue, StringConstraints, model_validator
 
 Probability = Annotated[FiniteFloat, Field(ge=0, le=1)]
 Measurement = Annotated[FiniteFloat, Field(ge=-1e12, le=1e12)]
@@ -86,6 +86,123 @@ class Explanation(BaseModel):
     interpretation: str
 
 
+class StabilityReviewRules(BaseModel):
+    agreement_threshold: Probability
+    width_threshold_log10: FiniteFloat
+    source: str
+
+
+class StabilitySummary(BaseModel):
+    observation_stability: Probability | None
+    valid_scenarios: int
+    agreeing_scenarios: int
+    minimum_valid_scenarios: int
+    review_rules: StabilityReviewRules
+    human_review_required: bool
+    review_reasons: list[str]
+
+
+class ObservationScenario(BaseModel):
+    scenario_name: str
+    description: str
+    status: Literal["valid", "insufficient_history", "unchanged", "duplicate"]
+    removed_cdms: int
+    original_recommendation: Recommendation
+    scenario_recommendation: Recommendation | None
+    original_dangerous_event_probability: Probability
+    scenario_dangerous_event_probability: Probability | None
+    probability_change: FiniteFloat | None
+    decision_flip: bool | None
+    data_quality_warnings: list[str]
+
+
+class CostPolicyScenario(BaseModel):
+    scenario_name: Literal["validation_cost_ratio"]
+    status: Literal["valid"]
+    miss_to_false_positive_cost_ratio: FiniteFloat
+    decision_threshold: Probability
+    original_recommendation: Recommendation
+    scenario_recommendation: Recommendation
+    original_dangerous_event_probability: Probability
+    scenario_dangerous_event_probability: Probability
+    probability_change: Literal[0.0]
+    decision_flip: bool
+    data_quality_warnings: list[str]
+
+
+class StabilityReport(StabilitySummary):
+    event_id: str
+    horizon_hours: Horizon
+    model_version: str
+    seed: int
+    original_recommendation: Recommendation
+    original_dangerous_event_probability: Probability
+    data_quality_warnings: list[str]
+    observation_scenarios: list[ObservationScenario]
+    cost_policy_scenarios: list[CostPolicyScenario]
+
+
+class StabilityRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: EventId
+    horizon_hours: Horizon = 48
+    seed: Annotated[int, Field(ge=0, le=2**32 - 1)] = 42
+    cost_ratios: Annotated[list[Annotated[FiniteFloat, Field(gt=0, le=1e6)]], Field(max_length=8)] | None = None
+    observations: Annotated[list[CDMInput], Field(min_length=1, max_length=1000)] | None = None
+
+
+class ReviewGroupMetrics(BaseModel):
+    events: int
+    dangerous_events: int
+    false_negatives: int
+    false_positives: int
+    classification_errors: int
+    classification_error_rate: Probability | None
+    dangerous_event_recall: Probability | None
+    dangerous_event_recall_95_ci: list[Probability] | None
+    regression_mae_log10: FiniteFloat | None
+
+
+class ReviewAnalysis(BaseModel):
+    groups: dict[Literal["flagged", "unflagged"], ReviewGroupMetrics]
+    events: int
+    review_workload: Probability
+    error_concentration: Probability | None
+    history_with_insufficient_scenarios: int
+    unstable_events: int
+    bootstrap_replicates: int
+    bootstrap_95_ci: dict[str, list[FiniteFloat] | None]
+
+
+class FrozenReplayAnalysis(ReviewAnalysis):
+    model_version: str
+    review_rules: StabilityReviewRules
+
+
+class ReviewRuleSelection(BaseModel):
+    agreement_threshold: Probability
+    width_threshold_log10: FiniteFloat
+    width_quantile: Probability
+    validation_workload: Probability
+    validation_error_concentration: Probability
+    utility: FiniteFloat
+
+
+class DevelopmentReviewAnalysis(BaseModel):
+    review_rules: ReviewRuleSelection
+    reference_threshold: Probability
+    reference_model: str
+    analysis: ReviewAnalysis
+
+
+class StabilityMetrics(BaseModel):
+    protocol: str
+    development_holdout: DevelopmentReviewAnalysis
+    frozen_v1_replay: dict[str, FrozenReplayAnalysis]
+    review_rules: dict[str, StabilityReviewRules]
+
+
 class Prediction(BaseModel):
     event_id: str
     horizon_hours: Horizon
@@ -113,6 +230,39 @@ class Prediction(BaseModel):
     advisory: Literal[True]
     explanation: Explanation | None
     audit_id: int
+    stability: StabilitySummary | None = None
+
+
+class OperatorDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["approve", "override"]
+    decision: Recommendation | None = None
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)] | None = None
+
+    @model_validator(mode="after")
+    def validate_action(self):
+        if self.action == "override" and (self.reason is None or self.decision is None):
+            raise ValueError("Overrides require a different recommendation and a reason.")
+        return self
+
+
+class OperatorDecision(BaseModel):
+    audit_id: int
+    event_id: str
+    model_version: str
+    horizon_hours: Horizon
+    original_recommendation: Recommendation
+    action: Literal["approve", "override"]
+    operator_decision: Recommendation
+    reason: str | None
+    recorded_at_utc: str
+    physical_risk_threshold_probability: Probability
+    decision_threshold: Probability
+    miss_cost: float
+    unnecessary_cost: float
+    stability: StabilitySummary | None
+    advisory: Literal[True]
 
 
 class RiskObservation(BaseModel):

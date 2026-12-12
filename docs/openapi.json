@@ -3,7 +3,7 @@
   "info": {
     "title": "OrbitGuard AI",
     "description": "Advisory forecasts of final recorded conjunction risk before TCA.",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/health": {
@@ -46,7 +46,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -160,7 +160,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -247,7 +247,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -324,7 +324,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -385,7 +385,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -436,7 +436,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -487,7 +487,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -564,7 +564,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -625,7 +625,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -702,7 +702,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -767,7 +767,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -818,7 +818,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -869,7 +869,7 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -934,7 +934,342 @@
             }
           },
           "404": {
-            "description": "Unknown held-out event",
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{event_id}/stability": {
+      "get": {
+        "tags": [
+          "Stability Lab"
+        ],
+        "summary": "Event Stability",
+        "operationId": "event_stability_api_v1_events__event_id__stability_get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "horizon_hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "One of 48, 72, 96 or 120 hours before TCA",
+              "default": 48,
+              "title": "Horizon Hours"
+            },
+            "description": "One of 48, 72, 96 or 120 hours before TCA"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StabilityReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stability/simulate": {
+      "post": {
+        "tags": [
+          "Stability Lab"
+        ],
+        "summary": "Simulate Stability",
+        "operationId": "simulate_stability_api_v1_stability_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StabilityReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stability/metrics": {
+      "get": {
+        "tags": [
+          "Stability Lab"
+        ],
+        "summary": "Stability Metrics",
+        "operationId": "stability_metrics_api_v1_stability_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StabilityMetrics"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/decisions/{audit_id}/operator": {
+      "post": {
+        "tags": [
+          "Operator Audit"
+        ],
+        "summary": "Record Operator Decision",
+        "operationId": "record_operator_decision_api_v1_decisions__audit_id__operator_post",
+        "parameters": [
+          {
+            "name": "audit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Audit Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperatorDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorDecision"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An operator decision is already recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Operator Audit"
+        ],
+        "summary": "Get Operator Decision",
+        "operationId": "get_operator_decision_api_v1_decisions__audit_id__operator_get",
+        "parameters": [
+          {
+            "name": "audit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Audit Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorDecision"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
             "content": {
               "application/json": {
                 "schema": {
@@ -1324,6 +1659,89 @@
         ],
         "title": "CDMInput"
       },
+      "CostPolicyScenario": {
+        "properties": {
+          "scenario_name": {
+            "type": "string",
+            "const": "validation_cost_ratio",
+            "title": "Scenario Name"
+          },
+          "status": {
+            "type": "string",
+            "const": "valid",
+            "title": "Status"
+          },
+          "miss_to_false_positive_cost_ratio": {
+            "type": "number",
+            "title": "Miss To False Positive Cost Ratio"
+          },
+          "decision_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Decision Threshold"
+          },
+          "original_recommendation": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Original Recommendation"
+          },
+          "scenario_recommendation": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Scenario Recommendation"
+          },
+          "original_dangerous_event_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Original Dangerous Event Probability"
+          },
+          "scenario_dangerous_event_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Scenario Dangerous Event Probability"
+          },
+          "probability_change": {
+            "type": "number",
+            "const": 0.0,
+            "title": "Probability Change"
+          },
+          "decision_flip": {
+            "type": "boolean",
+            "title": "Decision Flip"
+          },
+          "data_quality_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Quality Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_name",
+          "status",
+          "miss_to_false_positive_cost_ratio",
+          "decision_threshold",
+          "original_recommendation",
+          "scenario_recommendation",
+          "original_dangerous_event_probability",
+          "scenario_dangerous_event_probability",
+          "probability_change",
+          "decision_flip",
+          "data_quality_warnings"
+        ],
+        "title": "CostPolicyScenario"
+      },
       "Dashboard": {
         "properties": {
           "name": {
@@ -1434,6 +1852,34 @@
           "warning_definitions"
         ],
         "title": "DataQuality"
+      },
+      "DevelopmentReviewAnalysis": {
+        "properties": {
+          "review_rules": {
+            "$ref": "#/components/schemas/ReviewRuleSelection"
+          },
+          "reference_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Reference Threshold"
+          },
+          "reference_model": {
+            "type": "string",
+            "title": "Reference Model"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/ReviewAnalysis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_rules",
+          "reference_threshold",
+          "reference_model",
+          "analysis"
+        ],
+        "title": "DevelopmentReviewAnalysis"
       },
       "ErrorDetail": {
         "properties": {
@@ -1769,6 +2215,96 @@
         ],
         "title": "ForecastItem"
       },
+      "FrozenReplayAnalysis": {
+        "properties": {
+          "groups": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReviewGroupMetrics"
+            },
+            "propertyNames": {
+              "enum": [
+                "flagged",
+                "unflagged"
+              ]
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "review_workload": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Review Workload"
+          },
+          "error_concentration": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Concentration"
+          },
+          "history_with_insufficient_scenarios": {
+            "type": "integer",
+            "title": "History With Insufficient Scenarios"
+          },
+          "unstable_events": {
+            "type": "integer",
+            "title": "Unstable Events"
+          },
+          "bootstrap_replicates": {
+            "type": "integer",
+            "title": "Bootstrap Replicates"
+          },
+          "bootstrap_95_ci": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Bootstrap 95 Ci"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "review_rules": {
+            "$ref": "#/components/schemas/StabilityReviewRules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "events",
+          "review_workload",
+          "error_concentration",
+          "history_with_insufficient_scenarios",
+          "unstable_events",
+          "bootstrap_replicates",
+          "bootstrap_95_ci",
+          "model_version",
+          "review_rules"
+        ],
+        "title": "FrozenReplayAnalysis"
+      },
       "GlobalImportance": {
         "properties": {
           "method": {
@@ -1982,6 +2518,283 @@
           "items"
         ],
         "title": "Models"
+      },
+      "ObservationScenario": {
+        "properties": {
+          "scenario_name": {
+            "type": "string",
+            "title": "Scenario Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "insufficient_history",
+              "unchanged",
+              "duplicate"
+            ],
+            "title": "Status"
+          },
+          "removed_cdms": {
+            "type": "integer",
+            "title": "Removed Cdms"
+          },
+          "original_recommendation": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Original Recommendation"
+          },
+          "scenario_recommendation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANOEUVRE",
+                  "NO_MANOEUVRE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Recommendation"
+          },
+          "original_dangerous_event_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Original Dangerous Event Probability"
+          },
+          "scenario_dangerous_event_probability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Dangerous Event Probability"
+          },
+          "probability_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability Change"
+          },
+          "decision_flip": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Flip"
+          },
+          "data_quality_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Quality Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_name",
+          "description",
+          "status",
+          "removed_cdms",
+          "original_recommendation",
+          "scenario_recommendation",
+          "original_dangerous_event_probability",
+          "scenario_dangerous_event_probability",
+          "probability_change",
+          "decision_flip",
+          "data_quality_warnings"
+        ],
+        "title": "ObservationScenario"
+      },
+      "OperatorDecision": {
+        "properties": {
+          "audit_id": {
+            "type": "integer",
+            "title": "Audit Id"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "enum": [
+              48,
+              72,
+              96,
+              120
+            ],
+            "title": "Horizon Hours"
+          },
+          "original_recommendation": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Original Recommendation"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "override"
+            ],
+            "title": "Action"
+          },
+          "operator_decision": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Operator Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "recorded_at_utc": {
+            "type": "string",
+            "title": "Recorded At Utc"
+          },
+          "physical_risk_threshold_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Physical Risk Threshold Probability"
+          },
+          "decision_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Decision Threshold"
+          },
+          "miss_cost": {
+            "type": "number",
+            "title": "Miss Cost"
+          },
+          "unnecessary_cost": {
+            "type": "number",
+            "title": "Unnecessary Cost"
+          },
+          "stability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advisory": {
+            "type": "boolean",
+            "const": true,
+            "title": "Advisory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audit_id",
+          "event_id",
+          "model_version",
+          "horizon_hours",
+          "original_recommendation",
+          "action",
+          "operator_decision",
+          "reason",
+          "recorded_at_utc",
+          "physical_risk_threshold_probability",
+          "decision_threshold",
+          "miss_cost",
+          "unnecessary_cost",
+          "stability",
+          "advisory"
+        ],
+        "title": "OperatorDecision"
+      },
+      "OperatorDecisionRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "override"
+            ],
+            "title": "Action"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANOEUVRE",
+                  "NO_MANOEUVRE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "OperatorDecisionRequest"
       },
       "Outcome": {
         "properties": {
@@ -2221,6 +3034,16 @@
           "audit_id": {
             "type": "integer",
             "title": "Audit Id"
+          },
+          "stability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StabilitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2349,6 +3172,223 @@
           "outcome_url"
         ],
         "title": "Replay"
+      },
+      "ReviewAnalysis": {
+        "properties": {
+          "groups": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReviewGroupMetrics"
+            },
+            "propertyNames": {
+              "enum": [
+                "flagged",
+                "unflagged"
+              ]
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "review_workload": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Review Workload"
+          },
+          "error_concentration": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Concentration"
+          },
+          "history_with_insufficient_scenarios": {
+            "type": "integer",
+            "title": "History With Insufficient Scenarios"
+          },
+          "unstable_events": {
+            "type": "integer",
+            "title": "Unstable Events"
+          },
+          "bootstrap_replicates": {
+            "type": "integer",
+            "title": "Bootstrap Replicates"
+          },
+          "bootstrap_95_ci": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Bootstrap 95 Ci"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "events",
+          "review_workload",
+          "error_concentration",
+          "history_with_insufficient_scenarios",
+          "unstable_events",
+          "bootstrap_replicates",
+          "bootstrap_95_ci"
+        ],
+        "title": "ReviewAnalysis"
+      },
+      "ReviewGroupMetrics": {
+        "properties": {
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "dangerous_events": {
+            "type": "integer",
+            "title": "Dangerous Events"
+          },
+          "false_negatives": {
+            "type": "integer",
+            "title": "False Negatives"
+          },
+          "false_positives": {
+            "type": "integer",
+            "title": "False Positives"
+          },
+          "classification_errors": {
+            "type": "integer",
+            "title": "Classification Errors"
+          },
+          "classification_error_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Error Rate"
+          },
+          "dangerous_event_recall": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dangerous Event Recall"
+          },
+          "dangerous_event_recall_95_ci": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number",
+                  "maximum": 1.0,
+                  "minimum": 0.0
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dangerous Event Recall 95 Ci"
+          },
+          "regression_mae_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regression Mae Log10"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "dangerous_events",
+          "false_negatives",
+          "false_positives",
+          "classification_errors",
+          "classification_error_rate",
+          "dangerous_event_recall",
+          "dangerous_event_recall_95_ci",
+          "regression_mae_log10"
+        ],
+        "title": "ReviewGroupMetrics"
+      },
+      "ReviewRuleSelection": {
+        "properties": {
+          "agreement_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Agreement Threshold"
+          },
+          "width_threshold_log10": {
+            "type": "number",
+            "title": "Width Threshold Log10"
+          },
+          "width_quantile": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Width Quantile"
+          },
+          "validation_workload": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Workload"
+          },
+          "validation_error_concentration": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Error Concentration"
+          },
+          "utility": {
+            "type": "number",
+            "title": "Utility"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agreement_threshold",
+          "width_threshold_log10",
+          "width_quantile",
+          "validation_workload",
+          "validation_error_concentration",
+          "utility"
+        ],
+        "title": "ReviewRuleSelection"
       },
       "RiskObservation": {
         "properties": {
@@ -2676,6 +3716,306 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SimulationRequest"
+      },
+      "StabilityMetrics": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "title": "Protocol"
+          },
+          "development_holdout": {
+            "$ref": "#/components/schemas/DevelopmentReviewAnalysis"
+          },
+          "frozen_v1_replay": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FrozenReplayAnalysis"
+            },
+            "type": "object",
+            "title": "Frozen V1 Replay"
+          },
+          "review_rules": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StabilityReviewRules"
+            },
+            "type": "object",
+            "title": "Review Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "protocol",
+          "development_holdout",
+          "frozen_v1_replay",
+          "review_rules"
+        ],
+        "title": "StabilityMetrics"
+      },
+      "StabilityReport": {
+        "properties": {
+          "observation_stability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Stability"
+          },
+          "valid_scenarios": {
+            "type": "integer",
+            "title": "Valid Scenarios"
+          },
+          "agreeing_scenarios": {
+            "type": "integer",
+            "title": "Agreeing Scenarios"
+          },
+          "minimum_valid_scenarios": {
+            "type": "integer",
+            "title": "Minimum Valid Scenarios"
+          },
+          "review_rules": {
+            "$ref": "#/components/schemas/StabilityReviewRules"
+          },
+          "human_review_required": {
+            "type": "boolean",
+            "title": "Human Review Required"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Review Reasons"
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "enum": [
+              48,
+              72,
+              96,
+              120
+            ],
+            "title": "Horizon Hours"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "original_recommendation": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Original Recommendation"
+          },
+          "original_dangerous_event_probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Original Dangerous Event Probability"
+          },
+          "data_quality_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Data Quality Warnings"
+          },
+          "observation_scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationScenario"
+            },
+            "type": "array",
+            "title": "Observation Scenarios"
+          },
+          "cost_policy_scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/CostPolicyScenario"
+            },
+            "type": "array",
+            "title": "Cost Policy Scenarios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observation_stability",
+          "valid_scenarios",
+          "agreeing_scenarios",
+          "minimum_valid_scenarios",
+          "review_rules",
+          "human_review_required",
+          "review_reasons",
+          "event_id",
+          "horizon_hours",
+          "model_version",
+          "seed",
+          "original_recommendation",
+          "original_dangerous_event_probability",
+          "data_quality_warnings",
+          "observation_scenarios",
+          "cost_policy_scenarios"
+        ],
+        "title": "StabilityReport"
+      },
+      "StabilityRequest": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Event Id"
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "enum": [
+              48,
+              72,
+              96,
+              120
+            ],
+            "title": "Horizon Hours",
+            "default": 48
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 42
+          },
+          "cost_ratios": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number",
+                  "maximum": 1000000.0,
+                  "exclusiveMinimum": 0.0
+                },
+                "type": "array",
+                "maxItems": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ratios"
+          },
+          "observations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CDMInput"
+                },
+                "type": "array",
+                "maxItems": 1000,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_id"
+        ],
+        "title": "StabilityRequest"
+      },
+      "StabilityReviewRules": {
+        "properties": {
+          "agreement_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Agreement Threshold"
+          },
+          "width_threshold_log10": {
+            "type": "number",
+            "title": "Width Threshold Log10"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agreement_threshold",
+          "width_threshold_log10",
+          "source"
+        ],
+        "title": "StabilityReviewRules"
+      },
+      "StabilitySummary": {
+        "properties": {
+          "observation_stability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Stability"
+          },
+          "valid_scenarios": {
+            "type": "integer",
+            "title": "Valid Scenarios"
+          },
+          "agreeing_scenarios": {
+            "type": "integer",
+            "title": "Agreeing Scenarios"
+          },
+          "minimum_valid_scenarios": {
+            "type": "integer",
+            "title": "Minimum Valid Scenarios"
+          },
+          "review_rules": {
+            "$ref": "#/components/schemas/StabilityReviewRules"
+          },
+          "human_review_required": {
+            "type": "boolean",
+            "title": "Human Review Required"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Review Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observation_stability",
+          "valid_scenarios",
+          "agreeing_scenarios",
+          "minimum_valid_scenarios",
+          "review_rules",
+          "human_review_required",
+          "review_reasons"
+        ],
+        "title": "StabilitySummary"
       }
     }
   }

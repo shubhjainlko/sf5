@@ -9,10 +9,12 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from app.audit import DecisionAudit
+from app.audit import AuditDecisionConflict, DecisionAudit
+from app.schemas import StabilityMetrics, StabilitySummary
 from ml.evaluation import choose_threshold, decisions
 from ml.features import HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, probability
 from ml.inference import Explainer, predict
+from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, assess
 
 LOGGER = logging.getLogger(__name__)
 
@@ -29,11 +31,18 @@ def finite(value: float) -> float | None:
 
 
 class OrbitGuard:
-    def __init__(self, artifact: Path, database: Path):
+    def __init__(self, artifact: Path, database: Path, stability_metrics: Path | None = None):
         self.bundle = None
         self.audit = None
         self.explainers = {}
         self.index = {}
+        self.stability_metrics = None
+        if stability_metrics is not None and stability_metrics.is_file():
+            try:
+                self.stability_metrics = StabilityMetrics.model_validate_json(
+                    stability_metrics.read_text(encoding="utf-8")).model_dump()
+            except (OSError, ValueError):
+                LOGGER.exception("Failed loading stability benchmark")
         if artifact.is_file():
             try:
                 bundle = joblib.load(artifact)
@@ -125,9 +134,27 @@ class OrbitGuard:
             raise ServiceError(422, "INSUFFICIENT_HISTORY", str(error)) from error
         return result
 
+    def stability(self, event_id: str, horizon: int, seed: int = DEFAULT_SEED,
+                  ratios: tuple[float, ...] = DEFAULT_RATIOS, rows: pd.DataFrame | None = None) -> dict:
+        model = self.model(horizon)
+        metrics = self.stability_metrics or {}
+        replay = metrics.get("frozen_v1_replay", {}).get(str(horizon), {})
+        rules = metrics.get("review_rules", {}).get(str(horizon)) if replay.get("model_version") == model["version"] else None
+        if rules is None:
+            rules = {"agreement_threshold": 1., "width_threshold_log10": 4.,
+                     "source": "Fallback review rules while matched development metrics are unavailable"}
+        try:
+            return assess(model, event_id, self.rows(event_id) if rows is None else rows, rules, seed, ratios)
+        except InsufficientHistory as error:
+            raise ServiceError(422, "INSUFFICIENT_HISTORY", str(error)) from error
+
     @lru_cache(maxsize=128)
     def catalog_prediction(self, event_id: str, horizon: int, explain: bool) -> dict:
         return self.compute(event_id, horizon, self.rows(event_id), explain)
+
+    @lru_cache(maxsize=128)
+    def catalog_stability(self, event_id: str, horizon: int) -> dict:
+        return self.stability(event_id, horizon)
 
     def record(self, prediction: dict, source: str) -> dict:
         if self.audit is None:
@@ -143,8 +170,37 @@ class OrbitGuard:
                    rows: pd.DataFrame | None = None) -> dict:
         self.model(horizon)
         if rows is not None:
-            return self.record(self.compute(event_id, horizon, rows, explain), "submitted_cdms")
-        return self.record(self.catalog_prediction(event_id, horizon, explain), "held_out_replay")
+            prediction = self.compute(event_id, horizon, rows, explain)
+            report = self.stability(event_id, horizon, ratios=(), rows=rows)
+            source = "submitted_cdms"
+        else:
+            prediction = self.catalog_prediction(event_id, horizon, explain)
+            report = self.catalog_stability(event_id, horizon)
+            source = "held_out_replay"
+        summary = StabilitySummary.model_validate(report).model_dump()
+        flags = prediction["data_quality_warnings"] + summary["review_reasons"]
+        return self.record({**prediction, "stability": summary, "data_quality_warnings": flags,
+                            "human_review_required": bool(flags)}, source)
+
+    def operator_decision(self, audit_id: int, action: str | None = None,
+                          decision: str | None = None, reason: str | None = None) -> dict:
+        if self.audit is None:
+            raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision audit database is unavailable.")
+        try:
+            if action is None:
+                record = self.audit.operator_record(audit_id)
+            else:
+                record = self.audit.adjudicate(audit_id, action, decision, reason)
+        except AuditDecisionConflict as error:
+            raise ServiceError(409, "OPERATOR_DECISION_EXISTS", str(error)) from error
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_OPERATOR_DECISION", str(error)) from error
+        except sqlite3.Error as error:
+            LOGGER.exception("Failed to access operator decision")
+            raise ServiceError(503, "AUDIT_UNAVAILABLE", "The operator decision could not be accessed.") from error
+        if record is None:
+            raise ServiceError(404, "AUDIT_RECORD_NOT_FOUND", "The requested audit or operator record does not exist.")
+        return record
 
     def forecast(self, event_id: str) -> dict:
         self.rows(event_id)

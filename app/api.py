@@ -2,20 +2,21 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 import pandas as pd
 
 from app.schemas import (
     Dashboard, DataQuality, ErrorResponse, EventForecast, EventHistory, EventId, EventPage, Explanation,
-    Metrics, Models, Outcome, PredictRequest, Prediction, Reliability, Replay, RiskFilter, Simulation,
-    SimulationRequest,
+    Metrics, Models, OperatorDecision, OperatorDecisionRequest, Outcome, PredictRequest, Prediction,
+    Reliability, Replay, RiskFilter, Simulation, SimulationRequest, StabilityMetrics, StabilityReport, StabilityRequest,
 )
-from app.service import OrbitGuard
+from app.service import OrbitGuard, ServiceError
 from ml.features import probability
 from ml.inference import WARNINGS
+from ml.stability import DEFAULT_RATIOS, REVIEW_WARNINGS
 
 router = APIRouter(prefix="/api/v1", responses={
-    404: {"model": ErrorResponse, "description": "Unknown held-out event"},
+    404: {"model": ErrorResponse, "description": "Unknown held-out event or audit record"},
     422: {"model": ErrorResponse, "description": "Invalid request or insufficient eligible history"},
     503: {"model": ErrorResponse, "description": "Requested models, data or audit storage unavailable"},
 })
@@ -116,7 +117,7 @@ def outcome(backend: Backend, event_id: EventId):
 
 @router.get("/data-quality", response_model=DataQuality, tags=["Benchmark"])
 def data_quality(backend: Backend):
-    return {"dataset_audit": backend.ready()["audit"], "warning_definitions": WARNINGS}
+    return {"dataset_audit": backend.ready()["audit"], "warning_definitions": {**WARNINGS, **REVIEW_WARNINGS}}
 
 
 @router.get("/reliability", response_model=Reliability, tags=["Benchmark"])
@@ -127,3 +128,36 @@ def reliability(backend: Backend):
 @router.get("/events/{event_id}/forecast", response_model=EventForecast, tags=["Predictions"])
 def forecast(backend: Backend, event_id: EventId):
     return backend.forecast(event_id)
+
+
+@router.get("/events/{event_id}/stability", response_model=StabilityReport, tags=["Stability Lab"])
+def event_stability(backend: Backend, event_id: EventId, horizon_hours: HorizonQuery = 48):
+    return backend.catalog_stability(event_id, horizon_hours)
+
+
+@router.post("/stability/simulate", response_model=StabilityReport, tags=["Stability Lab"])
+def simulate_stability(payload: StabilityRequest, backend: Backend):
+    rows = pd.DataFrame([cdm.model_dump() for cdm in payload.observations]) if payload.observations is not None else None
+    ratios = DEFAULT_RATIOS if payload.cost_ratios is None else tuple(payload.cost_ratios)
+    return backend.stability(payload.event_id, payload.horizon_hours, payload.seed, ratios, rows)
+
+
+@router.get("/stability/metrics", response_model=StabilityMetrics, tags=["Stability Lab"])
+def stability_metrics(backend: Backend):
+    if backend.stability_metrics is None:
+        raise ServiceError(503, "METRICS_UNAVAILABLE", "The Stability Lab evaluation artifact is unavailable.")
+    return backend.stability_metrics
+
+
+AuditId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+
+
+@router.post("/decisions/{audit_id}/operator", response_model=OperatorDecision, tags=["Operator Audit"],
+             responses={409: {"model": ErrorResponse, "description": "An operator decision is already recorded"}})
+def record_operator_decision(audit_id: AuditId, payload: OperatorDecisionRequest, backend: Backend):
+    return backend.operator_decision(audit_id, payload.action, payload.decision, payload.reason)
+
+
+@router.get("/decisions/{audit_id}/operator", response_model=OperatorDecision, tags=["Operator Audit"])
+def get_operator_decision(audit_id: AuditId, backend: Backend):
+    return backend.operator_decision(audit_id)

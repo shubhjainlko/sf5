@@ -36,3 +36,9 @@ Training runs offline when the archive is already on disk. Use `--horizons 48` f
 - SQLite audit database in `artifacts/decisions.sqlite`. Set `ORBITGUARD_AUDIT_DB` to choose another file.
 
 The evaluation target is the risk recorded by the last CDM. The release lacks absolute event chronology, so the benchmark uses seeded event-disjoint partitions. Read the data audit before interpreting retrospective scores or recommendations.
+
+## Neural Knights · StarForge Phase 2
+
+The Decision Stability Lab is available from event detail and the dedicated stability routes. [Phase 2 report](PHASE2_REPORT.md) covers the 48-hour research candidates, their held-out confirmation and the audit of Lab review flags.
+
+Reproduce the research results separately from the Phase 1 artifacts with `python -m ml.phase2`. Generate the validation plots with `python -m scripts.plot_phase2` in an environment with Matplotlib installed. The API uses the original inference dependencies.

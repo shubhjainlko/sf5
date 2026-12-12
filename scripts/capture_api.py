@@ -3,27 +3,23 @@
 import argparse
 import json
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+import httpx
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     args = parser.parse_args()
-    base = args.base_url.rstrip("/")
+    with httpx.Client(base_url=args.base_url.rstrip("/"), timeout=45, trust_env=False) as client:
+        capture(client)
 
+
+def capture(client: httpx.Client) -> None:
     def request(path: str, data: dict | None = None, status: int = 200) -> dict:
-        body = json.dumps(data).encode("utf-8") if data is not None else None
-        query = Request(base + path, data=body, headers={"Content-Type": "application/json"} if body else {})
-        try:
-            response = urlopen(query, timeout=45)
-        except HTTPError as error:
-            response = error
-        with response:
-            if response.status != status:
-                raise RuntimeError(f"{path} returned HTTP {response.status}; expected {status}")
-            return json.load(response)
+        response = client.get(path) if data is None else client.post(path, json=data)
+        if response.status_code != status:
+            raise RuntimeError(f"{path} returned HTTP {response.status_code}, expected {status}")
+        return response.json()
 
     output = Path(__file__).resolve().parents[1] / "docs"
     output.mkdir(parents=True, exist_ok=True)
@@ -38,11 +34,18 @@ def main() -> None:
     listing_path = f"/api/v1/events?q={event_id}&risk=elevated&limit=1"
     prefix = f"/api/v1/events/{event_id}"
     replay = request(prefix + "/replay")
+    stability_query = {"event_id": event_id, "horizon_hours": 48, "seed": 7, "cost_ratios": [5, 20, 40]}
+    prediction = replay["prediction"]
+    operator_path = f"/api/v1/decisions/{prediction['audit_id']}/operator"
+    opposite = "NO_MANOEUVRE" if prediction["recommendation"] == "MANOEUVRE" else "MANOEUVRE"
+    operator_input = {"action": "override", "decision": opposite, "reason": "Simulated operator review for API documentation"}
+    operator_response = request(operator_path, operator_input)
     examples = {
         "GET /health": health,
         "GET /api/v1/dashboard": request("/api/v1/dashboard"),
         f"GET {listing_path}": request(listing_path),
         f"GET {prefix}/replay": replay,
+        f"GET {prefix}/stability": request(prefix + "/stability"),
         f"GET {prefix}/outcome": request(replay["outcome_url"]),
         "POST /api/v1/predict": {"request": {"event_id": event_id, "include_explanation": False},
                                  "response": request("/api/v1/predict", {"event_id": event_id,
@@ -50,6 +53,12 @@ def main() -> None:
         "POST /api/v1/decision/simulate": {"request": {"thresholds": [.05, .1]},
                                          "response": request("/api/v1/decision/simulate",
                                                              {"thresholds": [.05, .1]})},
+        "POST /api/v1/stability/simulate": {"request": stability_query,
+                                           "response": request("/api/v1/stability/simulate", stability_query)},
+        "GET /api/v1/stability/metrics": request("/api/v1/stability/metrics"),
+        "POST /api/v1/decisions/{audit_id}/operator": {"path": operator_path, "request": operator_input,
+                                                     "response": operator_response},
+        "GET /api/v1/decisions/{audit_id}/operator": {"path": operator_path, "response": request(operator_path)},
         "HTTP 404": request("/api/v1/events/no-such-event", status=404),
         "HTTP 422": request("/api/v1/events?limit=0", status=422),
     }

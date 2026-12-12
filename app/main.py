@@ -18,19 +18,22 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
-def create_app(model_path: Path | None = None, database: Path | None = None) -> FastAPI:
+def create_app(model_path: Path | None = None, database: Path | None = None,
+               stability_metrics: Path | None = None) -> FastAPI:
     directory = Path(os.environ.get("ORBITGUARD_MODEL_DIR", ROOT / "artifacts" / "models"))
     artifact = model_path if model_path is not None else directory / "orbitguard.joblib"
     audit_db = database if database is not None else Path(
         os.environ.get("ORBITGUARD_AUDIT_DB", ROOT / "artifacts" / "decisions.sqlite"))
+    metrics_path = stability_metrics if stability_metrics is not None else ROOT / "artifacts" / "metrics" / "stability_phase2.json"
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        application.state.orbitguard = OrbitGuard(artifact, audit_db)
+        application.state.orbitguard = OrbitGuard(artifact, audit_db, metrics_path)
         yield
         application.state.orbitguard.catalog_prediction.cache_clear()
+        application.state.orbitguard.catalog_stability.cache_clear()
 
-    application = FastAPI(title="OrbitGuard AI", version="1.0.0", lifespan=lifespan,
+    application = FastAPI(title="OrbitGuard AI", version="1.1.0", lifespan=lifespan,
                           description="Advisory forecasts of final recorded conjunction risk before TCA.")
     origins = [origin.strip() for origin in os.environ.get("ORBITGUARD_CORS_ORIGINS", DEFAULT_CORS).split(",")
                if origin.strip()]
