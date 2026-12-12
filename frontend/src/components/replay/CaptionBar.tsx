@@ -10,10 +10,13 @@ export function CaptionBar({ largeType = false }: CaptionBarProps) {
   const tDays = useReplayStore((s) => s.tDays);
   const burnApproved = useReplayStore((s) => s.burnApproved);
   const captionOverride = useReplayStore((s) => s.captionOverride);
+  const storeCaption = useReplayStore((s) => s.caption);
 
   let caption = "Telemetry streams as approach updates arrive.";
   if (captionOverride) {
     caption = captionOverride;
+  } else if (storeCaption) {
+    caption = storeCaption;
   } else if (payload) {
     const stage = deriveStageFromTime(tDays, payload.cutoff_days);
     const isFragile = payload.prediction.review_flag;

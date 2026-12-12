@@ -1,5 +1,7 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { computeDeltaVMetersPerSec, deriveStageFromTime } from "../../replay/geometry";
+import { SCENE_CONFIG } from "../../replay/sceneConfig";
+import { PHASE_C_TOTAL_SECONDS } from "../../replay/timeWarp";
 import { useReplayStore } from "../../replay/useReplayStore";
 import type { StageKey } from "../../replay/types";
 
@@ -14,6 +16,7 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
   const payload = useReplayStore((s) => s.payload);
   const tDays = useReplayStore((s) => s.tDays);
   const startDays = useReplayStore((s) => s.startDays);
+  const playSeconds = useReplayStore((s) => s.playSeconds);
   const playing = useReplayStore((s) => s.playing);
   const speed = useReplayStore((s) => s.speed);
   const burnSizeScale = useReplayStore((s) => s.burnSizeScale);
@@ -25,9 +28,12 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
   const setSpeed = useReplayStore((s) => s.setSpeed);
   const setBurnSizeScale = useReplayStore((s) => s.setBurnSizeScale);
 
-  const cutoff = payload?.cutoff_days ?? 2.0;
+  const minDays = SCENE_CONFIG.FREEZE_DAYS;
+  const scrubSpan = Math.max(0.5, startDays - minDays);
+  const cutoff = payload?.cutoff_days ?? minDays;
   const activeStage = deriveStageFromTime(tDays, cutoff);
   const stageIdx = STAGES.findIndex((s) => s.id === activeStage);
+  const replayFinished = playSeconds >= PHASE_C_TOTAL_SECONDS - 0.01;
 
   const arrivedPool = payload
     ? [
@@ -84,7 +90,7 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
             ) : (
               <>
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tDays <= 0.05 ? "Replay" : "Play"}</span>
+                <span>{replayFinished ? "Replay" : "Play"}</span>
               </>
             )}
           </button>
@@ -99,7 +105,7 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
           </button>
         </div>
 
-        {/* Time Scrubber (Start Days -> 0 TCA) */}
+        {/* Time Scrubber (T-7.0d -> T-48h Freeze at 2.0d) */}
         <div className="mt-3">
           <label htmlFor="replay-scrubber" className="sr-only">
             Scrub mission timeline
@@ -108,16 +114,16 @@ export function StageRail({ largeType = false }: { largeType?: boolean }) {
             id="replay-scrubber"
             type="range"
             min={0}
-            max={startDays}
+            max={scrubSpan}
             step={0.05}
-            value={Number((startDays - tDays).toFixed(2))}
+            value={Number(Math.max(0, Math.min(scrubSpan, startDays - tDays)).toFixed(2))}
             onChange={(e) => setTDays(startDays - Number(e.target.value))}
             className="cost-slider h-9 w-full cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-[#94A3B8]">
             <span>T-{startDays.toFixed(1)}d</span>
-            <span className="text-[#F2A93B]">T-{cutoff.toFixed(0)}d</span>
-            <span>TCA</span>
+            <span>T-{((startDays + minDays) / 2).toFixed(1)}d</span>
+            <span className="text-[#F2A93B]">T-{minDays.toFixed(0)}d Freeze</span>
           </div>
         </div>
 

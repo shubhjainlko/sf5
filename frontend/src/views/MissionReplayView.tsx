@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { interpolateEncounterState } from "../replay/geometry";
+import { SCENE_CONFIG } from "../replay/sceneConfig";
 import { useReplayStore } from "../replay/useReplayStore";
 import { CaptionBar } from "../components/replay/CaptionBar";
 import { ReasonDrawer } from "../components/replay/ReasonDrawer";
@@ -22,9 +23,9 @@ interface MissionReplayViewProps {
 
 export function MissionReplayView({
   detail = null,
-  loading = false,
-  apiOnline = false,
-  isMockMode = false,
+  loading: _loading = false,
+  apiOnline: _apiOnline = false,
+  isMockMode: _isMockMode = false,
   onReplayRevealed,
 }: MissionReplayViewProps) {
   const [searchParams] = useSearchParams();
@@ -55,15 +56,13 @@ export function MissionReplayView({
   useEffect(() => {
     if (isRecordingParam) return;
     if (!payload) {
-      const fallbackId = !loading && detail ? undefined : undefined;
       void loadScene("rising_threat", {
-        eventIdOverride: fallbackId,
         autoplay: false,
       });
     }
-  }, [isRecordingParam, payload, loadScene, loading, detail, apiOnline, isMockMode]);
+  }, [isRecordingParam, payload, loadScene]);
 
-  // Keep Presentation keyboard shortcuts active (Space, Arrows, 1/2/3)
+  // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, 2.0], 1/2/3)
   useEffect(() => {
     if (isRecordingParam) return;
     function onKeyDown(event: KeyboardEvent) {
@@ -75,10 +74,12 @@ export function MissionReplayView({
         togglePlay();
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setTDays(useReplayStore.getState().tDays + 0.35);
+        const state = useReplayStore.getState();
+        setTDays(Math.min(state.startDays, state.tDays + 0.35));
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        setTDays(useReplayStore.getState().tDays - 0.35);
+        const state = useReplayStore.getState();
+        setTDays(Math.max(SCENE_CONFIG.FREEZE_DAYS, state.tDays - 0.35));
       } else if (event.key === "1") {
         void loadScene("rising_threat", { autoplay: true });
       } else if (event.key === "2") {

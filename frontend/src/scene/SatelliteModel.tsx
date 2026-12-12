@@ -48,6 +48,36 @@ function buildSolarGridTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function syncOrbitTransform(
+  group: THREE.Group | null,
+  tDays: number,
+  theta0: number,
+  tmpPos: [number, number, number],
+  tmpVel: [number, number, number],
+  tangentDir: THREE.Vector3,
+  quat: THREE.Quaternion
+): void {
+  if (!group) return;
+  const { position, velocity } = orbitPosition(
+    tDays,
+    SCENE_CONFIG.ORBIT_RADIUS,
+    DEFAULT_INCLINATION_RAD,
+    theta0,
+    tmpPos,
+    tmpVel
+  );
+  group.position.set(position[0], position[1], position[2]);
+  const velSq =
+    velocity[0] * velocity[0] +
+    velocity[1] * velocity[1] +
+    velocity[2] * velocity[2];
+  if (velSq > 1e-12) {
+    tangentDir.set(velocity[0], velocity[1], velocity[2]).normalize();
+    quat.setFromUnitVectors(FORWARD, tangentDir);
+    group.quaternion.copy(quat);
+  }
+}
+
 export function SatelliteModel({
   tDays,
   theta0 = 0,
@@ -77,35 +107,28 @@ export function SatelliteModel({
     };
   }, [solarGridTex]);
 
-  const applyOrbitTransform = (dayValue: number, phaseOffset: number) => {
-    const group = groupRef.current;
-    if (!group) return;
-    const { position, velocity } = orbitPosition(
-      dayValue,
-      SCENE_CONFIG.ORBIT_RADIUS,
-      DEFAULT_INCLINATION_RAD,
-      phaseOffset,
-      tmpPosRef.current,
-      tmpVelRef.current
-    );
-    group.position.set(position[0], position[1], position[2]);
-    const velSq =
-      velocity[0] * velocity[0] +
-      velocity[1] * velocity[1] +
-      velocity[2] * velocity[2];
-    if (velSq > 1e-12) {
-      tangentDirRef.current.set(velocity[0], velocity[1], velocity[2]).normalize();
-      quatRef.current.setFromUnitVectors(FORWARD, tangentDirRef.current);
-      group.quaternion.copy(quatRef.current);
-    }
-  };
-
   useLayoutEffect(() => {
-    applyOrbitTransform(tDays, theta0);
+    syncOrbitTransform(
+      groupRef.current,
+      tDays,
+      theta0,
+      tmpPosRef.current,
+      tmpVelRef.current,
+      tangentDirRef.current,
+      quatRef.current
+    );
   }, [tDays, theta0]);
 
   useFrame((state) => {
-    applyOrbitTransform(tDaysRef.current, theta0Ref.current);
+    syncOrbitTransform(
+      groupRef.current,
+      tDaysRef.current,
+      theta0Ref.current,
+      tmpPosRef.current,
+      tmpVelRef.current,
+      tangentDirRef.current,
+      quatRef.current
+    );
 
     if (navLightMatRef.current) {
       if (allowMotionRef.current) {
