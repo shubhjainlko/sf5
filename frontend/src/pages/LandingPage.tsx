@@ -291,7 +291,13 @@ export function LandingPage({
 
           <div className="landing-cinematic-content">
             <div className="landing-hero-copy flex max-w-[720px] flex-col items-start">
-              <div className="landing-hero-kicker inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200 shadow-sm backdrop-blur-md">
+              <div className="landing-hero-kicker inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/45 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-cyan-100 shadow-sm backdrop-blur-md">
+                <OrbitGuardBrand
+                  variant="icon"
+                  size="sm"
+                  label="OrbitGuard AI"
+                  className="landing-hero-mark"
+                />
                 <span
                   className={`h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#5CC2F2] ${
                     allowAmbientMotion ? "animate-pulse" : ""

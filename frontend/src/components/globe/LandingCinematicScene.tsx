@@ -24,15 +24,15 @@ interface SceneMotion {
   lowGraphics: boolean;
 }
 
-const EARTH_RADIUS = 3.35;
+const EARTH_RADIUS = 3.65;
 const LOOP_SECONDS = 16;
-const CONJUNCTION_RADIUS = 4.38;
+const CONJUNCTION_RADIUS = 4.54;
 
 const CAMERA_POINTS = [
   new THREE.Vector3(0, 1.5, 16),
   new THREE.Vector3(2.8, 2.1, 12.2),
-  new THREE.Vector3(3.2, 0.8, 6.2),
-  new THREE.Vector3(5.1, 1.5, 8.5),
+  new THREE.Vector3(1.8, 0.5, 5),
+  new THREE.Vector3(4.5, 1.1, 7.2),
   new THREE.Vector3(0.7, -1.1, 10.8),
   new THREE.Vector3(-3.8, 1.4, 14),
   new THREE.Vector3(-1.5, 2, 17),
@@ -82,6 +82,26 @@ function createCloudTexture(): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.anisotropy = 4;
+  return texture;
+}
+
+function createFlareTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("A 2D canvas is required to build the sunrise flare.");
+  }
+  const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, "rgba(255, 246, 225, 0.9)");
+  gradient.addColorStop(0.12, "rgba(255, 202, 139, 0.5)");
+  gradient.addColorStop(0.38, "rgba(255, 151, 94, 0.16)");
+  gradient.addColorStop(1, "rgba(255, 151, 94, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
@@ -163,8 +183,11 @@ function Earth({ animated }: { animated: boolean }) {
         <sphereGeometry args={[EARTH_RADIUS, 72, 56]} />
         <meshStandardMaterial
           map={earthTexture}
-          roughness={0.88}
-          metalness={0.025}
+          color="#d2e8ff"
+          emissive="#071b32"
+          emissiveIntensity={0.12}
+          roughness={0.84}
+          metalness={0.035}
         />
       </mesh>
       <mesh ref={cloudsRef} scale={1.008} rotation={[0.08, -0.25, 0]}>
@@ -178,9 +201,12 @@ function Earth({ animated }: { animated: boolean }) {
           roughness={1}
         />
       </mesh>
-      <mesh scale={1.035}>
+      <mesh scale={1.05}>
         <sphereGeometry args={[EARTH_RADIUS, 48, 36]} />
         <shaderMaterial
+          uniforms={{
+            uSunDirection: { value: new THREE.Vector3(0.55, 0.36, 0.75).normalize() },
+          }}
           vertexShader={`
             varying vec3 vNormal;
             varying vec3 vView;
@@ -192,11 +218,15 @@ function Earth({ animated }: { animated: boolean }) {
             }
           `}
           fragmentShader={`
+            uniform vec3 uSunDirection;
             varying vec3 vNormal;
             varying vec3 vView;
             void main() {
-              float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.8);
-              gl_FragColor = vec4(0.12, 0.56, 1.0, rim * 0.62);
+              vec3 normal = normalize(vNormal);
+              float rim = pow(1.0 - abs(dot(normal, normalize(vView))), 2.35);
+              float sunrise = pow(max(dot(normal, normalize(uSunDirection)), 0.0), 2.0);
+              vec3 atmosphere = mix(vec3(0.08, 0.42, 1.0), vec3(1.0, 0.47, 0.2), sunrise * 0.7);
+              gl_FragColor = vec4(atmosphere, rim * (0.82 + sunrise * 0.16));
               #include <tonemapping_fragment>
               #include <colorspace_fragment>
             }
@@ -208,6 +238,34 @@ function Earth({ animated }: { animated: boolean }) {
         />
       </mesh>
     </group>
+  );
+}
+
+function SunriseFlare({ animated }: { animated: boolean }) {
+  const texture = useMemo(createFlareTexture, []);
+  const material = useRef<THREE.SpriteMaterial>(null);
+  const elapsed = useRef(0);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+
+  useFrame((_, delta) => {
+    if (!animated || !material.current) return;
+    elapsed.current += Math.min(delta, 0.05);
+    material.current.opacity = 0.27 + Math.sin(elapsed.current * 0.42) * 0.035;
+  });
+
+  return (
+    <sprite position={[3.05, 1.45, 3.1]} scale={[2.1, 2.1, 1]}>
+      <spriteMaterial
+        ref={material}
+        map={texture}
+        color="#ffd19b"
+        transparent
+        opacity={0.27}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+      />
+    </sprite>
   );
 }
 
@@ -225,12 +283,14 @@ function SolarWing({ side }: { side: -1 | 1 }) {
     <group ref={panel} position={[side * 0.1, 0, 0]}>
       <mesh position={[side * 0.29, 0, 0]}>
         <boxGeometry args={[0.4, 0.025, 0.29]} />
-        <meshStandardMaterial
-          color="#12365d"
+        <meshPhysicalMaterial
+          color="#174b80"
           emissive="#0b2e55"
-          emissiveIntensity={0.35}
-          metalness={0.65}
-          roughness={0.35}
+          emissiveIntensity={0.48}
+          metalness={0.52}
+          roughness={0.27}
+          clearcoat={0.55}
+          clearcoatRoughness={0.2}
         />
       </mesh>
       {[-0.1, 0, 0.1].map((z) => (
@@ -288,12 +348,14 @@ function Satellite({
           <group ref={body}>
             <mesh>
               <boxGeometry args={[0.14, 0.12, 0.14]} />
-              <meshStandardMaterial
-                color="#d5dde6"
-                metalness={0.78}
-                roughness={0.3}
+              <meshPhysicalMaterial
+                color="#e5edf5"
+                metalness={0.86}
+                roughness={0.22}
+                clearcoat={0.62}
+                clearcoatRoughness={0.16}
                 emissive={color}
-                emissiveIntensity={0.12}
+                emissiveIntensity={0.18}
               />
             </mesh>
             <mesh position={[0, 0.09, 0]}>
@@ -309,6 +371,14 @@ function Satellite({
             <mesh position={[0, -0.018, -0.11]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.018, 0.018, 0.19, 6]} />
               <meshBasicMaterial color={color} />
+            </mesh>
+            <mesh position={[0.09, -0.025, 0.035]} rotation={[0.2, 0.35, 0]}>
+              <boxGeometry args={[0.045, 0.055, 0.055]} />
+              <meshPhysicalMaterial color="#c99052" metalness={0.82} roughness={0.25} />
+            </mesh>
+            <mesh position={[-0.09, 0.025, -0.035]}>
+              <sphereGeometry args={[0.018, 8, 6]} />
+              <meshBasicMaterial color="#67ddff" />
             </mesh>
           </group>
         </group>
@@ -358,12 +428,18 @@ function OrbitTracer({
   return (
     <group ref={tracer}>
       <mesh>
-        <sphereGeometry args={[0.035, 12, 8]} />
+        <sphereGeometry args={[0.052, 12, 8]} />
         <meshBasicMaterial color={color} />
       </mesh>
       <mesh scale={2.2}>
-        <sphereGeometry args={[0.035, 10, 8]} />
-        <meshBasicMaterial color={color} transparent opacity={0.2} depthWrite={false} />
+        <sphereGeometry args={[0.052, 10, 8]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={0.3}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
       </mesh>
     </group>
   );
@@ -378,7 +454,7 @@ function OrbitTrack({
   phase,
   animated,
 }: OrbitTrackProps) {
-  const { curve, geometry } = useMemo(() => {
+  const { curve, geometry, glowGeometry } = useMemo(() => {
     const points = Array.from({ length: 129 }, (_, index) => {
       const angle = (index / 128) * Math.PI * 2;
       return new THREE.Vector3(radius * Math.cos(angle), 0, radius * 0.83 * Math.sin(angle));
@@ -386,19 +462,35 @@ function OrbitTrack({
     const curve = new THREE.CatmullRomCurve3(points, true, "centripetal");
     return {
       curve,
-      geometry: new THREE.TubeGeometry(curve, 160, 0.012, 4, true),
+      geometry: new THREE.TubeGeometry(curve, 160, 0.022, 5, true),
+      glowGeometry: new THREE.TubeGeometry(curve, 160, 0.075, 5, true),
     };
   }, [radius]);
 
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => {
+    geometry.dispose();
+    glowGeometry.dispose();
+  }, [geometry, glowGeometry]);
 
   return (
     <group rotation={[tilt, 0, 0]}>
-      <mesh geometry={geometry}>
-        <meshBasicMaterial color={color} transparent opacity={opacity * 0.25} />
+      <mesh geometry={glowGeometry}>
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={opacity * 0.13}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
       </mesh>
       <mesh geometry={geometry}>
-        <meshBasicMaterial color={color} transparent opacity={opacity} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
       </mesh>
       <OrbitTracer
         curve={curve}
@@ -464,19 +556,19 @@ function ConjunctionMarker({ animated }: { animated: boolean }) {
     const phase = (elapsed.current % LOOP_SECONDS) / LOOP_SECONDS;
     const envelope = Math.max(0, 1 - Math.abs(phase - 0.39) / 0.16);
     const pulse = (Math.sin(elapsed.current * 6.2) + 1) * 0.5;
-    marker.current.scale.setScalar(0.84 + envelope * (0.18 + pulse * 0.3));
-    if (ringMaterial.current) ringMaterial.current.opacity = 0.18 + envelope * (0.32 + pulse * 0.25);
-    if (pointLight.current) pointLight.current.intensity = envelope * (0.4 + pulse * 1.2);
+    marker.current.scale.setScalar(0.84 + envelope * (0.28 + pulse * 0.42));
+    if (ringMaterial.current) ringMaterial.current.opacity = 0.16 + envelope * (0.48 + pulse * 0.3);
+    if (pointLight.current) pointLight.current.intensity = envelope * (1.2 + pulse * 3);
   });
 
   return (
     <group ref={marker} position={[CONJUNCTION_RADIUS, 0.1, 0]}>
       <mesh>
-        <sphereGeometry args={[0.055, 12, 10]} />
+        <sphereGeometry args={[0.085, 16, 12]} />
         <meshBasicMaterial color="#ff415c" />
       </mesh>
       <mesh rotation={[0.18, 0, 0]}>
-        <torusGeometry args={[0.18, 0.008, 6, 48]} />
+        <torusGeometry args={[0.26, 0.012, 6, 48]} />
         <meshBasicMaterial
           ref={ringMaterial}
           color="#ff344f"
@@ -486,10 +578,14 @@ function ConjunctionMarker({ animated }: { animated: boolean }) {
         />
       </mesh>
       <mesh rotation={[0.18, 0, 0]}>
-        <torusGeometry args={[0.31, 0.003, 4, 48]} />
-        <meshBasicMaterial color="#ff344f" transparent opacity={0.24} depthWrite={false} />
+        <torusGeometry args={[0.47, 0.006, 4, 56]} />
+        <meshBasicMaterial color="#ff344f" transparent opacity={0.32} depthWrite={false} />
       </mesh>
-      <pointLight ref={pointLight} color="#ff3154" intensity={0} distance={1.8} decay={2} />
+      <mesh rotation={[0.18, 0, 0]}>
+        <torusGeometry args={[0.7, 0.003, 4, 56]} />
+        <meshBasicMaterial color="#ff344f" transparent opacity={0.18} depthWrite={false} />
+      </mesh>
+      <pointLight ref={pointLight} color="#ff3154" intensity={0} distance={3.5} decay={2} />
     </group>
   );
 }
@@ -537,16 +633,24 @@ function CinematicWorld({ motion }: { motion: SceneMotion }) {
   return (
     <>
       <Starfield count={motion.lowGraphics ? 520 : motion.animated ? 1250 : 850} />
-      <ambientLight intensity={0.24} />
-      <directionalLight position={[7, 5, 9]} intensity={3.1} color="#fff4e5" />
-      <directionalLight position={[-8, -2, -5]} intensity={0.55} color="#1d66bc" />
+      <ambientLight intensity={0.34} />
+      <directionalLight position={[7, 5, 9]} intensity={4.4} color="#fff1d9" />
+      <directionalLight position={[-8, -2, -5]} intensity={0.78} color="#2a78d0" />
       <group ref={world}>
         <Earth animated={animated} />
+        <pointLight
+          position={[2.8, 1.8, 4.5]}
+          intensity={11}
+          distance={14}
+          decay={2}
+          color="#ffc27f"
+        />
+        <SunriseFlare animated={animated} />
         <OrbitTrack
           radius={4.45}
           tilt={0.1}
           color="#4cdcff"
-          opacity={0.65}
+          opacity={0.9}
           speed={0.31}
           phase={-0.31 * 6.2}
           animated={animated}
@@ -555,7 +659,7 @@ function CinematicWorld({ motion }: { motion: SceneMotion }) {
           radius={4.62}
           tilt={-0.1}
           color="#a876ff"
-          opacity={0.58}
+          opacity={0.82}
           speed={-0.25}
           phase={0.25 * 6.2}
           animated={animated}
@@ -566,7 +670,7 @@ function CinematicWorld({ motion }: { motion: SceneMotion }) {
           color="#4cdcff"
           opacity={0.25}
           speed={0.18}
-          phase={1.4}
+          phase={-1.75}
           animated={animated}
         />
         <Satellite
@@ -575,7 +679,7 @@ function CinematicWorld({ motion }: { motion: SceneMotion }) {
           phase={-0.31 * 6.2}
           tilt={0.1}
           color="#4cdcff"
-          scale={0.94}
+          scale={1.65}
           animated={animated}
         />
         <Satellite
@@ -584,16 +688,16 @@ function CinematicWorld({ motion }: { motion: SceneMotion }) {
           phase={0.25 * 6.2}
           tilt={-0.1}
           color="#a876ff"
-          scale={0.82}
+          scale={1.35}
           animated={animated}
         />
         <Satellite
           radius={5.15}
           speed={0.18}
-          phase={1.4}
+          phase={-1.75}
           tilt={0.34}
           color="#62c9ff"
-          scale={0.72}
+          scale={1.4}
           animated={animated}
         />
         <Debris radius={4.78} speed={0.42} phase={1.9} tilt={0.2} size={0.09} animated={animated} />

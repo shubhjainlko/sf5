@@ -256,10 +256,18 @@ html:not(.dark) .landing-nav {
 }
 
 .landing-hero-kicker {
-  border-color: rgba(99, 215, 255, 0.26);
-  background: rgba(4, 12, 24, 0.58);
-  box-shadow: 0 0 32px rgba(49, 194, 255, 0.08);
+  border-color: rgba(99, 215, 255, 0.42);
+  background: rgba(4, 12, 24, 0.72);
+  box-shadow: 0 0 38px rgba(49, 194, 255, 0.14), inset 0 1px rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(14px);
+  font-size: clamp(0.58rem, 0.84vw, 0.75rem);
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 18px rgba(86, 211, 255, 0.2);
+}
+
+.landing-hero-mark {
+  border-color: rgba(99, 215, 255, 0.48);
+  box-shadow: 0 0 18px rgba(49, 194, 255, 0.14);
 }
 
 .landing-title-mask {
