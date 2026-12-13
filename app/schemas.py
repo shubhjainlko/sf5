@@ -33,10 +33,16 @@ class CDMInput(BaseModel):
     c_cn_r: Measurement | None = None
     t_span: Measurement | None = None
     c_span: Measurement | None = None
+    t_actual_od_span: Measurement | None = None
+    c_actual_od_span: Measurement | None = None
+    t_obs_available: Measurement | None = None
+    c_obs_available: Measurement | None = None
     t_obs_used: Measurement | None = None
     c_obs_used: Measurement | None = None
     t_rcs_estimate: Measurement | None = None
     c_rcs_estimate: Measurement | None = None
+    F10: Measurement | None = None
+    AP: Measurement | None = None
     c_object_type: Annotated[str, Field(max_length=40)] | None = None
 
 
@@ -154,10 +160,26 @@ class StabilityReviewRules(BaseModel):
     source: str
 
 
+class TelemetryQuality(BaseModel):
+    status: Literal["ROBUST", "DILUTION_WATCH", "SPARSE_OD"]
+    deferral_reason: Literal["NONE", "EVIDENCE_INSUFFICIENCY", "DECISION_FRAGILITY", "BOTH"]
+    note: str
+
+
 class StabilitySummary(BaseModel):
     observation_stability: Probability | None
     valid_scenarios: int
     agreeing_scenarios: int
+    kept_count: int | None = None
+    total_scenarios: int | None = None
+    stability_label: Literal["FIRM", "BORDERLINE", "FRAGILE"] | None = None
+    review_cutoff: Probability = 0.80
+    insufficient_history: bool = False
+    review_flag: bool = False
+    confidence_band: Literal["HIGH", "MEDIUM", "LOW"] | None = None
+    confidence_demoted: bool = False
+    summary_text: str | None = None
+    cross_model_agreement: dict[str, JsonValue] | None = None
     minimum_valid_scenarios: int
     review_rules: StabilityReviewRules
     human_review_required: bool
@@ -215,6 +237,7 @@ class StabilityReport(StabilitySummary):
     original_dangerous_event_probability: Probability
     data_quality_warnings: list[str]
     observation_scenarios: list[ObservationScenario]
+    scenarios: list[ObservationScenario] | None = None
     cost_policy_scenarios: list[CostPolicyScenario]
 
 
@@ -309,6 +332,13 @@ class Prediction(BaseModel):
     stability: StabilitySummary | None = None
     review: PredictionReview
     review_flag: bool = False
+    stability_label: Literal["FIRM", "BORDERLINE", "FRAGILE"] | None = None
+    confidence_band: Literal["HIGH", "MEDIUM", "LOW"] | None = None
+    confidence_demoted: bool = False
+    telemetry_quality: TelemetryQuality | None = None
+    trust: Probability | None = None
+    outcome: Literal["MANOEUVRE", "NO_MANOEUVRE", "ESCALATE"] | None = None
+    reasons: list[dict[str, str]] | None = None
 
 
 class OperatorDecisionRequest(BaseModel):
@@ -458,6 +488,10 @@ class Health(BaseModel):
     model_status: Literal["ready", "unavailable"]
     available_horizons: list[Horizon]
     audit_status: Literal["ready", "unavailable"]
+    dataset_label: str = "Unavailable"
+    is_synthetic: bool = False
+    events_total: int = 0
+    eligible_events_total: int = 0
 
 
 class ModelInfo(BaseModel):
@@ -946,3 +980,104 @@ class EventLeadTimeResponse(BaseModel):
     earliest_stable: int | None = None
     flips: int
     advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class EvaluateBootstrapCI(BaseModel):
+    estimate: FiniteFloat | None = None
+    ci_95: list[FiniteFloat] | None = None
+
+
+class EvaluateModelMetrics(BaseModel):
+    model_label: str
+    n_events: int
+    n_pos: int
+    low_positive_warning: bool
+    missed_threats: int
+    unnecessary_burns: int
+    recall: Probability | None = None
+    precision: Probability | None = None
+    pr_auc: Probability | None = None
+    f2: Probability | None = None
+    brier_score: FiniteFloat | None = None
+    ece: FiniteFloat | None = None
+    mse_hr: FiniteFloat | None = None
+    rmse: FiniteFloat | None = None
+    kelvins_loss_L: FiniteFloat | None = None
+    ci_95: dict[str, EvaluateBootstrapCI]
+    empirical_90_coverage_active: Probability | None = None
+    empirical_90_coverage_unclipped: Probability | None = None
+    residual_q05: FiniteFloat | None = None
+    residual_q95: FiniteFloat | None = None
+
+
+class EvaluateMultiTierPolicyRow(BaseModel):
+    policy_name: str
+    threshold_log10: FiniteFloat
+    n_events: int
+    n_pos: int
+    low_positive_warning: bool
+    missed_threats: int
+    unnecessary_burns: int
+    recall: Probability | None = None
+    precision: Probability | None = None
+
+
+class EvaluateSelectivePoint(BaseModel):
+    coverage: Probability
+    auto_decided: int
+    escalated: int
+    selective_risk: Probability | None = None
+    missed_threat_rate: Probability | None = None
+
+
+class EvaluateSelectiveSummary(BaseModel):
+    n_events: int
+    retained_count: int
+    coverage: Probability | None = None
+    selective_risk: Probability | None = None
+    aurc: FiniteFloat | None = None
+    baseline_aurc: FiniteFloat | None = None
+    trust_cutoff: Probability
+    curve: list[EvaluateSelectivePoint]
+
+
+class EvaluateWorkloadSummary(BaseModel):
+    n_events: int
+    n_pos: int
+    auto_cleared_count: int
+    human_review_count: int
+    auto_cleared_pct: FiniteFloat | None = None
+    human_review_pct: FiniteFloat | None = None
+    threats_caught_or_escalated_pct: FiniteFloat | None = None
+
+
+class EvaluateResponse(BaseModel):
+    run_id: str
+    evaluated_at_utc: str
+    created_at_utc: str
+    split_name: str
+    model_version: str
+    dataset_sha256: str
+    dataset_label: str
+    is_synthetic: bool
+    n_events_total: int
+    n_events_eligible: int
+    n_events: int
+    n_pos: int
+    low_positive_warning: bool
+    bootstrap_resamples: int
+    bootstrap_seed: int
+    cost_ratio: FiniteFloat
+    decision_threshold: Probability
+    eligibility_filter: str
+    calibration_method: str | None = None
+    calibration_diagnostics: dict[str, JsonValue] | None = None
+    models: dict[str, EvaluateModelMetrics]
+    lomo_summary: dict[str, JsonValue]
+    stability_lab_audit: dict[str, JsonValue]
+    multi_tier_policies: list[EvaluateMultiTierPolicyRow]
+    selective_risk_coverage: EvaluateSelectiveSummary
+    analyst_workload: EvaluateWorkloadSummary
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+    dataset_caveats: list[str]
+

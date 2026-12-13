@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -116,7 +117,10 @@ def _build_stacked_tables(
     partitions: dict[str, list[int]],
     checksum: str,
 ) -> dict[str, pd.DataFrame]:
-    cache = PROCESSED / f"leadtime_stacked_{checksum[:12]}.joblib"
+    from ml import features as features_mod
+
+    feat_sig = sha256(Path(features_mod.__file__).read_bytes()).hexdigest()[:12]
+    cache = PROCESSED / f"leadtime_stacked_{checksum[:12]}_{feat_sig}.joblib"
     if cache.is_file():
         return joblib.load(cache)
 
@@ -239,14 +243,14 @@ def train_leadtime_models(
             ),
         ]
     )
-    reg.fit(x_train, y_train_cont, model__sample_weight=reg_weights)
+    reg.fit(x_train, np.clip(y_train_cont, -12.0, 0.0), model__sample_weight=reg_weights)
 
     cal_raw = clf.predict_proba(cal_df[feature_cols])[:, 1]
     calibrator = LogisticRegression(C=1.0, random_state=SEED).fit(
         logit(cal_raw).reshape(-1, 1), cal_df["dangerous"].to_numpy(dtype=bool)
     )
-    cal_reg = np.minimum(reg.predict(cal_df[feature_cols]), 0.0)
-    radius = conformal_radius(cal_df["final_risk_log10"].to_numpy(dtype=float), cal_reg, 0.90)
+    cal_reg = np.clip(reg.predict(cal_df[feature_cols]), -12.0, 0.0)
+    radius = conformal_radius(np.clip(cal_df["final_risk_log10"].to_numpy(dtype=float), -12.0, 0.0), cal_reg, 0.90)
 
     # Validation matched-FPR threshold per cutoff
     val_raw = clf.predict_proba(val_df[feature_cols])[:, 1]
@@ -300,21 +304,37 @@ def _cutoff_bootstrap_metrics(
 ) -> dict[str, Any]:
     n = len(y_true)
     pos = int(y_true.sum())
+    low_power = pos < LOW_POSITIVES_THRESHOLD
+    y_b = np.asarray(y_true, dtype=bool)
+    ms_b = np.asarray(model_sel, dtype=bool)
+    bs_b = np.asarray(base_sel, dtype=bool)
 
-    def _rec(sel: np.ndarray):
-        def fn(idx: np.ndarray) -> float | None:
-            yi = y_true[idx]
-            denom = int(yi.sum())
-            return float((yi & sel[idx]).sum() / denom) if denom else None
-        return bootstrap_metric_ci(y_true, fn, n_resamples=n_resamples, seed=seed)
+    def _rec(sel: np.ndarray, idx_mat: np.ndarray | None):
+        base_d = {
+            "sample_size": n, "positive_count": pos, "low_positives_warning": low_power,
+            "bootstrap_resamples": n_resamples, "bootstrap_seed": seed,
+        }
+        if n < 1 or pos < 1 or idx_mat is None:
+            return {**base_d, "status": "not_enough_data", "message": "Not enough data", "estimate": None, "ci_95": None}
+        est = float((y_b & sel).sum() / pos)
+        yi = y_b[idx_mat]
+        si = sel[idx_mat]
+        den = yi.sum(axis=1)
+        vals = np.where(den > 0, (yi & si).sum(axis=1) / np.maximum(den, 1), np.nan)
+        fin = vals[np.isfinite(vals)]
+        if len(fin) == 0:
+            return {**base_d, "status": "not_enough_data", "message": "Not enough data", "estimate": None, "ci_95": None}
+        lo, hi = np.quantile(fin, [0.025, 0.975])
+        return {**base_d, "status": "ok", "message": None, "estimate": est, "ci_95": [float(lo), float(hi)]}
 
-    m_missed = int(np.count_nonzero(y_true & ~model_sel))
-    m_unnec = int(np.count_nonzero(~y_true & model_sel))
-    b_missed = int(np.count_nonzero(y_true & ~base_sel))
-    b_unnec = int(np.count_nonzero(~y_true & base_sel))
+    idx_mat = np.random.default_rng(seed).integers(0, n, size=(n_resamples, n)) if (n > 0 and pos > 0) else None
+    m_missed = int(np.count_nonzero(y_b & ~ms_b))
+    m_unnec = int(np.count_nonzero(~y_b & ms_b))
+    b_missed = int(np.count_nonzero(y_b & ~bs_b))
+    b_unnec = int(np.count_nonzero(~y_b & bs_b))
 
-    ours_rec = _rec(model_sel)
-    base_rec = _rec(base_sel)
+    ours_rec = _rec(ms_b, idx_mat)
+    base_rec = _rec(bs_b, idx_mat)
     pct_flagged = (ours_rec["estimate"] * 100.0) if ours_rec["estimate"] is not None else None
     headline = (
         f"{pct_flagged:.1f}% of dangerous events correctly flagged by T-{cutoff}d at matched false-alarm budget"

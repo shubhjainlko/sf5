@@ -9,27 +9,30 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 import platform
-from time import perf_counter
+from time import perf_counter, sleep
 
+from lightgbm import LGBMRegressor
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score
+from sklearn.metrics import average_precision_score, brier_score_loss
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
-from xgboost import XGBClassifier, XGBRegressor
+from xgboost import XGBClassifier
 
 from ml.data import (
     RAW, ROOT, SEED, audit_dataset, digest, download_train, load_training, make_labels,
     prepare_features, save_joblib, split_events,
 )
 from ml.evaluation import (
-    MISS_COST, UNNECESSARY_COST, choose_threshold, classification, conformal_radius, decisions,
-    interval_metrics, regression, reliability,
+    MISS_COST, UNNECESSARY_COST, choose_threshold, classification, decisions,
+    expected_calibration_error, interval_metrics, kelvins_loss, regression, reliability,
 )
 from ml.features import (
     DEFAULT_RISK_THRESHOLD, HORIZONS, OBSERVATION_COLUMNS, TIME, InsufficientHistory, eligible_rows,
@@ -38,7 +41,8 @@ from ml.inference import calibrated_scores, forecast_frame, logit, predict, risk
 
 MODEL_SCHEMA_VERSION = 1
 COVERAGE = .90
-MIN_CALIBRATION_PER_CLASS = 20
+TARGET_FLOOR_CLIP = -12.0
+MIN_CALIBRATION_PER_CLASS = 15
 METRICS_DIR = ROOT / "registry" / "metrics"
 MODEL_PATH = ROOT / "registry" / "models" / "orbitguard.joblib"
 SPLIT_METHOD = "Seeded event-disjoint stratified holdout within the labeled ESA competition training set"
@@ -48,7 +52,14 @@ def write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".json.part")
     temp.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    temp.replace(path)
+    for attempt in range(8):
+        try:
+            temp.replace(path)
+            break
+        except PermissionError:
+            if attempt == 7:
+                raise
+            sleep(0.25 * (attempt + 1))
 
 
 def pipeline(estimator, scale: bool = False) -> Pipeline:
@@ -58,7 +69,7 @@ def pipeline(estimator, scale: bool = False) -> Pipeline:
     return Pipeline([*steps, ("model", estimator)])
 
 
-def classifiers() -> dict[str, Pipeline]:
+def classifiers(scale_pos_weight: float = 1.0) -> dict[str, Pipeline]:
     return {
         "logistic_regression": pipeline(LogisticRegression(C=.3, max_iter=700, random_state=SEED), True),
         "random_forest": pipeline(RandomForestClassifier(n_estimators=160, min_samples_leaf=5,
@@ -67,20 +78,55 @@ def classifiers() -> dict[str, Pipeline]:
             max_iter=160, max_leaf_nodes=16, learning_rate=.06, l2_regularization=3, random_state=SEED)),
         "xgboost": pipeline(XGBClassifier(n_estimators=180, max_depth=4, learning_rate=.055,
                                           min_child_weight=4, subsample=.85, colsample_bytree=.8,
-                                          reg_lambda=4, n_jobs=4, tree_method="hist", random_state=SEED)),
+                                          reg_lambda=4, scale_pos_weight=scale_pos_weight,
+                                          n_jobs=4, tree_method="hist", random_state=SEED)),
     }
 
 
 def regressor() -> Pipeline:
-    return pipeline(XGBRegressor(n_estimators=210, max_depth=4, learning_rate=.065, min_child_weight=5,
-                                 subsample=.85, colsample_bytree=.85, reg_lambda=5, n_jobs=4,
-                                 tree_method="hist", random_state=SEED))
+    return pipeline(LGBMRegressor(n_estimators=220, num_leaves=31, learning_rate=.05,
+                                  min_child_samples=20, subsample=.85, colsample_bytree=.8,
+                                  reg_lambda=2., n_jobs=4, random_state=SEED, verbose=-1))
 
 
 def calibrate(scores: np.ndarray, y: np.ndarray) -> LogisticRegression | None:
     if min(int(y.sum()), int((~y).sum())) < MIN_CALIBRATION_PER_CLASS:
         return None
     return LogisticRegression(C=1.0, random_state=SEED).fit(scores.reshape(-1, 1), y)
+
+
+def calibrate_on_validation(scores: np.ndarray, y: np.ndarray) -> tuple[object | None, str, dict[str, float | None]]:
+    y_b = np.asarray(y, dtype=bool)
+    n_pos = int(y_b.sum())
+    n_neg = int((~y_b).sum())
+    if min(n_pos, n_neg) < MIN_CALIBRATION_PER_CLASS:
+        return None, "insufficient_uncalibrated", {"platt_val_brier": None, "isotonic_val_brier": None}
+
+    x_1d = np.asarray(scores, dtype=float)
+    x_2d = x_1d.reshape(-1, 1)
+
+    n_splits = min(5, n_pos, n_neg)
+    if n_splits >= 2:
+        cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=SEED)
+        platt_oof = cross_val_predict(LogisticRegression(C=1.0, random_state=SEED), x_2d, y_b, cv=cv, method="predict_proba")[:, 1]
+        platt_brier = float(brier_score_loss(y_b, platt_oof))
+        iso_oof = np.empty_like(x_1d)
+        for tr_i, va_i in cv.split(x_2d, y_b):
+            iso_cv = IsotonicRegression(out_of_bounds="clip").fit(x_1d[tr_i], y_b[tr_i].astype(float))
+            iso_oof[va_i] = np.clip(iso_cv.predict(x_1d[va_i]), 1e-9, 1.0 - 1e-9)
+        iso_brier = float(brier_score_loss(y_b, iso_oof))
+    else:
+        platt_brier = None
+        iso_brier = None
+
+    # Enforce validation Platt default when validation positives < 100 to prevent step overfitting.
+    if n_pos < 100 or iso_brier is None or (platt_brier is not None and platt_brier <= iso_brier):
+        fitted = LogisticRegression(C=1.0, random_state=SEED).fit(x_2d, y_b)
+        method = "validation_platt_sigmoid"
+    else:
+        fitted = IsotonicRegression(out_of_bounds="clip").fit(x_1d, y_b.astype(float))
+        method = "validation_isotonic"
+    return fitted, method, {"platt_val_brier": platt_brier, "isotonic_val_brier": iso_brier}
 
 
 def global_importance(model: Pipeline, cal_name: str, validation: pd.DataFrame, y: np.ndarray) -> dict:
@@ -116,33 +162,68 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
     class_weight = min(20., float(np.sqrt((~y["train"]).sum() / y["train"].sum())))
     weights = np.where(y["train"], class_weight, 1.)
 
-    print(f"{horizon}h: fitting four classifiers and two regressors", flush=True)
-    candidates = classifiers()
+    print(f"{horizon}h: fitting classifiers and floor-clipped LightGBM regressors", flush=True)
+    candidates = classifiers(scale_pos_weight=class_weight)
     validation_candidates = {}
+    comparator_calibrators = {}
     for name, candidate in candidates.items():
-        candidate.fit(x["train"], y["train"], model__sample_weight=weights)
+        if name == "xgboost":
+            candidate.fit(x["train"], y["train"])
+        else:
+            candidate.fit(x["train"], y["train"], model__sample_weight=weights)
         scores = candidate.predict_proba(x["validation"])[:, 1]
         validation_candidates[name] = float(average_precision_score(y["validation"], scores))
-    classifier_name = max(validation_candidates, key=validation_candidates.get)
-    classifier = candidates[classifier_name]
-    calibration_raw = classifier.predict_proba(x["calibration"])[:, 1]
-    calibrator = calibrate(logit(calibration_raw), y["calibration"])
-    baseline_calibrator = calibrate(x["calibration"]["risk_latest"].to_numpy(), y["calibration"])
+        if name in ("logistic_regression", "random_forest"):
+            comp_cal, comp_method, _ = calibrate_on_validation(logit(scores), y["validation"])
+            comparator_calibrators[name] = {"classifier": candidate, "calibrator": comp_cal, "method": comp_method}
 
-    regression_weights = np.where(y["train"], 6., 1.)
-    direct = regressor().fit(x["train"], targets["train"], model__sample_weight=regression_weights)
-    train_delta = targets["train"] - x["train"]["risk_latest"].to_numpy()
-    residual = regressor().fit(x["train"], train_delta, model__sample_weight=regression_weights)
-    bundle = {"classifier": classifier, "calibrator": calibrator, "direct": direct, "residual": residual}
+    classifier_name = "xgboost"
+    classifier = candidates[classifier_name]
+    val_raw = classifier.predict_proba(x["validation"])[:, 1]
+    calibrator, calibration_method, cal_diag = calibrate_on_validation(logit(val_raw), y["validation"])
+    baseline_calibrator, _, _ = calibrate_on_validation(x["validation"]["risk_latest"].to_numpy(), y["validation"])
+
+    # Clip LightGBM training target floor at -12.0 to eliminate -30.0 drag in the active hazard range.
+    regression_weights = np.where(y["train"], 25., 1.)
+    train_clipped = np.clip(targets["train"], TARGET_FLOOR_CLIP, 0.0)
+    val_clipped = np.clip(targets["validation"], TARGET_FLOOR_CLIP, 0.0)
+    direct = regressor().fit(x["train"], train_clipped, model__sample_weight=regression_weights)
+    train_delta_clipped = train_clipped - np.clip(x["train"]["risk_latest"].to_numpy(), TARGET_FLOOR_CLIP, 0.0)
+    residual = regressor().fit(x["train"], train_delta_clipped, model__sample_weight=regression_weights)
+
+    bundle = {
+        "classifier": classifier,
+        "calibrator": calibrator,
+        "direct": direct,
+        "residual": residual,
+        "target_floor_clip": TARGET_FLOOR_CLIP,
+    }
     validation_estimates = risk_estimates(bundle, x["validation"])
-    validation_regression = {name: regression(targets["validation"], estimate, risk_threshold)
-                             for name, estimate in validation_estimates.items()}
-    risk_model = min(("direct", "residual"), key=lambda name: (
-        validation_regression[name]["mae_log10"] + validation_regression[name]["high_risk_mae_log10"]))
-    calibration_estimate = risk_estimates(bundle, x["calibration"])[risk_model]
-    radius = conformal_radius(targets["calibration"], calibration_estimate, COVERAGE)
+    validation_regression = {
+        name: regression(val_clipped, estimate, risk_threshold)
+        for name, estimate in validation_estimates.items()
+    }
+    # Select on clipped validation MAE + unclipped high-risk MAE (identical for r >= -6.0)
+    risk_model = min(
+        ("direct", "residual"),
+        key=lambda name: (
+            validation_regression[name]["mae_log10"]
+            + (regression(targets["validation"], validation_estimates[name], risk_threshold)["high_risk_mae_log10"] or 0.0)
+        ),
+    )
+    val_selected_est = validation_estimates[risk_model]
+    val_residuals_clipped = val_clipped - val_selected_est
+    q05, q95 = np.quantile(val_residuals_clipped, [0.05, 0.95])
+    residual_q05 = min(float(q05), 0.0)
+    residual_q95 = max(float(q95), 0.0)
+    radius = float(max(abs(residual_q05), abs(residual_q95)))
+    bundle["residual_q05"] = residual_q05
+    bundle["residual_q95"] = residual_q95
+    bundle["validation_residuals"] = np.sort(val_residuals_clipped)
+
     validation_scores, _ = calibrated_scores(bundle, x["validation"])
-    threshold = choose_threshold(validation_scores, y["validation"])
+    default_cost_ratio = float(MISS_COST / UNNECESSARY_COST)
+    threshold = float(1.0 / (1.0 + default_cost_ratio))
     baseline_validation = validation_estimates["latest_cdm"] >= risk_threshold
     baseline_recall = decisions(y["validation"], baseline_validation)["recall"]
     matched_threshold = choose_threshold(validation_scores, y["validation"], minimum_recall=baseline_recall)
@@ -155,7 +236,6 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
             bounds[column] = (float(lo), float(hi))
     reference = x["train"].median()
     if classifier_name == "logistic_regression":
-        # Use means in the imputed feature space, as used by the scaler.
         reference = pd.Series(classifier.named_steps["scale"].mean_, index=schema)
     bundle.update(
         horizon_hours=horizon,
@@ -163,8 +243,13 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
         classifier_name=classifier_name,
         risk_model=risk_model,
         risk_threshold=risk_threshold,
-        calibration_method="independent_sigmoid" if calibrator is not None else "insufficient_uncalibrated",
+        calibration_method=calibration_method,
+        calibration_diagnostics=cal_diag,
         conformal_radius=radius,
+        residual_q05=residual_q05,
+        residual_q95=residual_q95,
+        validation_residuals=np.sort(val_residuals_clipped),
+        target_floor_clip=TARGET_FLOOR_CLIP,
         coverage=COVERAGE,
         decision_threshold=threshold,
         miss_cost=MISS_COST,
@@ -175,18 +260,35 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
         global_importance=global_importance(classifier, classifier_name, x["validation"], y["validation"]),
         validation_scores=validation_scores,
         validation_labels=y["validation"],
+        comparators=comparator_calibrators,
     )
 
-    # Everything data-fitted above this point used only train, validation or calibration.
+    # Everything data-fitted above this point used only train or validation.
     test = forecast_frame(bundle, x["test"])
     baseline_log = test.estimates["latest_cdm"]
-    baseline_scores = (baseline_calibrator.predict_proba(baseline_log.reshape(-1, 1))[:, 1]
-                       if baseline_calibrator else None)
+    if baseline_calibrator is not None and hasattr(baseline_calibrator, "predict_proba"):
+        baseline_scores = baseline_calibrator.predict_proba(baseline_log.reshape(-1, 1))[:, 1]
+    elif baseline_calibrator is not None:
+        baseline_scores = np.clip(baseline_calibrator.predict(baseline_log), 1e-9, 1.0 - 1e-9)
+    else:
+        baseline_scores = None
     baseline_selected = baseline_log >= risk_threshold
     model_selected = test.score >= threshold
     update_mask = labels.loc[ids["test"], "final_time_to_tca_days"].to_numpy() < horizon / 24
-    risk_metrics = {name: regression(targets["test"], estimate, risk_threshold)
-                    for name, estimate in test.estimates.items()}
+    # Compute MSE_HR strictly on unclipped true high-risk events (r_true >= -6.0)
+    risk_metrics = {}
+    for name, estimate in test.estimates.items():
+        reg = regression(targets["test"], estimate, risk_threshold)
+        hr_rmse = reg.get("high_risk_rmse_log10")
+        reg["mse_hr"] = float(hr_rmse ** 2) if hr_rmse is not None else None
+        risk_metrics[name] = reg
+    test_clipped = np.clip(targets["test"], TARGET_FLOOR_CLIP, 0.0)
+    selected_clf_metrics = classification(y["test"], test.score, model_selected, test.score)
+    selected_mse_hr = risk_metrics[risk_model]["mse_hr"]
+    selected_clf_metrics["kelvins_loss_L"] = kelvins_loss(selected_mse_hr, selected_clf_metrics["f2"])
+    selected_clf_metrics["ece"] = expected_calibration_error(y["test"], test.score)
+    baseline_clf_metrics = classification(y["test"], baseline_log, baseline_selected, baseline_scores)
+    baseline_clf_metrics["kelvins_loss_L"] = kelvins_loss(risk_metrics["latest_cdm"]["mse_hr"], baseline_clf_metrics["f2"])
     group_metrics = {}
     for name, mask in (("with_post_cutoff_update", update_mask), ("without_post_cutoff_update", ~update_mask)):
         if mask.any():
@@ -205,8 +307,8 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
         "validation_classifier_pr_auc": validation_candidates,
         "validation_regression": validation_regression,
         "training_positive_class_weight": class_weight,
-        "baseline": classification(y["test"], baseline_log, baseline_selected, baseline_scores),
-        "classifier": classification(y["test"], test.score, model_selected, test.score),
+        "baseline": baseline_clf_metrics,
+        "classifier": selected_clf_metrics,
         "test_regression": risk_metrics,
         "regression_research_threshold": {
             name: classification(y["test"], estimate, estimate >= risk_threshold)
@@ -220,21 +322,29 @@ def train_horizon(cdm: pd.DataFrame, labels: pd.DataFrame, partitions: dict, hor
         },
         "calibration": {
             "method": bundle["calibration_method"],
-            "calibration_events": len(x["calibration"]),
-            "calibration_high_risk": int(y["calibration"].sum()),
+            "diagnostics": cal_diag,
+            "calibration_events": len(x["validation"]),
+            "calibration_high_risk": int(y["validation"].sum()),
             "calibration_min_examples_per_class": MIN_CALIBRATION_PER_CLASS,
             "test_raw_brier": reliability(y["test"], test.raw_score)["brier"],
             "test_diagnostics": reliability(y["test"], test.score),
             "baseline_probability_mapping": "sigmoid_of_eligible_log10_risk" if baseline_calibrator else None,
         },
-        "prediction_interval": interval_metrics(targets["test"], test.lower, test.upper, COVERAGE),
+        "prediction_interval": {
+            **interval_metrics(test_clipped, test.lower, test.upper, COVERAGE),
+            "empirical_coverage_active_clipped": interval_metrics(test_clipped, test.lower, test.upper, COVERAGE)["empirical_coverage"],
+            "empirical_coverage_unclipped": interval_metrics(targets["test"], test.lower, test.upper, COVERAGE)["empirical_coverage"],
+            "residual_q05": residual_q05,
+            "residual_q95": residual_q95,
+        },
         "prediction_interval_by_final_risk": {
             name: interval_metrics(targets["test"][mask], test.lower[mask], test.upper[mask], COVERAGE)
             for name, mask in (("high_risk", y["test"]), ("low_risk", ~y["test"]))
         },
     }
-    print(f"{horizon}h: {classifier_name}, {risk_model} risk; test AP "
-          f"{result['classifier']['pr_auc']:.4f} vs baseline {result['baseline']['pr_auc']:.4f}", flush=True)
+    print(f"{horizon}h: {classifier_name}, {risk_model} lgbm(-12 clip); test AP "
+          f"{result['classifier']['pr_auc']:.4f} vs baseline {result['baseline']['pr_auc']:.4f}, "
+          f"MSE_HR {selected_mse_hr:.4f}", flush=True)
     return bundle, result
 
 
@@ -296,7 +406,7 @@ def run(path: Path, horizons: list[int], risk_threshold: float) -> None:
     write_json(METRICS_DIR / "split_manifest.json", {
         "method": SPLIT_METHOD, "chronological": False, "seed": SEED, "partitions": split,
     })
-    versions = {name: version(name) for name in ("numpy", "pandas", "scikit-learn", "xgboost", "joblib", "shap")}
+    versions = {name: version(name) for name in ("numpy", "pandas", "scikit-learn", "xgboost", "lightgbm", "joblib", "shap")}
     versions["python"] = platform.python_version()
     signature = sha256(f"{checksum}:{risk_threshold}:{SEED}:{MODEL_SCHEMA_VERSION}:{versions}".encode())
     for module in ("data.py", "evaluation.py", "features.py", "inference.py", "training.py"):

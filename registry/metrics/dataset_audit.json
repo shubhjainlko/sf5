@@ -1,4 +1,8 @@
 {
+  "dataset_label": "ESA Kelvins Zenodo 4463683",
+  "is_synthetic": false,
+  "events_total": 13154,
+  "eligible_events_total": 8293,
   "source": "https://kelvins.esa.int/collision-avoidance-challenge/data/",
   "archive_catalog": "https://doi.org/10.5281/zenodo.4463683",
   "license": "CC BY 4.0",
@@ -436,11 +440,11 @@
     "0.0": 0.24277249999998674,
     "0.25": 7.030052013888898,
     "0.5": 8.06861138888889,
-    "0.75": 9.223884861111124,
+    "0.75": 9.223884861111117,
     "1.0": 166.29481722222226
   },
   "time_to_tca_days": {
-    "0.0": -0.1498081018518518,
+    "0.0": -0.14980810185185187,
     "0.25": 1.5880821672453707,
     "0.5": 3.297623755787037,
     "0.75": 5.083665205439814,
@@ -517,10 +521,16 @@
     "c_cn_r",
     "t_span",
     "c_span",
+    "t_actual_od_span",
+    "c_actual_od_span",
+    "t_obs_available",
+    "c_obs_available",
     "t_obs_used",
     "c_obs_used",
     "t_rcs_estimate",
     "c_rcs_estimate",
+    "F10",
+    "AP",
     "c_object_type"
   ],
   "missing_optional_cdm_columns": []

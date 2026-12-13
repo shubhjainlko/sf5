@@ -6,7 +6,7 @@ import joblib
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import DEFAULT_CLASSIFIER_RELEASE, create_app
+from app.main import create_app
 from ml.training import MODEL_SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,8 +16,7 @@ MODEL = ROOT / "registry" / "models" / "orbitguard.joblib"
 def _create_live_client(tmp_path: Path) -> TestClient:
     if not MODEL.is_file():
         pytest.skip("Trained OrbitGuard model artifact is required")
-    release = DEFAULT_CLASSIFIER_RELEASE if DEFAULT_CLASSIFIER_RELEASE.is_file() else None
-    return TestClient(create_app(MODEL, tmp_path / "demo_presets.sqlite", classifier_release=release))
+    return TestClient(create_app(MODEL, tmp_path / "demo_presets.sqlite", classifier_release=None))
 
 
 def test_demo_presets_end_to_end_profiles_and_routes(tmp_path: Path) -> None:
@@ -58,6 +57,7 @@ def test_demo_presets_end_to_end_profiles_and_routes(tmp_path: Path) -> None:
         assert low_pred["latest_observed_risk_log10"] < low_pred["physical_risk_threshold_log10"]
         assert low_pred["recommendation"] == "NO_MANOEUVRE"
         assert low_pred["review_flag"] is False
+        assert low_pred["stability_label"] == "FIRM"
         assert client.get(f"/api/events/{low_id}?cost_ratio=10").json()["recommendation"] == "NO_MANOEUVRE"
         assert client.get(f"/api/events/{low_id}?cost_ratio=100").json()["recommendation"] == "NO_MANOEUVRE"
 
@@ -69,6 +69,7 @@ def test_demo_presets_end_to_end_profiles_and_routes(tmp_path: Path) -> None:
         assert rising_pred["dangerous_event_probability"] >= 0.15
         assert rising_pred["recommendation"] == "MANOEUVRE"
         assert rising_pred["review_flag"] is False
+        assert rising_pred["stability_label"] == "FIRM"
         assert rising_outcome["final_risk_log10"] >= rising_pred["physical_risk_threshold_log10"]
         assert rising_outcome["dangerous"] is True
 
@@ -77,6 +78,8 @@ def test_demo_presets_end_to_end_profiles_and_routes(tmp_path: Path) -> None:
         assert fragile_pred["eligible_cdm_count"] >= 4
         assert 0.018 <= fragile_pred["dangerous_event_probability"] <= 0.075
         assert fragile_pred["review_flag"] is True
+        assert fragile_pred["stability_label"] in ("BORDERLINE", "FRAGILE")
+        assert fragile_pred["confidence_demoted"] is True
         r10 = client.get(f"/api/events/{fragile_id}?cost_ratio=10").json()
         r60 = client.get(f"/api/events/{fragile_id}?cost_ratio=60").json()
         assert r10["recommendation"] == "NO_MANOEUVRE"
@@ -98,7 +101,7 @@ def test_demo_presets_injects_fallbacks_when_real_catalog_lacks_matches(tmp_path
     tiny_path = tmp_path / "tiny.joblib"
     joblib.dump(tiny_bundle, tiny_path)
 
-    with TestClient(create_app(tiny_path, tmp_path / "tiny.sqlite", classifier_release=DEFAULT_CLASSIFIER_RELEASE)) as client:
+    with TestClient(create_app(tiny_path, tmp_path / "tiny.sqlite", classifier_release=None)) as client:
         presets = client.get("/api/events").raise_for_status().json()["demo_presets"]
         assert presets["sources"]
         for role in ("low_risk", "rising_risk", "fragile"):

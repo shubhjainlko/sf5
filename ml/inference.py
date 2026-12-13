@@ -34,15 +34,43 @@ def logit(scores: np.ndarray) -> np.ndarray:
 def calibrated_scores(model: dict, frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     raw = model["classifier"].predict_proba(frame)[:, 1]
     calibrator = model["calibrator"]
-    scores = calibrator.predict_proba(logit(raw).reshape(-1, 1))[:, 1] if calibrator else raw
+    if calibrator is None:
+        scores = raw
+    elif hasattr(calibrator, "predict_proba"):
+        scores = calibrator.predict_proba(logit(raw).reshape(-1, 1))[:, 1]
+    else:
+        # IsotonicRegression fit on logit or raw scores
+        scores = calibrator.predict(logit(raw))
     return np.clip(scores, CALIBRATION_EPSILON, 1 - CALIBRATION_EPSILON), raw
 
 
 def risk_estimates(model: dict, frame: pd.DataFrame) -> dict[str, np.ndarray]:
     baseline = frame["risk_latest"].to_numpy()
     direct = model["direct"].predict(frame)
+    floor_clip = model.get("target_floor_clip")
+    if floor_clip is not None:
+        baseline_clipped = np.clip(baseline, float(floor_clip), 0.0)
+        residual = baseline_clipped + model["residual"].predict(frame)
+        return {
+            "latest_cdm": baseline,
+            "direct": np.clip(direct, float(floor_clip), 0.0),
+            "residual": np.clip(residual, float(floor_clip), 0.0),
+        }
     residual = baseline + model["residual"].predict(frame)
-    return {"latest_cdm": baseline, "direct": np.minimum(direct, 0.), "residual": np.minimum(residual, 0.)}
+    return {"latest_cdm": baseline, "direct": np.minimum(direct, 0.0), "residual": np.minimum(residual, 0.0)}
+
+
+def lgbm_exceedance_probability(model: dict, pred_log10: np.ndarray, threshold_log10: float = -6.0) -> np.ndarray:
+    """Compute P(r_final >= threshold_log10) from point forecast and empirical validation residuals."""
+    preds = np.asarray(pred_log10, dtype=float)
+    resids = model.get("validation_residuals")
+    if resids is None or len(resids) == 0:
+        radius = float(model.get("conformal_radius", 1.0))
+        resids = np.linspace(-radius, radius, 201)
+    sorted_resids = np.asarray(resids, dtype=float)
+    cutoffs = float(threshold_log10) - preds
+    cdf = np.searchsorted(sorted_resids, cutoffs, side="right") / float(len(sorted_resids))
+    return np.clip(1.0 - cdf, CALIBRATION_EPSILON, 1.0 - CALIBRATION_EPSILON)
 
 
 @dataclass
@@ -59,8 +87,16 @@ def forecast_frame(model: dict, frame: pd.DataFrame) -> Forecast:
     scores, raw = calibrated_scores(model, frame)
     estimates = risk_estimates(model, frame)
     selected = estimates[model["risk_model"]]
-    radius = model["conformal_radius"]
-    return Forecast(scores, raw, estimates, selected - radius, np.minimum(selected + radius, 0.))
+    if "residual_q05" in model and "residual_q95" in model:
+        q05 = min(float(model["residual_q05"]), 0.0)
+        q95 = max(float(model["residual_q95"]), 0.0)
+        lower = selected + q05
+        upper = np.minimum(selected + q95, 0.0)
+    else:
+        radius = model["conformal_radius"]
+        lower = selected - radius
+        upper = np.minimum(selected + radius, 0.0)
+    return Forecast(scores, raw, estimates, lower, upper)
 
 
 def quality_warnings(model: dict, features: dict, score: float, low: float, high: float,

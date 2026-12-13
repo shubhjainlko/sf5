@@ -196,9 +196,9 @@ def _stability_rules(service: OrbitGuard) -> dict[str, Any]:
         rules = metrics.get("review_rules", {}).get("48")
     if rules is None:
         rules = {
-            "agreement_threshold": 1.0,
+            "agreement_threshold": 0.80,
             "width_threshold_log10": 4.0,
-            "source": "Fallback review rules",
+            "source": "Canonical Phase 1 stability rules",
         }
     return rules
 
@@ -278,27 +278,28 @@ def resolve_demo_presets(service: OrbitGuard) -> dict[str, Any]:
 
     for _, eid in low_cands[:25]:
         stab = assess(model, eid, catalog[eid], rules)
-        if stab["observation_stability"] == 1.0 and not stab["human_review_required"]:
+        if stab.get("stability_label") == "FIRM" and not stab.get("review_flag", stab["human_review_required"]):
             selected["low_risk"] = eid
             sources["low_risk"] = SOURCE_HELD_OUT
             break
 
     for _, eid in rising_cands[:25]:
         stab = assess(model, eid, catalog[eid], rules)
-        if stab["observation_stability"] == 1.0 and not stab["human_review_required"]:
+        if stab.get("stability_label") == "FIRM" and not stab.get("review_flag", stab["human_review_required"]):
             selected["rising_risk"] = eid
             sources["rising_risk"] = SOURCE_HELD_OUT
             break
 
-    # Prefer lowest stability agreement (< 0.7 FRAGILE) with mid-range flip probability
-    fragile_matches: list[tuple[tuple[float, float, int, str], str]] = []
-    for _, eid in fragile_cands[:40]:
+    # Prefer lowest stability agreement (FRAGILE/BORDERLINE) with mid-range flip probability and demoted confidence
+    fragile_matches: list[tuple[tuple[int, float, float, int, str], str]] = []
+    for _, eid in fragile_cands[:60]:
         stab = assess(model, eid, catalog[eid], rules)
-        if stab["human_review_required"] and stab["observation_stability"] is not None:
+        if stab.get("review_flag", stab["human_review_required"]) and stab["observation_stability"] is not None:
             p_val = float(index48[eid]["priority_score"])
             pre_count = int(index48[eid]["eligible_cdm_count"])
+            demoted_rank = 0 if stab.get("confidence_demoted") else 1
             fragile_matches.append((
-                (float(stab["observation_stability"]), abs(p_val - 0.0476), -pre_count, eid),
+                (demoted_rank, float(stab["observation_stability"]), abs(p_val - 0.0476), -pre_count, eid),
                 eid,
             ))
     if fragile_matches:

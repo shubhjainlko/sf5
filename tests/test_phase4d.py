@@ -25,10 +25,30 @@ PREFIX = "/api/v1"
 def live(tmp_path_factory):
     if not BASE.exists() or not (MODEL_DIR / DEPLOYMENT["files"]["candidate"]["path"]).is_file():
         pytest.skip("The local serving bundle and verified Phase 4D release files are required")
+    from ml import features as features_mod
+
+    if (
+        sha256(Path(features_mod.__file__)) != DEPLOYMENT["feature_pipeline_sha256"]
+        or sha256(BASE) != DEPLOYMENT["base_bundle_sha256"]
+    ):
+        pytest.skip("Frozen Phase 4D CatBoost release is superseded by the active Phase 1 XGBoost + LightGBM release")
     audit_db = tmp_path_factory.mktemp("phase4d") / "audit.sqlite"
     with TestClient(create_app(BASE, audit_db, classifier_release=DEFAULT_CLASSIFIER_RELEASE)) as client:
         assert client.get(PREFIX + "/models").raise_for_status().json()["classifier_release_status"] == "active"
         yield client, audit_db
+
+
+def test_corrupt_release_manifest_falls_back_to_active_xgboost(tmp_path: Path) -> None:
+    if not BASE.exists() or not DEFAULT_CLASSIFIER_RELEASE.is_file():
+        pytest.skip("Active bundle and release template required")
+    broken = tmp_path / "invalid-release.json"
+    manifest = json.loads(DEFAULT_CLASSIFIER_RELEASE.read_text(encoding="utf-8"))
+    manifest["files"]["candidate"]["sha256"] = "0" * 64
+    broken.write_text(json.dumps(manifest), encoding="utf-8")
+    with TestClient(create_app(BASE, tmp_path / "fallback.sqlite", classifier_release=broken)) as fallback:
+        metadata = fallback.get(PREFIX + "/models").raise_for_status().json()
+        assert metadata["classifier_release_status"] == "fallback"
+        assert metadata["items"][0]["classifier"] == "xgboost"
 
 
 def event_prediction(client, path: str, **kwargs):

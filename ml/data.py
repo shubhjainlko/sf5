@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 import os
 import tempfile
+import time
 
 import joblib
 import numpy as np
@@ -128,7 +129,17 @@ def audit_dataset(cdm: pd.DataFrame, labels: pd.DataFrame, path: Path, checksum:
             "low_to_high_ratio": (len(eligible_labels) - high) / high if high else None,
             "final_message_after_cutoff": int(eligible_labels.final_time_to_tca_days.lt(horizon / 24).sum()),
         }
+    esa_eligible = 0
+    if not cdm.empty and TIME in cdm.columns:
+        t_bounds = cdm.groupby("event_id")[TIME].agg(["min", "max"])
+        esa_eligible = int(((t_bounds["max"] >= 2.0) & (t_bounds["min"] < 1.0)).sum())
+    is_authentic_esa = (len(cdm), len(history_sizes), len(cdm.columns)) == (162634, 13154, 103)
+    dataset_label = "ESA Kelvins Zenodo 4463683" if is_authentic_esa else "Synthetic Kelvins Fixture"
     return {
+        "dataset_label": dataset_label,
+        "is_synthetic": not is_authentic_esa,
+        "events_total": len(history_sizes),
+        "eligible_events_total": esa_eligible,
         "source": ESA_DATA,
         "archive_catalog": ZENODO,
         "license": "CC BY 4.0",
@@ -187,7 +198,14 @@ def save_joblib(value: object, destination: Path) -> None:
         path = Path(temporary.name)
     try:
         joblib.dump(value, path, compress=3)
-        os.replace(path, destination)
+        for attempt in range(8):
+            try:
+                os.replace(path, destination)
+                break
+            except PermissionError:
+                if attempt == 7:
+                    raise
+                time.sleep(0.25 * (attempt + 1))
     finally:
         path.unlink(missing_ok=True)
 

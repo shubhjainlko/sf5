@@ -21,6 +21,7 @@ from ml.evaluation import (
     DEFAULT_BOOTSTRAP_SEED,
     LOW_POSITIVES_THRESHOLD,
     bootstrap_metric_ci,
+    vectorized_pr_auc,
 )
 from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, extract_features
 from ml.inference import CALIBRATION_EPSILON, logit, risk_estimates
@@ -256,8 +257,10 @@ def train_policy_artifacts(
     y_val_cont = labels.loc[val_idx, "final_risk_log10"].to_numpy(dtype=float)
 
     # Validation residuals from the base 48h regressor (zero test leakage)
+    floor_clip = base_48.get("target_floor_clip")
+    y_val_target = np.clip(y_val_cont, float(floor_clip), 0.0) if floor_clip is not None else y_val_cont
     val_yhat = risk_estimates(base_48, x_val)[base_48["risk_model"]]
-    val_residuals = y_val_cont - val_yhat
+    val_residuals = y_val_target - val_yhat
     val_cdm_counts = x_val["cdm_count"].to_numpy(dtype=float)
     residual_bins = _sorted_residuals_by_cdm_bin(val_residuals, val_cdm_counts)
 
@@ -465,18 +468,8 @@ def _summarize_policy_predictions(
     f2_vals = np.where((pos_b > 0) & (f2_denom > 0), 5 * tp_b / np.maximum(f2_denom, 1), np.nan)
     brier_vals = np.mean((sci - yi.astype(float)) ** 2, axis=1) if n_events > 0 else np.array([], dtype=float)
 
-    # Fast exact average precision over sorted scores per resample only when positives exist
-    pr_vals = np.full(n_resamples, np.nan, dtype=float)
-    if pos > 0 and pos < n_events:
-        for b in range(n_resamples):
-            yb_row = yi[b]
-            p_cnt = int(pos_b[b])
-            if 0 < p_cnt < n_events:
-                order = np.argsort(-sci[b], kind="mergesort")
-                sorted_y = yb_row[order]
-                tp_cum = np.cumsum(sorted_y)
-                ranks = np.arange(1, n_events + 1)
-                pr_vals[b] = float(np.sum(tp_cum[sorted_y] / ranks[sorted_y]) / p_cnt)
+    # Fast vectorized average precision over sorted scores per resample
+    pr_vals = vectorized_pr_auc(yi, sci) if (pos > 0 and pos < n_events) else np.full(n_resamples, np.nan, dtype=float)
 
     missed_ci = _fast_bootstrap_ci(
         fn_b.astype(float), point_estimate=float(fn), n_events=n_events, positive_count=pos,

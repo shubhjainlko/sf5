@@ -11,7 +11,7 @@ from app.assessment import render_assessment
 from app.errors import ServiceError
 from app.ingest import CSV_CONTENT_TYPES, CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, CSVUpload, parse_csv
 from app.schemas import (
-    AuditHistory, CSVPreview, Dashboard, DataQuality, ErrorResponse, EventForecast, EventHistory, EventId, EventLeadTimeResponse, EventPage,
+    AuditHistory, CSVPreview, Dashboard, DataQuality, ErrorResponse, EvaluateResponse, EventForecast, EventHistory, EventId, EventLeadTimeResponse, EventPage,
     EventPolicyDecisionResponse, Explanation, ForecastRequest, LeadTimeRunRequest, LeadTimeSummaryResponse, Metrics, Models, OperatorDecision, OperatorDecisionRequest,
     Outcome, PolicyEvaluateRequest, PolicyEvaluateResponse, PolicyId, PolicyListResponse, PredictRequest, Prediction,
     Reliability, Replay, RiskFilter, SelectiveCurveResponse, SelectiveOperatingPointRequest,
@@ -329,3 +329,8 @@ def leadtime_summary_endpoint(backend: Backend):
 @router.get("/events/{event_id}/leadtime", response_model=EventLeadTimeResponse, tags=["LeadTime"])
 def event_leadtime_endpoint(backend: Backend, event_id: EventId):
     return backend.event_leadtime(event_id)
+
+
+@router.get("/evaluate", response_model=EvaluateResponse, tags=["Benchmark"])
+def evaluate_endpoint(backend: Backend):
+    return backend.evaluation_summary()

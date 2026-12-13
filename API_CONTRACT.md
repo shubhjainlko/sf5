@@ -4,7 +4,8 @@ The local base URL is `http://127.0.0.1:8000`. Interactive schemas are at `/docs
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/health` | Service and artifact readiness |
+| GET | `/health`, `/api/health` | Service readiness, dataset provenance, and ESA eligibility counts |
+| GET | `/api/v1/evaluate`, `/api/evaluate` | Persisted SQLite `evaluation_runs` benchmark, LOMO, Stability Lab, multi-tier policy & workload triage |
 | GET | `/api/v1/dashboard` | Available horizons, held-out event count and frozen benchmark summary |
 | GET | `/api/v1/events` | Held-out event search and pagination |
 | GET | `/api/v1/events/{event_id}` | Advisory prediction |
@@ -155,6 +156,14 @@ Failures use `{"error":{"code":"…","message":"…"}}`. Input validation also i
 ## Earliest Trusted Decision Time (Cutoff Sweep)
 
 `POST /api/v1/leadtime/run` and `GET /api/v1/leadtime/summary` evaluate stacked LightGBM + calibrated XGBoost models across cutoffs `C = {6, 5, 4, 3, 2}` days at validation-matched false-alarm budget against the persistence baseline, persisting held-out test results and 1,000-resample event bootstrap 95% CIs across both all-available and common-subset cohorts in `leadtime_runs` (keyed by `model_version`, `data_hash`). `GET /api/v1/events/{event_id}/leadtime` returns `{event_id, cutoffs:[{c, available, decision, p_high, interval, threshold}], earliest_stable, flips, advisory_notice}`. `GET /api/v1/dashboard` returns `leadtime_headline` only when a stored `leadtime_runs` record exists (`null` otherwise).
+
+## Phase 1 Calibration, Stability & Operational Telemetry Contracts
+
+- **Active 48-hour Ensemble:** Default serving uses the floor-clipped LightGBM regressor (`np.clip(y_final_risk, -12.0, 0.0)`) and validation-calibrated XGBoost classifier (`validation_platt_sigmoid` when `val n_pos < 100`) under Bayes cost-sensitive threshold $P \ge 1 / (1 + R)$ (`1/21 ≈ 0.047619` at default `R = 20:1`). Continuous intervals use asymmetric 90% validation residual quantiles `(q05, q95)`.
+- **Dataset Provenance (`/health`, `/api/health`):** Exposes `dataset_label` (`"ESA Kelvins Zenodo 4463683"` vs. `"Synthetic Kelvins Fixture"`), `is_synthetic`, `events_total`, and `eligible_events_total` (`max(time_to_tca) >= 2.0` and `min(time_to_tca) < 1.0`).
+- **Canonical Stability & Confidence Demotion (`/events/{id}`, `/predict`, `/events/{id}/stability`):** Returns `stability_label` (`FIRM` when score `>= 0.80` and `review_flag == false`, `BORDERLINE` when `[0.60, 0.80)` or flagged at `>= 0.80`, `FRAGILE` when `< 0.60` or `< 3` distinct valid scenarios), `kept_count`, `total_scenarios`, `scenarios` (including `cross_model_lgbm_agreement`), `summary_text`, `confidence_band` (`HIGH | MEDIUM | LOW`), and `confidence_demoted` (automatic 1-band demotion when `review_flag == true`).
+- **Telemetry Quality Watch:** Every prediction includes pre-48h `telemetry_quality` (`status`: `ROBUST | DILUTION_WATCH | SPARSE_OD`, `deferral_reason`: `NONE | EVIDENCE_INSUFFICIENCY | DECISION_FRAGILITY | BOTH`, `note`).
+- **Held-Out Evaluation (`GET /api/v1/evaluate`, `GET /api/evaluate`):** Serves persisted `evaluation_runs` rows from `registry/decisions.sqlite` comparing OrbitGuard AI vs. Persistence (LRP), Logistic Regression, and Random Forest on identical ESA-eligible test events with seeded 1,000-resample event bootstrap 95% CIs (`seed = 42`), `kelvins_loss_L = mse_hr / f2` (`null` when undefined), Leave-One-Mission-Out (`mission_id`), Stability Lab flagged vs. unflagged error audit, multi-tier operational policies (`-6`, `-5`, `-4`), selective risk-coverage, and analyst workload triage.
 
 ## Local and LAN startup
 

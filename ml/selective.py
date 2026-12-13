@@ -288,24 +288,36 @@ def _bootstrap_selective_aurc(
     aurc_o = compute_aurc(pts_o)
     aurc_b = compute_aurc(pts_b)
 
-    o_samples: list[float] = []
-    b_samples: list[float] = []
-    for _ in range(n_resamples):
-        idx = rng.integers(0, n, size=n)
-        ao = compute_aurc(
-            risk_coverage_curve(trust_scores=trust_ours[idx], errors=errors_ours[idx], missed_threats=missed_ours[idx])
-        )
-        ab = compute_aurc(
-            risk_coverage_curve(trust_scores=trust_base[idx], errors=errors_base[idx], missed_threats=missed_base[idx])
-        )
-        if ao is not None and ab is not None:
-            o_samples.append(ao)
-            b_samples.append(ab)
+    o_samples: np.ndarray
+    b_samples: np.ndarray
+    if n > 0 and len(pts_o) >= 2:
+        cov_arr = np.array([p["coverage"] for p in pts_o], dtype=float)
+        k_arr = np.array([max(1, min(n, int(round(c * n)))) for c in cov_arr], dtype=int)
+        k_idx = k_arr - 1
+        span = float(cov_arr[-1] - cov_arr[0])
+        idx = rng.integers(0, n, size=(n_resamples, n))
+        trap_fn = getattr(np, "trapezoid", None) or np.trapz
 
-    def _pack(pt: float | None, arr: list[float]) -> dict[str, Any]:
-        if pt is None or not arr:
+        def _batch_aurc(t_arr: np.ndarray, e_arr: np.ndarray) -> np.ndarray:
+            t_m = t_arr[idx]
+            e_m = e_arr[idx].astype(float)
+            order = np.argsort(-t_m, axis=1, kind="stable")
+            e_sorted = np.take_along_axis(e_m, order, axis=1)
+            cum_e = np.cumsum(e_sorted, axis=1)[:, k_idx]
+            rates = cum_e / k_arr[None, :]
+            return trap_fn(rates, cov_arr, axis=1) / span
+
+        o_samples = _batch_aurc(trust_ours, errors_ours)
+        b_samples = _batch_aurc(trust_base, errors_base)
+    else:
+        o_samples = np.array([], dtype=float)
+        b_samples = np.array([], dtype=float)
+
+    def _pack(pt: float | None, arr: np.ndarray) -> dict[str, Any]:
+        fin = arr[np.isfinite(arr)] if len(arr) else arr
+        if pt is None or len(fin) == 0:
             return {"estimate": None, "ci_95": None}
-        lo, hi = np.quantile(arr, [0.025, 0.975])
+        lo, hi = np.quantile(fin, [0.025, 0.975])
         return {"estimate": float(pt), "ci_95": [float(lo), float(hi)]}
 
     return {

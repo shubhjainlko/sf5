@@ -9,15 +9,15 @@
         "events": 309,
         "high_risk_events": 49,
         "true_positives": 44,
-        "true_negatives": 258,
-        "false_positives": 2,
+        "true_negatives": 254,
+        "false_positives": 6,
         "false_negatives": 5,
         "missed_dangerous_events": 5,
-        "unnecessary_manoeuvre_proxy": 2,
+        "unnecessary_manoeuvre_proxy": 6,
         "confusion_matrix": [
           [
-            258,
-            2
+            254,
+            6
           ],
           [
             5,
@@ -25,52 +25,52 @@
           ]
         ],
         "recall": 0.8979591836734694,
-        "precision": 0.9565217391304348,
+        "precision": 0.88,
         "recall_95_ci": [
           0.7824363845080449,
           0.9556204532552364
         ],
         "precision_95_ci": [
-          0.8546774097378134,
-          0.987994554401443
+          0.7619518261679741,
+          0.9438239984906762
         ],
-        "f1": 0.9263157894736842,
-        "f2": 0.9090909090909091,
-        "balanced_accuracy": 0.9451334379905809,
-        "mcc": 0.9135832719159269,
-        "relative_cost": 102.0,
-        "pr_auc": 0.9086591453132433,
-        "roc_auc": 0.9809262166405024,
-        "brier": 0.034664034843444824
+        "f1": 0.8888888888888888,
+        "f2": 0.8943089430894309,
+        "balanced_accuracy": 0.9374411302982731,
+        "mcc": 0.8677596270825957,
+        "relative_cost": 106.0,
+        "pr_auc": 0.9172058718831979,
+        "roc_auc": 0.9797488226059655,
+        "brier": 0.03226473855661461
       },
       "regression": {
         "events": 309,
-        "mae_log10": 3.189123294522629,
-        "rmse_log10": 5.424338511117925,
-        "mae_probability": 1.9789564439274643e-06,
-        "rmse_probability": 1.4397398426220814e-05,
-        "high_risk_mae_log10": 3.796840065817046,
-        "high_risk_rmse_log10": 5.431319633501449
+        "mae_log10": 11.018951155670303,
+        "rmse_log10": 13.807150316873539,
+        "mae_probability": 9.102737909830268e-07,
+        "rmse_probability": 4.352551977816946e-06,
+        "high_risk_mae_log10": 1.2376965851716388,
+        "high_risk_rmse_log10": 1.8602865319268762
       },
       "interval": {
         "events": 309,
-        "covered_events": 278,
+        "covered_events": 83,
         "target_coverage": 0.9,
-        "empirical_coverage": 0.8996763754045307,
+        "empirical_coverage": 0.2686084142394822,
         "coverage_95_ci": [
-          0.861117553981849,
-          0.9284197436995585
+          0.2222518701980468,
+          0.3206475890390331
         ],
-        "mean_width_log10": 17.774718791959117,
-        "median_width_log10": 18.111762227127684
+        "mean_width_log10": 2.775310709015819,
+        "median_width_log10": 2.775310709015818
       },
-      "human_review_events": 309,
+      "human_review_events": 130,
       "warning_counts": {
         "STALE_RISK": 98,
-        "WIDE_PREDICTION_INTERVAL": 309,
-        "INTERVAL_CROSSES_RISK_THRESHOLD": 102,
+        "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
         "SPARSE_HISTORY": 50,
-        "MODEL_DISAGREEMENT": 36
+        "MODEL_DISAGREEMENT": 3,
+        "NEAR_DECISION_THRESHOLD": 2
       }
     },
     "scenarios": {
@@ -83,15 +83,15 @@
             "events": 309,
             "high_risk_events": 49,
             "true_positives": 44,
-            "true_negatives": 258,
-            "false_positives": 2,
+            "true_negatives": 254,
+            "false_positives": 6,
             "false_negatives": 5,
             "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 2,
+            "unnecessary_manoeuvre_proxy": 6,
             "confusion_matrix": [
               [
-                258,
-                2
+                254,
+                6
               ],
               [
                 5,
@@ -99,52 +99,52 @@
               ]
             ],
             "recall": 0.8979591836734694,
-            "precision": 0.9565217391304348,
+            "precision": 0.88,
             "recall_95_ci": [
               0.7824363845080449,
               0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8546774097378134,
-              0.987994554401443
+              0.7619518261679741,
+              0.9438239984906762
             ],
-            "f1": 0.9263157894736842,
-            "f2": 0.9090909090909091,
-            "balanced_accuracy": 0.9451334379905809,
-            "mcc": 0.9135832719159269,
-            "relative_cost": 102.0,
-            "pr_auc": 0.9086591453132433,
-            "roc_auc": 0.9809262166405024,
-            "brier": 0.034664034843444824
+            "f1": 0.8888888888888888,
+            "f2": 0.8943089430894309,
+            "balanced_accuracy": 0.9374411302982731,
+            "mcc": 0.8677596270825957,
+            "relative_cost": 106.0,
+            "pr_auc": 0.9172058718831979,
+            "roc_auc": 0.9797488226059655,
+            "brier": 0.03226473855661461
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.189123294522629,
-            "rmse_log10": 5.424338511117925,
-            "mae_probability": 1.9789564439274643e-06,
-            "rmse_probability": 1.4397398426220814e-05,
-            "high_risk_mae_log10": 3.796840065817046,
-            "high_risk_rmse_log10": 5.431319633501449
+            "mae_log10": 11.018951155670303,
+            "rmse_log10": 13.807150316873539,
+            "mae_probability": 9.102737909830268e-07,
+            "rmse_probability": 4.352551977816946e-06,
+            "high_risk_mae_log10": 1.2376965851716388,
+            "high_risk_rmse_log10": 1.8602865319268762
           },
           "interval": {
             "events": 309,
-            "covered_events": 278,
+            "covered_events": 83,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8996763754045307,
+            "empirical_coverage": 0.2686084142394822,
             "coverage_95_ci": [
-              0.861117553981849,
-              0.9284197436995585
+              0.2222518701980468,
+              0.3206475890390331
             ],
-            "mean_width_log10": 17.774718791959117,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 130,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 102,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 36
+            "MODEL_DISAGREEMENT": 3,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -153,15 +153,15 @@
             "events": 309,
             "high_risk_events": 49,
             "true_positives": 41,
-            "true_negatives": 257,
-            "false_positives": 3,
+            "true_negatives": 251,
+            "false_positives": 9,
             "false_negatives": 8,
             "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 3,
+            "unnecessary_manoeuvre_proxy": 9,
             "confusion_matrix": [
               [
-                257,
-                3
+                251,
+                9
               ],
               [
                 8,
@@ -169,52 +169,52 @@
               ]
             ],
             "recall": 0.8367346938775511,
-            "precision": 0.9318181818181818,
+            "precision": 0.82,
             "recall_95_ci": [
               0.7096366156608357,
               0.9148730162927102
             ],
             "precision_95_ci": [
-              0.8177495562977888,
-              0.9765406040926177
+              0.6920394632569961,
+              0.9022980732976565
             ],
-            "f1": 0.8817204301075269,
-            "f2": 0.8541666666666666,
-            "balanced_accuracy": 0.9125981161695448,
-            "mcc": 0.8625666748077643,
-            "relative_cost": 163.0,
-            "pr_auc": 0.8784426071425111,
-            "roc_auc": 0.9700941915227629,
-            "brier": 0.039813630282878876
+            "f1": 0.8282828282828283,
+            "f2": 0.8333333333333334,
+            "balanced_accuracy": 0.9010596546310832,
+            "mcc": 0.7955890569852005,
+            "relative_cost": 169.0,
+            "pr_auc": 0.8987509194325792,
+            "roc_auc": 0.9689952904238619,
+            "brier": 0.038778050610316785
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.740173897038179,
-            "rmse_log10": 6.181511266462219,
-            "mae_probability": 2.1316045358748564e-06,
-            "rmse_probability": 1.6871046501169267e-05,
-            "high_risk_mae_log10": 3.587902372330113,
-            "high_risk_rmse_log10": 5.600197206710847
+            "mae_log10": 11.093928202189952,
+            "rmse_log10": 13.879792883024004,
+            "mae_probability": 8.741932503739361e-07,
+            "rmse_probability": 4.0100172451798475e-06,
+            "high_risk_mae_log10": 1.2272801279093037,
+            "high_risk_rmse_log10": 2.0153126130026098
           },
           "interval": {
             "events": 309,
-            "covered_events": 266,
+            "covered_events": 82,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.86084142394822,
+            "empirical_coverage": 0.26537216828478966,
             "coverage_95_ci": [
-              0.817802186791025,
-              0.8950189362168854
+              0.21924161375625867,
+              0.31726483092469654
             ],
-            "mean_width_log10": 17.719092160803537,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 145,
           "warning_counts": {
             "SPARSE_HISTORY": 76,
             "STALE_RISK": 110,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 108,
-            "MODEL_DISAGREEMENT": 42
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
+            "NEAR_DECISION_THRESHOLD": 1,
+            "MODEL_DISAGREEMENT": 1
           }
         }
       },
@@ -227,15 +227,15 @@
             "events": 292,
             "high_risk_events": 47,
             "true_positives": 43,
-            "true_negatives": 243,
-            "false_positives": 2,
+            "true_negatives": 240,
+            "false_positives": 5,
             "false_negatives": 4,
             "missed_dangerous_events": 4,
-            "unnecessary_manoeuvre_proxy": 2,
+            "unnecessary_manoeuvre_proxy": 5,
             "confusion_matrix": [
               [
-                243,
-                2
+                240,
+                5
               ],
               [
                 4,
@@ -243,52 +243,52 @@
               ]
             ],
             "recall": 0.9148936170212766,
-            "precision": 0.9555555555555556,
+            "precision": 0.8958333333333334,
             "recall_95_ci": [
               0.8006846221303582,
               0.9664058765420737
             ],
             "precision_95_ci": [
-              0.8517248923056479,
-              0.9877258732932798
+              0.7783257830561408,
+              0.954678280958186
             ],
-            "f1": 0.9347826086956522,
-            "f2": 0.9227467811158798,
-            "balanced_accuracy": 0.9533651758575771,
-            "mcc": 0.9229015833970544,
-            "relative_cost": 82.0,
-            "pr_auc": 0.9137004718469357,
-            "roc_auc": 0.9824576639166305,
-            "brier": 0.032412976026535034
+            "f1": 0.9052631578947369,
+            "f2": 0.9110169491525424,
+            "balanced_accuracy": 0.9472427268779853,
+            "mcc": 0.8869307693913756,
+            "relative_cost": 85.0,
+            "pr_auc": 0.922838697189181,
+            "roc_auc": 0.9815892314372557,
+            "brier": 0.030325304950645816
           },
           "regression": {
             "events": 292,
-            "mae_log10": 3.107824276389226,
-            "rmse_log10": 5.3874450183041045,
-            "mae_probability": 2.046981307872381e-06,
-            "rmse_probability": 1.4796125722800282e-05,
-            "high_risk_mae_log10": 3.670083036921705,
-            "high_risk_rmse_log10": 5.366268653870986
+            "mae_log10": 11.117575399628583,
+            "rmse_log10": 13.90338352735381,
+            "mae_probability": 9.206278389295594e-07,
+            "rmse_probability": 4.439847238600174e-06,
+            "high_risk_mae_log10": 1.2159667334367186,
+            "high_risk_rmse_log10": 1.8568081929791636
           },
           "interval": {
             "events": 292,
-            "covered_events": 263,
+            "covered_events": 81,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.9006849315068494,
+            "empirical_coverage": 0.2773972602739726,
             "coverage_95_ci": [
-              0.861006227069152,
-              0.9299579634563712
+              0.22918837536977998,
+              0.33138707433826287
             ],
-            "mean_width_log10": 17.755096400185604,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.7753107090158187,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 292,
+          "human_review_events": 113,
           "warning_counts": {
             "STALE_RISK": 90,
-            "WIDE_PREDICTION_INTERVAL": 292,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 95,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 49,
             "SPARSE_HISTORY": 33,
-            "MODEL_DISAGREEMENT": 34
+            "MODEL_DISAGREEMENT": 2,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -297,15 +297,15 @@
             "events": 292,
             "high_risk_events": 47,
             "true_positives": 36,
-            "true_negatives": 238,
-            "false_positives": 7,
+            "true_negatives": 235,
+            "false_positives": 10,
             "false_negatives": 11,
             "missed_dangerous_events": 11,
-            "unnecessary_manoeuvre_proxy": 7,
+            "unnecessary_manoeuvre_proxy": 10,
             "confusion_matrix": [
               [
-                238,
-                7
+                235,
+                10
               ],
               [
                 11,
@@ -313,52 +313,50 @@
               ]
             ],
             "recall": 0.7659574468085106,
-            "precision": 0.8372093023255814,
+            "precision": 0.782608695652174,
             "recall_95_ci": [
               0.6277574244984482,
               0.863967254137726
             ],
             "precision_95_ci": [
-              0.7002759410625328,
-              0.9188337265293784
+              0.6442631262842147,
+              0.8773909467543726
             ],
-            "f1": 0.8,
-            "f2": 0.7792207792207793,
-            "balanced_accuracy": 0.868693009118541,
-            "mcc": 0.7647033071242005,
-            "relative_cost": 227.0,
-            "pr_auc": 0.8191040483656663,
-            "roc_auc": 0.9531914893617022,
-            "brier": 0.05361064895987511
+            "f1": 0.7741935483870968,
+            "f2": 0.7692307692307693,
+            "balanced_accuracy": 0.8625705601389492,
+            "mcc": 0.7314893962738773,
+            "relative_cost": 230.0,
+            "pr_auc": 0.855384812939801,
+            "roc_auc": 0.9506730351715155,
+            "brier": 0.05471558439307808
           },
           "regression": {
             "events": 292,
-            "mae_log10": 4.569197908850993,
-            "rmse_log10": 7.091788825064615,
-            "mae_probability": 2.0246420933373696e-06,
-            "rmse_probability": 1.4651182098940018e-05,
-            "high_risk_mae_log10": 4.551482955467019,
-            "high_risk_rmse_log10": 7.336105513720299
+            "mae_log10": 11.385884512644274,
+            "rmse_log10": 14.104215659399582,
+            "mae_probability": 9.084351290329711e-07,
+            "rmse_probability": 4.123255653971882e-06,
+            "high_risk_mae_log10": 1.4188637253715555,
+            "high_risk_rmse_log10": 2.373170833445228
           },
           "interval": {
             "events": 292,
-            "covered_events": 238,
+            "covered_events": 74,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.815068493150685,
+            "empirical_coverage": 0.2534246575342466,
             "coverage_95_ci": [
-              0.7665480077190349,
-              0.8554067403865048
+              0.2069575618123144,
+              0.30629524401813313
             ],
-            "mean_width_log10": 17.747903207133128,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.7753107090158187,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 292,
+          "human_review_events": 142,
           "warning_counts": {
             "SPARSE_HISTORY": 59,
             "STALE_RISK": 113,
-            "WIDE_PREDICTION_INTERVAL": 292,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 92,
-            "MODEL_DISAGREEMENT": 55
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 52
           }
         }
       },
@@ -371,15 +369,15 @@
             "events": 309,
             "high_risk_events": 49,
             "true_positives": 44,
-            "true_negatives": 258,
-            "false_positives": 2,
+            "true_negatives": 254,
+            "false_positives": 6,
             "false_negatives": 5,
             "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 2,
+            "unnecessary_manoeuvre_proxy": 6,
             "confusion_matrix": [
               [
-                258,
-                2
+                254,
+                6
               ],
               [
                 5,
@@ -387,52 +385,52 @@
               ]
             ],
             "recall": 0.8979591836734694,
-            "precision": 0.9565217391304348,
+            "precision": 0.88,
             "recall_95_ci": [
               0.7824363845080449,
               0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8546774097378134,
-              0.987994554401443
+              0.7619518261679741,
+              0.9438239984906762
             ],
-            "f1": 0.9263157894736842,
-            "f2": 0.9090909090909091,
-            "balanced_accuracy": 0.9451334379905809,
-            "mcc": 0.9135832719159269,
-            "relative_cost": 102.0,
-            "pr_auc": 0.9086591453132433,
-            "roc_auc": 0.9809262166405024,
-            "brier": 0.034664034843444824
+            "f1": 0.8888888888888888,
+            "f2": 0.8943089430894309,
+            "balanced_accuracy": 0.9374411302982731,
+            "mcc": 0.8677596270825957,
+            "relative_cost": 106.0,
+            "pr_auc": 0.9172058718831979,
+            "roc_auc": 0.9797488226059655,
+            "brier": 0.03226473855661461
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.189123294522629,
-            "rmse_log10": 5.424338511117925,
-            "mae_probability": 1.9789564439274643e-06,
-            "rmse_probability": 1.4397398426220814e-05,
-            "high_risk_mae_log10": 3.796840065817046,
-            "high_risk_rmse_log10": 5.431319633501449
+            "mae_log10": 11.018951155670303,
+            "rmse_log10": 13.807150316873539,
+            "mae_probability": 9.102737909830268e-07,
+            "rmse_probability": 4.352551977816946e-06,
+            "high_risk_mae_log10": 1.2376965851716388,
+            "high_risk_rmse_log10": 1.8602865319268762
           },
           "interval": {
             "events": 309,
-            "covered_events": 278,
+            "covered_events": 83,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8996763754045307,
+            "empirical_coverage": 0.2686084142394822,
             "coverage_95_ci": [
-              0.861117553981849,
-              0.9284197436995585
+              0.2222518701980468,
+              0.3206475890390331
             ],
-            "mean_width_log10": 17.774718791959117,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 130,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 102,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 36
+            "MODEL_DISAGREEMENT": 3,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -440,70 +438,70 @@
           "classification": {
             "events": 309,
             "high_risk_events": 49,
-            "true_positives": 42,
-            "true_negatives": 258,
-            "false_positives": 2,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 2,
+            "true_positives": 44,
+            "true_negatives": 254,
+            "false_positives": 6,
+            "false_negatives": 5,
+            "missed_dangerous_events": 5,
+            "unnecessary_manoeuvre_proxy": 6,
             "confusion_matrix": [
               [
-                258,
-                2
+                254,
+                6
               ],
               [
-                7,
-                42
+                5,
+                44
               ]
             ],
-            "recall": 0.8571428571428571,
-            "precision": 0.9545454545454546,
+            "recall": 0.8979591836734694,
+            "precision": 0.88,
             "recall_95_ci": [
-              0.7333229377608599,
-              0.9290357627959309
+              0.7824363845080449,
+              0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8486500156237076,
-              0.9874448900504047
+              0.7619518261679741,
+              0.9438239984906762
             ],
-            "f1": 0.9032258064516129,
-            "f2": 0.875,
-            "balanced_accuracy": 0.9247252747252748,
-            "mcc": 0.8879193907323909,
-            "relative_cost": 142.0,
-            "pr_auc": 0.9172425849717176,
-            "roc_auc": 0.9826530612244897,
-            "brier": 0.04023590683937073
+            "f1": 0.8888888888888888,
+            "f2": 0.8943089430894309,
+            "balanced_accuracy": 0.9374411302982731,
+            "mcc": 0.8677596270825957,
+            "relative_cost": 106.0,
+            "pr_auc": 0.9237360321818869,
+            "roc_auc": 0.9814756671899529,
+            "brier": 0.035660118707678524
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.50456517060729,
-            "rmse_log10": 5.789235932971953,
-            "mae_probability": 1.1159689041830873e-06,
-            "rmse_probability": 4.701198385176485e-06,
-            "high_risk_mae_log10": 4.739486924916716,
-            "high_risk_rmse_log10": 6.664734675128246
+            "mae_log10": 11.024070093183212,
+            "rmse_log10": 13.799838065460486,
+            "mae_probability": 8.88032537120941e-07,
+            "rmse_probability": 4.329439581821148e-06,
+            "high_risk_mae_log10": 1.3263136555857837,
+            "high_risk_rmse_log10": 2.009363123469359
           },
           "interval": {
             "events": 309,
-            "covered_events": 262,
+            "covered_events": 82,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8478964401294499,
+            "empirical_coverage": 0.26537216828478966,
             "coverage_95_ci": [
-              0.8036010334082534,
-              0.8836480313751581
+              0.21924161375625867,
+              0.31726483092469654
             ],
-            "mean_width_log10": 17.865000047543212,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
           "human_review_events": 309,
           "warning_counts": {
             "STALE_RISK": 98,
             "MISSING_CRITICAL_FEATURES": 309,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 88,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 47,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 28
+            "MODEL_DISAGREEMENT": 1,
+            "NEAR_DECISION_THRESHOLD": 1
           }
         }
       },
@@ -516,15 +514,15 @@
             "events": 309,
             "high_risk_events": 49,
             "true_positives": 44,
-            "true_negatives": 258,
-            "false_positives": 2,
+            "true_negatives": 254,
+            "false_positives": 6,
             "false_negatives": 5,
             "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 2,
+            "unnecessary_manoeuvre_proxy": 6,
             "confusion_matrix": [
               [
-                258,
-                2
+                254,
+                6
               ],
               [
                 5,
@@ -532,52 +530,52 @@
               ]
             ],
             "recall": 0.8979591836734694,
-            "precision": 0.9565217391304348,
+            "precision": 0.88,
             "recall_95_ci": [
               0.7824363845080449,
               0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8546774097378134,
-              0.987994554401443
+              0.7619518261679741,
+              0.9438239984906762
             ],
-            "f1": 0.9263157894736842,
-            "f2": 0.9090909090909091,
-            "balanced_accuracy": 0.9451334379905809,
-            "mcc": 0.9135832719159269,
-            "relative_cost": 102.0,
-            "pr_auc": 0.9086591453132433,
-            "roc_auc": 0.9809262166405024,
-            "brier": 0.034664034843444824
+            "f1": 0.8888888888888888,
+            "f2": 0.8943089430894309,
+            "balanced_accuracy": 0.9374411302982731,
+            "mcc": 0.8677596270825957,
+            "relative_cost": 106.0,
+            "pr_auc": 0.9172058718831979,
+            "roc_auc": 0.9797488226059655,
+            "brier": 0.03226473855661461
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.189123294522629,
-            "rmse_log10": 5.424338511117925,
-            "mae_probability": 1.9789564439274643e-06,
-            "rmse_probability": 1.4397398426220814e-05,
-            "high_risk_mae_log10": 3.796840065817046,
-            "high_risk_rmse_log10": 5.431319633501449
+            "mae_log10": 11.018951155670303,
+            "rmse_log10": 13.807150316873539,
+            "mae_probability": 9.102737909830268e-07,
+            "rmse_probability": 4.352551977816946e-06,
+            "high_risk_mae_log10": 1.2376965851716388,
+            "high_risk_rmse_log10": 1.8602865319268762
           },
           "interval": {
             "events": 309,
-            "covered_events": 278,
+            "covered_events": 83,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8996763754045307,
+            "empirical_coverage": 0.2686084142394822,
             "coverage_95_ci": [
-              0.861117553981849,
-              0.9284197436995585
+              0.2222518701980468,
+              0.3206475890390331
             ],
-            "mean_width_log10": 17.774718791959117,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 130,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 102,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 36
+            "MODEL_DISAGREEMENT": 3,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -585,71 +583,69 @@
           "classification": {
             "events": 309,
             "high_risk_events": 49,
-            "true_positives": 41,
-            "true_negatives": 259,
-            "false_positives": 1,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 1,
+            "true_positives": 44,
+            "true_negatives": 253,
+            "false_positives": 7,
+            "false_negatives": 5,
+            "missed_dangerous_events": 5,
+            "unnecessary_manoeuvre_proxy": 7,
             "confusion_matrix": [
               [
-                259,
-                1
+                253,
+                7
               ],
               [
-                8,
-                41
+                5,
+                44
               ]
             ],
-            "recall": 0.8367346938775511,
-            "precision": 0.9761904761904762,
+            "recall": 0.8979591836734694,
+            "precision": 0.8627450980392157,
             "recall_95_ci": [
-              0.7096366156608357,
-              0.9148730162927102
+              0.7824363845080449,
+              0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8767879842623376,
-              0.9957845958655673
+              0.7427830774241871,
+              0.93188898264943
             ],
-            "f1": 0.9010989010989011,
-            "f2": 0.8613445378151261,
-            "balanced_accuracy": 0.9164442700156986,
-            "mcc": 0.887751315759791,
-            "relative_cost": 161.0,
-            "pr_auc": 0.9470787155403642,
-            "roc_auc": 0.9820251177394034,
-            "brier": 0.041074223816394806
+            "f1": 0.88,
+            "f2": 0.8906882591093117,
+            "balanced_accuracy": 0.9355180533751962,
+            "mcc": 0.8570890190695475,
+            "relative_cost": 107.0,
+            "pr_auc": 0.9468436547687117,
+            "roc_auc": 0.9814756671899529,
+            "brier": 0.03536499477422817
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.3215048141914525,
-            "rmse_log10": 5.563901914615114,
-            "mae_probability": 1.9991023134126705e-06,
-            "rmse_probability": 1.041115208793783e-05,
-            "high_risk_mae_log10": 3.7108184702040092,
-            "high_risk_rmse_log10": 5.443606218964174
+            "mae_log10": 11.076911221896006,
+            "rmse_log10": 13.852739341076663,
+            "mae_probability": 9.328561867333877e-07,
+            "rmse_probability": 4.355236009830138e-06,
+            "high_risk_mae_log10": 1.288623603508907,
+            "high_risk_rmse_log10": 1.9323654194207804
           },
           "interval": {
             "events": 309,
-            "covered_events": 276,
+            "covered_events": 77,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8932038834951457,
+            "empirical_coverage": 0.24919093851132687,
             "coverage_95_ci": [
-              0.8538120925094164,
-              0.9229391760597419
+              0.20424080931893762,
+              0.3003005625813937
             ],
-            "mean_width_log10": 17.74816579585301,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 130,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 97,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 34,
-            "OUT_OF_DISTRIBUTION": 7,
-            "NEAR_DECISION_THRESHOLD": 1
+            "MODEL_DISAGREEMENT": 2,
+            "OUT_OF_DISTRIBUTION": 7
           }
         }
       },
@@ -662,15 +658,15 @@
             "events": 309,
             "high_risk_events": 49,
             "true_positives": 44,
-            "true_negatives": 258,
-            "false_positives": 2,
+            "true_negatives": 254,
+            "false_positives": 6,
             "false_negatives": 5,
             "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 2,
+            "unnecessary_manoeuvre_proxy": 6,
             "confusion_matrix": [
               [
-                258,
-                2
+                254,
+                6
               ],
               [
                 5,
@@ -678,52 +674,52 @@
               ]
             ],
             "recall": 0.8979591836734694,
-            "precision": 0.9565217391304348,
+            "precision": 0.88,
             "recall_95_ci": [
               0.7824363845080449,
               0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8546774097378134,
-              0.987994554401443
+              0.7619518261679741,
+              0.9438239984906762
             ],
-            "f1": 0.9263157894736842,
-            "f2": 0.9090909090909091,
-            "balanced_accuracy": 0.9451334379905809,
-            "mcc": 0.9135832719159269,
-            "relative_cost": 102.0,
-            "pr_auc": 0.9086591453132433,
-            "roc_auc": 0.9809262166405024,
-            "brier": 0.034664034843444824
+            "f1": 0.8888888888888888,
+            "f2": 0.8943089430894309,
+            "balanced_accuracy": 0.9374411302982731,
+            "mcc": 0.8677596270825957,
+            "relative_cost": 106.0,
+            "pr_auc": 0.9172058718831979,
+            "roc_auc": 0.9797488226059655,
+            "brier": 0.03226473855661461
           },
           "regression": {
             "events": 309,
-            "mae_log10": 3.189123294522629,
-            "rmse_log10": 5.424338511117925,
-            "mae_probability": 1.9789564439274643e-06,
-            "rmse_probability": 1.4397398426220814e-05,
-            "high_risk_mae_log10": 3.796840065817046,
-            "high_risk_rmse_log10": 5.431319633501449
+            "mae_log10": 11.018951155670303,
+            "rmse_log10": 13.807150316873539,
+            "mae_probability": 9.102737909830268e-07,
+            "rmse_probability": 4.352551977816946e-06,
+            "high_risk_mae_log10": 1.2376965851716388,
+            "high_risk_rmse_log10": 1.8602865319268762
           },
           "interval": {
             "events": 309,
-            "covered_events": 278,
+            "covered_events": 83,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.8996763754045307,
+            "empirical_coverage": 0.2686084142394822,
             "coverage_95_ci": [
-              0.861117553981849,
-              0.9284197436995585
+              0.2222518701980468,
+              0.3206475890390331
             ],
-            "mean_width_log10": 17.774718791959117,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 309,
+          "human_review_events": 130,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 102,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 50,
             "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 36
+            "MODEL_DISAGREEMENT": 3,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -731,70 +727,68 @@
           "classification": {
             "events": 309,
             "high_risk_events": 49,
-            "true_positives": 36,
-            "true_negatives": 258,
-            "false_positives": 2,
-            "false_negatives": 13,
-            "missed_dangerous_events": 13,
-            "unnecessary_manoeuvre_proxy": 2,
+            "true_positives": 44,
+            "true_negatives": 253,
+            "false_positives": 7,
+            "false_negatives": 5,
+            "missed_dangerous_events": 5,
+            "unnecessary_manoeuvre_proxy": 7,
             "confusion_matrix": [
               [
-                258,
-                2
+                253,
+                7
               ],
               [
-                13,
-                36
+                5,
+                44
               ]
             ],
-            "recall": 0.7346938775510204,
-            "precision": 0.9473684210526315,
+            "recall": 0.8979591836734694,
+            "precision": 0.8627450980392157,
             "recall_95_ci": [
-              0.5973771102868962,
-              0.8378871786504237
+              0.7824363845080449,
+              0.9556204532552364
             ],
             "precision_95_ci": [
-              0.8271453786823006,
-              0.9854457918527071
+              0.7427830774241871,
+              0.93188898264943
             ],
-            "f1": 0.8275862068965517,
-            "f2": 0.7692307692307693,
-            "balanced_accuracy": 0.8635007849293563,
-            "mcc": 0.8086183990533299,
-            "relative_cost": 262.0,
-            "pr_auc": 0.917398721366939,
-            "roc_auc": 0.9793563579277865,
-            "brier": 0.05720331892371178
+            "f1": 0.88,
+            "f2": 0.8906882591093117,
+            "balanced_accuracy": 0.9355180533751962,
+            "mcc": 0.8570890190695475,
+            "relative_cost": 107.0,
+            "pr_auc": 0.93059163382774,
+            "roc_auc": 0.9828100470957615,
+            "brier": 0.049503881151990364
           },
           "regression": {
             "events": 309,
-            "mae_log10": 5.302158474403927,
-            "rmse_log10": 6.837175458006569,
-            "mae_probability": 1.1547426780314763e-06,
-            "rmse_probability": 4.744166597873172e-06,
-            "high_risk_mae_log10": 8.484229135795118,
-            "high_risk_rmse_log10": 8.968364703364983
+            "mae_log10": 11.258248658957921,
+            "rmse_log10": 13.840064062960657,
+            "mae_probability": 1.0315203638657014e-06,
+            "rmse_probability": 4.4976094376201266e-06,
+            "high_risk_mae_log10": 1.8826433538376044,
+            "high_risk_rmse_log10": 2.4038620976995255
           },
           "interval": {
             "events": 309,
-            "covered_events": 244,
+            "covered_events": 51,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.7896440129449838,
+            "empirical_coverage": 0.1650485436893204,
             "coverage_95_ci": [
-              0.7407849620350772,
-              0.8313898407380885
+              0.12782036049072315,
+              0.21050263295036453
             ],
-            "mean_width_log10": 18.109331449962124,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.775310709015819,
+            "median_width_log10": 2.775310709015818
           },
           "human_review_events": 309,
           "warning_counts": {
             "SPARSE_HISTORY": 309,
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 309,
-            "MODEL_DISAGREEMENT": 65,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 57,
-            "NEAR_DECISION_THRESHOLD": 1
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 35,
+            "MODEL_DISAGREEMENT": 2
           }
         }
       },
@@ -807,15 +801,15 @@
             "events": 289,
             "high_risk_events": 48,
             "true_positives": 43,
-            "true_negatives": 240,
-            "false_positives": 1,
+            "true_negatives": 237,
+            "false_positives": 4,
             "false_negatives": 5,
             "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 1,
+            "unnecessary_manoeuvre_proxy": 4,
             "confusion_matrix": [
               [
-                240,
-                1
+                237,
+                4
               ],
               [
                 5,
@@ -823,52 +817,52 @@
               ]
             ],
             "recall": 0.8958333333333334,
-            "precision": 0.9772727272727273,
+            "precision": 0.9148936170212766,
             "recall_95_ci": [
               0.7783257830561408,
               0.954678280958186
             ],
             "precision_95_ci": [
-              0.8819229030178712,
-              0.9959767479399466
+              0.8006846221303582,
+              0.9664058765420737
             ],
-            "f1": 0.9347826086956522,
-            "f2": 0.9110169491525424,
-            "balanced_accuracy": 0.9458419778699863,
-            "mcc": 0.9236995071675318,
-            "relative_cost": 101.0,
-            "pr_auc": 0.9177039195317525,
-            "roc_auc": 0.9834889349930844,
-            "brier": 0.03371066227555275
+            "f1": 0.9052631578947369,
+            "f2": 0.899581589958159,
+            "balanced_accuracy": 0.9396179114799447,
+            "mcc": 0.8867024376206791,
+            "relative_cost": 104.0,
+            "pr_auc": 0.9315663066766298,
+            "roc_auc": 0.9830567081604425,
+            "brier": 0.031153571682544918
           },
           "regression": {
             "events": 289,
-            "mae_log10": 3.080793881535161,
-            "rmse_log10": 5.380921111388234,
-            "mae_probability": 2.083623220128441e-06,
-            "rmse_probability": 1.4877188278106715e-05,
-            "high_risk_mae_log10": 3.7490202268761745,
-            "high_risk_rmse_log10": 5.416694117216242
+            "mae_log10": 10.857589131561637,
+            "rmse_log10": 13.724924186180882,
+            "mae_probability": 9.325974273843013e-07,
+            "rmse_probability": 4.4650546690236886e-06,
+            "high_risk_mae_log10": 1.2015995709031622,
+            "high_risk_rmse_log10": 1.8300138576069716
           },
           "interval": {
             "events": 289,
-            "covered_events": 261,
+            "covered_events": 81,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.903114186851211,
+            "empirical_coverage": 0.28027681660899656,
             "coverage_95_ci": [
-              0.8635367736133058,
-              0.9321155938428517
+              0.2316375813625351,
+              0.33468065611844333
             ],
-            "mean_width_log10": 17.75139398675714,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.7753107090158187,
+            "median_width_log10": 2.775310709015818
           },
-          "human_review_events": 289,
+          "human_review_events": 112,
           "warning_counts": {
             "STALE_RISK": 98,
-            "WIDE_PREDICTION_INTERVAL": 289,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 98,
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 49,
             "SPARSE_HISTORY": 33,
-            "MODEL_DISAGREEMENT": 32
+            "MODEL_DISAGREEMENT": 2,
+            "NEAR_DECISION_THRESHOLD": 2
           }
         },
         "degraded": {
@@ -877,15 +871,15 @@
             "events": 289,
             "high_risk_events": 48,
             "true_positives": 40,
-            "true_negatives": 234,
-            "false_positives": 7,
+            "true_negatives": 231,
+            "false_positives": 10,
             "false_negatives": 8,
             "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 7,
+            "unnecessary_manoeuvre_proxy": 10,
             "confusion_matrix": [
               [
-                234,
-                7
+                231,
+                10
               ],
               [
                 8,
@@ -893,2929 +887,50 @@
               ]
             ],
             "recall": 0.8333333333333334,
-            "precision": 0.851063829787234,
+            "precision": 0.8,
             "recall_95_ci": [
               0.7042217159874481,
               0.9130448642351429
             ],
             "precision_95_ci": [
-              0.7231437757640686,
-              0.9259328000356815
+              0.6696289406777499,
+              0.8875624998422372
             ],
-            "f1": 0.8421052631578947,
-            "f2": 0.8368200836820083,
-            "balanced_accuracy": 0.9021438450899032,
-            "mcc": 0.8111178330176776,
-            "relative_cost": 167.0,
-            "pr_auc": 0.8815263613629849,
-            "roc_auc": 0.9713001383125864,
-            "brier": 0.046095751225948334
+            "f1": 0.8163265306122449,
+            "f2": 0.8264462809917356,
+            "balanced_accuracy": 0.8959197786998617,
+            "mcc": 0.7790805838501819,
+            "relative_cost": 170.0,
+            "pr_auc": 0.8857200406864152,
+            "roc_auc": 0.9750172890733058,
+            "brier": 0.04749991743260362
           },
           "regression": {
             "events": 289,
-            "mae_log10": 4.827870117023532,
-            "rmse_log10": 7.975260667544658,
-            "mae_probability": 2.6399996236786446e-06,
-            "rmse_probability": 1.7107920649058607e-05,
-            "high_risk_mae_log10": 2.404510790275077,
-            "high_risk_rmse_log10": 4.267441099069207
+            "mae_log10": 11.053040635509678,
+            "rmse_log10": 14.078726941125186,
+            "mae_probability": 7.69073887347864e-07,
+            "rmse_probability": 3.170565836401189e-06,
+            "high_risk_mae_log10": 0.706542552961602,
+            "high_risk_rmse_log10": 1.3112753369002839
           },
           "interval": {
             "events": 289,
-            "covered_events": 224,
+            "covered_events": 89,
             "target_coverage": 0.9,
-            "empirical_coverage": 0.7750865051903114,
+            "empirical_coverage": 0.3079584775086505,
             "coverage_95_ci": [
-              0.7235214361646684,
-              0.8194344712410356
+              0.25754345685279567,
+              0.363411853071524
             ],
-            "mean_width_log10": 17.570563564128545,
-            "median_width_log10": 18.111762227127684
+            "mean_width_log10": 2.7753107090158187,
+            "median_width_log10": 2.7753107090158187
           },
           "human_review_events": 289,
           "warning_counts": {
             "STALE_RISK": 289,
-            "WIDE_PREDICTION_INTERVAL": 289,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 135,
-            "SPARSE_HISTORY": 50,
-            "MODEL_DISAGREEMENT": 32
-          }
-        }
-      }
-    }
-  },
-  "72": {
-    "horizon_hours": 72,
-    "sampling": "All held-out positives and up to 260 seeded sampled negatives, then horizon eligibility",
-    "sampled_events_before_horizon_filter": 309,
-    "clean": {
-      "events": 295,
-      "classification": {
-        "events": 295,
-        "high_risk_events": 48,
-        "true_positives": 38,
-        "true_negatives": 241,
-        "false_positives": 6,
-        "false_negatives": 10,
-        "missed_dangerous_events": 10,
-        "unnecessary_manoeuvre_proxy": 6,
-        "confusion_matrix": [
-          [
-            241,
-            6
-          ],
-          [
-            10,
-            38
-          ]
-        ],
-        "recall": 0.7916666666666666,
-        "precision": 0.8636363636363636,
-        "recall_95_ci": [
-          0.6574109872738247,
-          0.8826972704209421
-        ],
-        "precision_95_ci": [
-          0.7329054695148498,
-          0.9359704550244399
-        ],
-        "f1": 0.8260869565217391,
-        "f2": 0.8050847457627118,
-        "balanced_accuracy": 0.883687584345479,
-        "mcc": 0.7950851428299981,
-        "relative_cost": 206.0,
-        "pr_auc": 0.8561432335203377,
-        "roc_auc": 0.9719973009446694,
-        "brier": 0.0621727488331625
-      },
-      "regression": {
-        "events": 295,
-        "mae_log10": 4.603674566983118,
-        "rmse_log10": 6.911243729357877,
-        "mae_probability": 1.2119751500949978e-06,
-        "rmse_probability": 4.998301641252452e-06,
-        "high_risk_mae_log10": 4.858476736019052,
-        "high_risk_rmse_log10": 6.70520883519784
-      },
-      "interval": {
-        "events": 295,
-        "covered_events": 248,
-        "target_coverage": 0.9,
-        "empirical_coverage": 0.8406779661016949,
-        "coverage_95_ci": [
-          0.794574732306485,
-          0.8780227071291214
-        ],
-        "mean_width_log10": 20.12313979565065,
-        "median_width_log10": 20.61074781355964
-      },
-      "human_review_events": 295,
-      "warning_counts": {
-        "STALE_RISK": 86,
-        "WIDE_PREDICTION_INTERVAL": 295,
-        "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-        "MODEL_DISAGREEMENT": 28,
-        "SPARSE_HISTORY": 59,
-        "OUT_OF_DISTRIBUTION": 2
-      }
-    },
-    "scenarios": {
-      "random_cdm_removal": {
-        "description": "Keep a random 60% of eligible messages, rounded up.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 241,
-            "false_positives": 6,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                241,
-                6
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8636363636363636,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.7329054695148498,
-              0.9359704550244399
-            ],
-            "f1": 0.8260869565217391,
-            "f2": 0.8050847457627118,
-            "balanced_accuracy": 0.883687584345479,
-            "mcc": 0.7950851428299981,
-            "relative_cost": 206.0,
-            "pr_auc": 0.8561432335203377,
-            "roc_auc": 0.9719973009446694,
-            "brier": 0.062172748833162504
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 4.603674566983118,
-            "rmse_log10": 6.911243729357877,
-            "mae_probability": 1.2119751500949978e-06,
-            "rmse_probability": 4.998301641252452e-06,
-            "high_risk_mae_log10": 4.858476736019052,
-            "high_risk_rmse_log10": 6.70520883519784
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 248,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8406779661016949,
-            "coverage_95_ci": [
-              0.794574732306485,
-              0.8780227071291214
-            ],
-            "mean_width_log10": 20.12313979565065,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-            "MODEL_DISAGREEMENT": 28,
-            "SPARSE_HISTORY": 59,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 236,
-            "false_positives": 11,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 11,
-            "confusion_matrix": [
-              [
-                236,
-                11
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.7755102040816326,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.641212127640404,
-              0.8697502985034061
-            ],
-            "f1": 0.7835051546391752,
-            "f2": 0.7883817427385892,
-            "balanced_accuracy": 0.8735661268556005,
-            "mcc": 0.7409706179909464,
-            "relative_cost": 211.0,
-            "pr_auc": 0.7778781998321729,
-            "roc_auc": 0.9575320512820513,
-            "brier": 0.0685427626399084
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 5.031156124465617,
-            "rmse_log10": 7.432736004264694,
-            "mae_probability": 1.65466153397642e-06,
-            "rmse_probability": 6.731017584800833e-06,
-            "high_risk_mae_log10": 4.14542126684272,
-            "high_risk_rmse_log10": 5.9818006183577035
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 245,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8305084745762712,
-            "coverage_95_ci": [
-              0.7835106444306823,
-              0.8690092594993839
-            ],
-            "mean_width_log10": 20.006704002458367,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "SPARSE_HISTORY": 86,
-            "STALE_RISK": 99,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 126,
-            "MODEL_DISAGREEMENT": 42,
-            "OUT_OF_DISTRIBUTION": 1
-          }
-        }
-      },
-      "latest_cdm_removed": {
-        "description": "Discard the most recent eligible message.",
-        "unavailable_events": 19,
-        "clean_matched": {
-          "events": 276,
-          "classification": {
-            "events": 276,
-            "high_risk_events": 44,
-            "true_positives": 37,
-            "true_negatives": 227,
-            "false_positives": 5,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 5,
-            "confusion_matrix": [
-              [
-                227,
-                5
-              ],
-              [
-                7,
-                37
-              ]
-            ],
-            "recall": 0.8409090909090909,
-            "precision": 0.8809523809523809,
-            "recall_95_ci": [
-              0.7063379493775982,
-              0.9207332298779861
-            ],
-            "precision_95_ci": [
-              0.7499960973799076,
-              0.9480619667224164
-            ],
-            "f1": 0.8604651162790697,
-            "f2": 0.8486238532110092,
-            "balanced_accuracy": 0.9096786833855799,
-            "mcc": 0.8350473834753094,
-            "relative_cost": 145.0,
-            "pr_auc": 0.8751411011304046,
-            "roc_auc": 0.9783503134796239,
-            "brier": 0.054050624587520635
-          },
-          "regression": {
-            "events": 276,
-            "mae_log10": 4.455484011456585,
-            "rmse_log10": 6.818587445878116,
-            "mae_probability": 1.2312775992319593e-06,
-            "rmse_probability": 5.120848714960415e-06,
-            "high_risk_mae_log10": 4.568290624359287,
-            "high_risk_rmse_log10": 6.541311071116881
-          },
-          "interval": {
-            "events": 276,
-            "covered_events": 233,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8442028985507246,
-            "coverage_95_ci": [
-              0.7967252072453216,
-              0.882230658696404
-            ],
-            "mean_width_log10": 20.08957257702648,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 276,
-          "warning_counts": {
-            "STALE_RISK": 78,
-            "WIDE_PREDICTION_INTERVAL": 276,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 95,
-            "MODEL_DISAGREEMENT": 25,
-            "SPARSE_HISTORY": 40,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 276,
-          "classification": {
-            "events": 276,
-            "high_risk_events": 44,
-            "true_positives": 32,
-            "true_negatives": 218,
-            "false_positives": 14,
-            "false_negatives": 12,
-            "missed_dangerous_events": 12,
-            "unnecessary_manoeuvre_proxy": 14,
-            "confusion_matrix": [
-              [
-                218,
-                14
-              ],
-              [
-                12,
-                32
-              ]
-            ],
-            "recall": 0.7272727272727273,
-            "precision": 0.6956521739130435,
-            "recall_95_ci": [
-              0.5815112690754922,
-              0.8365361837615639
-            ],
-            "precision_95_ci": [
-              0.5519435355159276,
-              0.8092015919723251
-            ],
-            "f1": 0.7111111111111111,
-            "f2": 0.7207207207207207,
-            "balanced_accuracy": 0.8334639498432602,
-            "mcc": 0.6550981644117727,
-            "relative_cost": 254.0,
-            "pr_auc": 0.7175748447588639,
-            "roc_auc": 0.9243730407523509,
-            "brier": 0.07656887209798387
-          },
-          "regression": {
-            "events": 276,
-            "mae_log10": 6.065947036378567,
-            "rmse_log10": 8.299389673615678,
-            "mae_probability": 1.5732330041409657e-06,
-            "rmse_probability": 6.063712525539419e-06,
-            "high_risk_mae_log10": 5.216926169057599,
-            "high_risk_rmse_log10": 7.783375006396131
-          },
-          "interval": {
-            "events": 276,
-            "covered_events": 210,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.7608695652173914,
-            "coverage_95_ci": [
-              0.7071840476690539,
-              0.8073930296762541
-            ],
-            "mean_width_log10": 20.094251210168483,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 276,
-          "warning_counts": {
-            "SPARSE_HISTORY": 67,
-            "STALE_RISK": 108,
-            "WIDE_PREDICTION_INTERVAL": 276,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 108,
-            "MODEL_DISAGREEMENT": 50,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        }
-      },
-      "critical_features_missing": {
-        "description": "Remove miss distance, speed and both radial position uncertainties.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 241,
-            "false_positives": 6,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                241,
-                6
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8636363636363636,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.7329054695148498,
-              0.9359704550244399
-            ],
-            "f1": 0.8260869565217391,
-            "f2": 0.8050847457627118,
-            "balanced_accuracy": 0.883687584345479,
-            "mcc": 0.7950851428299981,
-            "relative_cost": 206.0,
-            "pr_auc": 0.8561432335203377,
-            "roc_auc": 0.9719973009446694,
-            "brier": 0.0621727488331625
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 4.603674566983118,
-            "rmse_log10": 6.911243729357877,
-            "mae_probability": 1.2119751500949978e-06,
-            "rmse_probability": 4.998301641252452e-06,
-            "high_risk_mae_log10": 4.858476736019052,
-            "high_risk_rmse_log10": 6.70520883519784
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 248,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8406779661016949,
-            "coverage_95_ci": [
-              0.794574732306485,
-              0.8780227071291214
-            ],
-            "mean_width_log10": 20.12313979565065,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-            "MODEL_DISAGREEMENT": 28,
-            "SPARSE_HISTORY": 59,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 31,
-            "true_negatives": 243,
-            "false_positives": 4,
-            "false_negatives": 17,
-            "missed_dangerous_events": 17,
-            "unnecessary_manoeuvre_proxy": 4,
-            "confusion_matrix": [
-              [
-                243,
-                4
-              ],
-              [
-                17,
-                31
-              ]
-            ],
-            "recall": 0.6458333333333334,
-            "precision": 0.8857142857142857,
-            "recall_95_ci": [
-              0.5043905701034349,
-              0.7656635587439488
-            ],
-            "precision_95_ci": [
-              0.7404853135378667,
-              0.9546482066690253
-            ],
-            "f1": 0.7469879518072289,
-            "f2": 0.6828193832599119,
-            "balanced_accuracy": 0.8148195006747638,
-            "mcc": 0.718687382944602,
-            "relative_cost": 344.0,
-            "pr_auc": 0.8275653389579243,
-            "roc_auc": 0.9607371794871794,
-            "brier": 0.07504930854247867
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 5.109181155517974,
-            "rmse_log10": 7.461217200820616,
-            "mae_probability": 1.154043572096321e-06,
-            "rmse_probability": 4.793148328121434e-06,
-            "high_risk_mae_log10": 7.411619457007693,
-            "high_risk_rmse_log10": 9.25203202075945
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 238,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8067796610169492,
-            "coverage_95_ci": [
-              0.7578985200300432,
-              0.8477738010537619
-            ],
-            "mean_width_log10": 20.364170832583895,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "MISSING_CRITICAL_FEATURES": 295,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 95,
-            "SPARSE_HISTORY": 59,
-            "MODEL_DISAGREEMENT": 27,
-            "NEAR_DECISION_THRESHOLD": 6,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        }
-      },
-      "controlled_noise": {
-        "description": "Add 0.15 dex risk noise and 5% multiplicative measurement noise.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 241,
-            "false_positives": 6,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                241,
-                6
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8636363636363636,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.7329054695148498,
-              0.9359704550244399
-            ],
-            "f1": 0.8260869565217391,
-            "f2": 0.8050847457627118,
-            "balanced_accuracy": 0.883687584345479,
-            "mcc": 0.7950851428299981,
-            "relative_cost": 206.0,
-            "pr_auc": 0.8561432335203377,
-            "roc_auc": 0.9719973009446694,
-            "brier": 0.0621727488331625
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 4.603674566983118,
-            "rmse_log10": 6.911243729357877,
-            "mae_probability": 1.2119751500949978e-06,
-            "rmse_probability": 4.998301641252452e-06,
-            "high_risk_mae_log10": 4.858476736019052,
-            "high_risk_rmse_log10": 6.70520883519784
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 248,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8406779661016949,
-            "coverage_95_ci": [
-              0.794574732306485,
-              0.8780227071291214
-            ],
-            "mean_width_log10": 20.12313979565065,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-            "MODEL_DISAGREEMENT": 28,
-            "SPARSE_HISTORY": 59,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 240,
-            "false_positives": 7,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 7,
-            "confusion_matrix": [
-              [
-                240,
-                7
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8444444444444444,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.7121609112760416,
-              0.9225457651524158
-            ],
-            "f1": 0.8172043010752689,
-            "f2": 0.8016877637130801,
-            "balanced_accuracy": 0.8816632928475033,
-            "mcc": 0.7836158696447478,
-            "relative_cost": 207.0,
-            "pr_auc": 0.8126825390216178,
-            "roc_auc": 0.9566042510121456,
-            "brier": 0.06626651426445551
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 4.660833263704767,
-            "rmse_log10": 6.990681962770979,
-            "mae_probability": 9.32147175614495e-06,
-            "rmse_probability": 0.00014001449191885942,
-            "high_risk_mae_log10": 4.9690836693586045,
-            "high_risk_rmse_log10": 6.8698382590200655
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 247,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8372881355932204,
-            "coverage_95_ci": [
-              0.7908804603772647,
-              0.8750244672231619
-            ],
-            "mean_width_log10": 20.090067506741473,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-            "MODEL_DISAGREEMENT": 37,
-            "SPARSE_HISTORY": 59,
-            "OUT_OF_DISTRIBUTION": 10,
-            "NEAR_DECISION_THRESHOLD": 3
-          }
-        }
-      },
-      "single_message": {
-        "description": "Keep only the most recent eligible message.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 241,
-            "false_positives": 6,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                241,
-                6
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8636363636363636,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.7329054695148498,
-              0.9359704550244399
-            ],
-            "f1": 0.8260869565217391,
-            "f2": 0.8050847457627118,
-            "balanced_accuracy": 0.883687584345479,
-            "mcc": 0.7950851428299981,
-            "relative_cost": 206.0,
-            "pr_auc": 0.8561432335203377,
-            "roc_auc": 0.9719973009446694,
-            "brier": 0.0621727488331625
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 4.603674566983118,
-            "rmse_log10": 6.911243729357877,
-            "mae_probability": 1.2119751500949978e-06,
-            "rmse_probability": 4.998301641252452e-06,
-            "high_risk_mae_log10": 4.858476736019052,
-            "high_risk_rmse_log10": 6.70520883519784
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 248,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8406779661016949,
-            "coverage_95_ci": [
-              0.794574732306485,
-              0.8780227071291214
-            ],
-            "mean_width_log10": 20.12313979565065,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 104,
-            "MODEL_DISAGREEMENT": 28,
-            "SPARSE_HISTORY": 59,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 295,
-          "classification": {
-            "events": 295,
-            "high_risk_events": 48,
-            "true_positives": 38,
-            "true_negatives": 239,
-            "false_positives": 8,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 8,
-            "confusion_matrix": [
-              [
-                239,
-                8
-              ],
-              [
-                10,
-                38
-              ]
-            ],
-            "recall": 0.7916666666666666,
-            "precision": 0.8260869565217391,
-            "recall_95_ci": [
-              0.6574109872738247,
-              0.8826972704209421
-            ],
-            "precision_95_ci": [
-              0.6927664628362192,
-              0.9091420829775353
-            ],
-            "f1": 0.8085106382978723,
-            "f2": 0.7983193277310925,
-            "balanced_accuracy": 0.8796390013495277,
-            "mcc": 0.772487256804728,
-            "relative_cost": 208.0,
-            "pr_auc": 0.8696066427616792,
-            "roc_auc": 0.9671896086369771,
-            "brier": 0.09123785567101245
-          },
-          "regression": {
-            "events": 295,
-            "mae_log10": 6.613158069664722,
-            "rmse_log10": 8.051762967079348,
-            "mae_probability": 1.176311933699536e-06,
-            "rmse_probability": 4.824719000496562e-06,
-            "high_risk_mae_log10": 9.586341425678379,
-            "high_risk_rmse_log10": 10.27934576088215
-          },
-          "interval": {
-            "events": 295,
-            "covered_events": 215,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.7288135593220338,
-            "coverage_95_ci": [
-              0.6753819647625491,
-              0.7763625841121119
-            ],
-            "mean_width_log10": 20.58074344259392,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 295,
-          "warning_counts": {
-            "SPARSE_HISTORY": 295,
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 295,
-            "MODEL_DISAGREEMENT": 79,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 59,
-            "NEAR_DECISION_THRESHOLD": 6
-          }
-        }
-      },
-      "stale_history": {
-        "description": "Remove messages in the first 24 hours before the prediction cutoff.",
-        "unavailable_events": 22,
-        "clean_matched": {
-          "events": 273,
-          "classification": {
-            "events": 273,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 224,
-            "false_positives": 6,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                224,
-                6
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.8536585365853658,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.7155654195751948,
-              0.9311575185870393
-            ],
-            "f1": 0.8333333333333334,
-            "f2": 0.8215962441314554,
-            "balanced_accuracy": 0.893933265925177,
-            "mcc": 0.8033686446214122,
-            "relative_cost": 166.0,
-            "pr_auc": 0.8594205753833273,
-            "roc_auc": 0.9738119312436805,
-            "brier": 0.05639471611102554
-          },
-          "regression": {
-            "events": 273,
-            "mae_log10": 4.476932086394239,
-            "rmse_log10": 6.803956814242523,
-            "mae_probability": 1.2257902179533203e-06,
-            "rmse_probability": 5.139147525902965e-06,
-            "high_risk_mae_log10": 4.722602345358206,
-            "high_risk_rmse_log10": 6.683064479236434
-          },
-          "interval": {
-            "events": 273,
-            "covered_events": 231,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8461538461538461,
-            "coverage_95_ci": [
-              0.7985789169012474,
-              0.8841222970177722
-            ],
-            "mean_width_log10": 20.109222059959823,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 273,
-          "warning_counts": {
-            "STALE_RISK": 86,
-            "WIDE_PREDICTION_INTERVAL": 273,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 96,
-            "MODEL_DISAGREEMENT": 24,
-            "SPARSE_HISTORY": 41,
-            "OUT_OF_DISTRIBUTION": 2
-          }
-        },
-        "degraded": {
-          "events": 273,
-          "classification": {
-            "events": 273,
-            "high_risk_events": 43,
-            "true_positives": 37,
-            "true_negatives": 217,
-            "false_positives": 13,
-            "false_negatives": 6,
-            "missed_dangerous_events": 6,
-            "unnecessary_manoeuvre_proxy": 13,
-            "confusion_matrix": [
-              [
-                217,
-                13
-              ],
-              [
-                6,
-                37
-              ]
-            ],
-            "recall": 0.8604651162790697,
-            "precision": 0.74,
-            "recall_95_ci": [
-              0.7273641203261757,
-              0.9344427657203499
-            ],
-            "precision_95_ci": [
-              0.6044684273515156,
-              0.841284725064474
-            ],
-            "f1": 0.7956989247311828,
-            "f2": 0.8333333333333334,
-            "balanced_accuracy": 0.9019716885743174,
-            "mcc": 0.7571574047576001,
-            "relative_cost": 133.0,
-            "pr_auc": 0.758074180639516,
-            "roc_auc": 0.9275530839231547,
-            "brier": 0.056132516334503134
-          },
-          "regression": {
-            "events": 273,
-            "mae_log10": 6.730703125015858,
-            "rmse_log10": 9.526087374020769,
-            "mae_probability": 1.0882780868996609e-05,
-            "rmse_probability": 0.00015183218242889712,
-            "high_risk_mae_log10": 3.2515832787676877,
-            "high_risk_rmse_log10": 5.053788913722323
-          },
-          "interval": {
-            "events": 273,
-            "covered_events": 191,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.6996336996336996,
-            "coverage_95_ci": [
-              0.642792606207741,
-              0.750934548909577
-            ],
-            "mean_width_log10": 19.86654035086359,
-            "median_width_log10": 20.61074781355964
-          },
-          "human_review_events": 273,
-          "warning_counts": {
-            "STALE_RISK": 273,
-            "WIDE_PREDICTION_INTERVAL": 273,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 166,
-            "MODEL_DISAGREEMENT": 30,
-            "SPARSE_HISTORY": 58
-          }
-        }
-      }
-    }
-  },
-  "96": {
-    "horizon_hours": 96,
-    "sampling": "All held-out positives and up to 260 seeded sampled negatives, then horizon eligibility",
-    "sampled_events_before_horizon_filter": 309,
-    "clean": {
-      "events": 272,
-      "classification": {
-        "events": 272,
-        "high_risk_events": 43,
-        "true_positives": 35,
-        "true_negatives": 223,
-        "false_positives": 6,
-        "false_negatives": 8,
-        "missed_dangerous_events": 8,
-        "unnecessary_manoeuvre_proxy": 6,
-        "confusion_matrix": [
-          [
-            223,
-            6
-          ],
-          [
-            8,
-            35
-          ]
-        ],
-        "recall": 0.813953488372093,
-        "precision": 0.8536585365853658,
-        "recall_95_ci": [
-          0.6738299634272604,
-          0.902582485710036
-        ],
-        "precision_95_ci": [
-          0.7155654195751948,
-          0.9311575185870393
-        ],
-        "f1": 0.8333333333333334,
-        "f2": 0.8215962441314554,
-        "balanced_accuracy": 0.8938763075048238,
-        "mcc": 0.8032373675794353,
-        "relative_cost": 166.0,
-        "pr_auc": 0.8608394722973323,
-        "roc_auc": 0.9432314410480349,
-        "brier": 0.0741620808839798
-      },
-      "regression": {
-        "events": 272,
-        "mae_log10": 5.438823191704171,
-        "rmse_log10": 7.281259575588912,
-        "mae_probability": 4.666064538105253e-06,
-        "rmse_probability": 5.005798015406661e-05,
-        "high_risk_mae_log10": 6.893045108862325,
-        "high_risk_rmse_log10": 8.549536739976595
-      },
-      "interval": {
-        "events": 272,
-        "covered_events": 240,
-        "target_coverage": 0.9,
-        "empirical_coverage": 0.8823529411764706,
-        "coverage_95_ci": [
-          0.8386355537812762,
-          0.915420783106091
-        ],
-        "mean_width_log10": 24.00974554077427,
-        "median_width_log10": 24.512081482995157
-      },
-      "human_review_events": 272,
-      "warning_counts": {
-        "STALE_RISK": 42,
-        "WIDE_PREDICTION_INTERVAL": 272,
-        "INTERVAL_CROSSES_RISK_THRESHOLD": 87,
-        "MODEL_DISAGREEMENT": 46,
-        "SPARSE_HISTORY": 47,
-        "OUT_OF_DISTRIBUTION": 3,
-        "NEAR_DECISION_THRESHOLD": 2
-      }
-    },
-    "scenarios": {
-      "random_cdm_removal": {
-        "description": "Keep a random 60% of eligible messages, rounded up.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 223,
-            "false_positives": 6,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                223,
-                6
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.8536585365853658,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.7155654195751948,
-              0.9311575185870393
-            ],
-            "f1": 0.8333333333333334,
-            "f2": 0.8215962441314554,
-            "balanced_accuracy": 0.8938763075048238,
-            "mcc": 0.8032373675794353,
-            "relative_cost": 166.0,
-            "pr_auc": 0.8608394722973323,
-            "roc_auc": 0.9432314410480349,
-            "brier": 0.0741620808839798
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.438823191704171,
-            "rmse_log10": 7.281259575588912,
-            "mae_probability": 4.666064538105253e-06,
-            "rmse_probability": 5.005798015406661e-05,
-            "high_risk_mae_log10": 6.893045108862325,
-            "high_risk_rmse_log10": 8.549536739976595
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 240,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8823529411764706,
-            "coverage_95_ci": [
-              0.8386355537812762,
-              0.915420783106091
-            ],
-            "mean_width_log10": 24.00974554077427,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 87,
-            "MODEL_DISAGREEMENT": 46,
-            "SPARSE_HISTORY": 47,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 218,
-            "false_positives": 11,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 11,
-            "confusion_matrix": [
-              [
-                218,
-                11
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.7608695652173914,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.620648614423784,
-              0.8608782222272197
-            ],
-            "f1": 0.7865168539325843,
-            "f2": 0.8027522935779816,
-            "balanced_accuracy": 0.8829592769371382,
-            "mcc": 0.745420656997889,
-            "relative_cost": 171.0,
-            "pr_auc": 0.830690558480728,
-            "roc_auc": 0.9421143495480857,
-            "brier": 0.07460466772317886
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.882232303060851,
-            "rmse_log10": 7.597349861079969,
-            "mae_probability": 2.050912494632508e-06,
-            "rmse_probability": 1.0822341823211003e-05,
-            "high_risk_mae_log10": 5.8021499144033815,
-            "high_risk_rmse_log10": 7.391823799053078
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 239,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8786764705882353,
-            "coverage_95_ci": [
-              0.834513120858939,
-              0.9122926743275882
-            ],
-            "mean_width_log10": 23.920875617193865,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "SPARSE_HISTORY": 75,
-            "STALE_RISK": 52,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 106,
-            "MODEL_DISAGREEMENT": 49,
-            "OUT_OF_DISTRIBUTION": 2,
-            "NEAR_DECISION_THRESHOLD": 5
-          }
-        }
-      },
-      "latest_cdm_removed": {
-        "description": "Discard the most recent eligible message.",
-        "unavailable_events": 18,
-        "clean_matched": {
-          "events": 254,
-          "classification": {
-            "events": 254,
-            "high_risk_events": 41,
-            "true_positives": 34,
-            "true_negatives": 211,
-            "false_positives": 2,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 2,
-            "confusion_matrix": [
-              [
-                211,
-                2
-              ],
-              [
-                7,
-                34
-              ]
-            ],
-            "recall": 0.8292682926829268,
-            "precision": 0.9444444444444444,
-            "recall_95_ci": [
-              0.6873738759959627,
-              0.9147474802240485
-            ],
-            "precision_95_ci": [
-              0.8185534279135321,
-              0.9846300133358376
-            ],
-            "f1": 0.8831168831168831,
-            "f2": 0.85,
-            "balanced_accuracy": 0.9099393106607122,
-            "mcc": 0.864871916110667,
-            "relative_cost": 142.0,
-            "pr_auc": 0.8937224095458944,
-            "roc_auc": 0.9483568075117371,
-            "brier": 0.07386548817157745
-          },
-          "regression": {
-            "events": 254,
-            "mae_log10": 5.320617881089915,
-            "rmse_log10": 7.1373179472673485,
-            "mae_probability": 4.973827707556236e-06,
-            "rmse_probability": 5.180068181782258e-05,
-            "high_risk_mae_log10": 6.883524905636362,
-            "high_risk_rmse_log10": 8.612723985143974
-          },
-          "interval": {
-            "events": 254,
-            "covered_events": 225,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8858267716535433,
-            "coverage_95_ci": [
-              0.8408376541299171,
-              0.9193193853797795
-            ],
-            "mean_width_log10": 23.989295669090865,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 254,
-          "warning_counts": {
-            "STALE_RISK": 36,
-            "WIDE_PREDICTION_INTERVAL": 254,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 78,
-            "MODEL_DISAGREEMENT": 43,
-            "SPARSE_HISTORY": 29,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        },
-        "degraded": {
-          "events": 254,
-          "classification": {
-            "events": 254,
-            "high_risk_events": 41,
-            "true_positives": 32,
-            "true_negatives": 204,
-            "false_positives": 9,
-            "false_negatives": 9,
-            "missed_dangerous_events": 9,
-            "unnecessary_manoeuvre_proxy": 9,
-            "confusion_matrix": [
-              [
-                204,
-                9
-              ],
-              [
-                9,
-                32
-              ]
-            ],
-            "recall": 0.7804878048780488,
-            "precision": 0.7804878048780488,
-            "recall_95_ci": [
-              0.6329499401177427,
-              0.8799682522178223
-            ],
-            "precision_95_ci": [
-              0.6329499401177427,
-              0.8799682522178223
-            ],
-            "f1": 0.7804878048780488,
-            "f2": 0.7804878048780488,
-            "balanced_accuracy": 0.869117141875644,
-            "mcc": 0.7382342837512882,
-            "relative_cost": 189.0,
-            "pr_auc": 0.7932775139125035,
-            "roc_auc": 0.9195007443032177,
-            "brier": 0.07481569796800613
-          },
-          "regression": {
-            "events": 254,
-            "mae_log10": 6.610142044484082,
-            "rmse_log10": 8.529445004504067,
-            "mae_probability": 1.7132037220932074e-06,
-            "rmse_probability": 6.717485379164981e-06,
-            "high_risk_mae_log10": 7.10811999178587,
-            "high_risk_rmse_log10": 9.49876068540567
-          },
-          "interval": {
-            "events": 254,
-            "covered_events": 213,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8385826771653543,
-            "coverage_95_ci": [
-              0.7883482798617897,
-              0.8787283058303929
-            ],
-            "mean_width_log10": 23.834702876001042,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 254,
-          "warning_counts": {
-            "SPARSE_HISTORY": 57,
-            "STALE_RISK": 65,
-            "WIDE_PREDICTION_INTERVAL": 254,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 91,
-            "MODEL_DISAGREEMENT": 55,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        }
-      },
-      "critical_features_missing": {
-        "description": "Remove miss distance, speed and both radial position uncertainties.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 223,
-            "false_positives": 6,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                223,
-                6
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.8536585365853658,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.7155654195751948,
-              0.9311575185870393
-            ],
-            "f1": 0.8333333333333334,
-            "f2": 0.8215962441314554,
-            "balanced_accuracy": 0.8938763075048238,
-            "mcc": 0.8032373675794353,
-            "relative_cost": 166.0,
-            "pr_auc": 0.8608394722973323,
-            "roc_auc": 0.9432314410480349,
-            "brier": 0.0741620808839798
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.438823191704171,
-            "rmse_log10": 7.281259575588912,
-            "mae_probability": 4.666064538105253e-06,
-            "rmse_probability": 5.005798015406661e-05,
-            "high_risk_mae_log10": 6.893045108862325,
-            "high_risk_rmse_log10": 8.549536739976595
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 240,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8823529411764706,
-            "coverage_95_ci": [
-              0.8386355537812762,
-              0.915420783106091
-            ],
-            "mean_width_log10": 24.00974554077427,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 87,
-            "MODEL_DISAGREEMENT": 46,
-            "SPARSE_HISTORY": 47,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 36,
-            "true_negatives": 222,
-            "false_positives": 7,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 7,
-            "confusion_matrix": [
-              [
-                222,
-                7
-              ],
-              [
-                7,
-                36
-              ]
-            ],
-            "recall": 0.8372093023255814,
-            "precision": 0.8372093023255814,
-            "recall_95_ci": [
-              0.7002759410625328,
-              0.9188337265293784
-            ],
-            "precision_95_ci": [
-              0.7002759410625328,
-              0.9188337265293784
-            ],
-            "f1": 0.8372093023255814,
-            "f2": 0.8372093023255814,
-            "balanced_accuracy": 0.9033208083680309,
-            "mcc": 0.8066416167360617,
-            "relative_cost": 147.0,
-            "pr_auc": 0.8693100604292319,
-            "roc_auc": 0.9440438712298161,
-            "brier": 0.08423410356044769
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.691603777236047,
-            "rmse_log10": 7.573054449847628,
-            "mae_probability": 1.169545174478057e-06,
-            "rmse_probability": 4.95509328439172e-06,
-            "high_risk_mae_log10": 8.109359623737257,
-            "high_risk_rmse_log10": 10.028088791940483
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 238,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.875,
-            "coverage_95_ci": [
-              0.8304016774534482,
-              0.9091535760322389
-            ],
-            "mean_width_log10": 24.140803510367057,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "MISSING_CRITICAL_FEATURES": 272,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 81,
-            "SPARSE_HISTORY": 47,
-            "MODEL_DISAGREEMENT": 42,
-            "OUT_OF_DISTRIBUTION": 1,
-            "NEAR_DECISION_THRESHOLD": 3
-          }
-        }
-      },
-      "controlled_noise": {
-        "description": "Add 0.15 dex risk noise and 5% multiplicative measurement noise.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 223,
-            "false_positives": 6,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                223,
-                6
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.8536585365853658,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.7155654195751948,
-              0.9311575185870393
-            ],
-            "f1": 0.8333333333333334,
-            "f2": 0.8215962441314554,
-            "balanced_accuracy": 0.8938763075048238,
-            "mcc": 0.8032373675794353,
-            "relative_cost": 166.0,
-            "pr_auc": 0.8608394722973323,
-            "roc_auc": 0.9432314410480349,
-            "brier": 0.0741620808839798
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.438823191704171,
-            "rmse_log10": 7.281259575588912,
-            "mae_probability": 4.666064538105253e-06,
-            "rmse_probability": 5.005798015406661e-05,
-            "high_risk_mae_log10": 6.893045108862325,
-            "high_risk_rmse_log10": 8.549536739976595
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 240,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8823529411764706,
-            "coverage_95_ci": [
-              0.8386355537812762,
-              0.915420783106091
-            ],
-            "mean_width_log10": 24.00974554077427,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 87,
-            "MODEL_DISAGREEMENT": 46,
-            "SPARSE_HISTORY": 47,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 33,
-            "true_negatives": 222,
-            "false_positives": 7,
-            "false_negatives": 10,
-            "missed_dangerous_events": 10,
-            "unnecessary_manoeuvre_proxy": 7,
-            "confusion_matrix": [
-              [
-                222,
-                7
-              ],
-              [
-                10,
-                33
-              ]
-            ],
-            "recall": 0.7674418604651163,
-            "precision": 0.825,
-            "recall_95_ci": [
-              0.6225547970219143,
-              0.8684632152061531
-            ],
-            "precision_95_ci": [
-              0.6805000966821273,
-              0.9125458625396392
-            ],
-            "f1": 0.7951807228915663,
-            "f2": 0.7783018867924528,
-            "balanced_accuracy": 0.8684370874377983,
-            "mcc": 0.7590516295943237,
-            "relative_cost": 207.0,
-            "pr_auc": 0.8343619410523813,
-            "roc_auc": 0.9434345485934802,
-            "brier": 0.07975348830223083
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.485818471241094,
-            "rmse_log10": 7.3497076364081675,
-            "mae_probability": 1.8432700507036468e-06,
-            "rmse_probability": 1.2316078298710504e-05,
-            "high_risk_mae_log10": 7.083857329458513,
-            "high_risk_rmse_log10": 8.743840434597661
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 241,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8860294117647058,
-            "coverage_95_ci": [
-              0.8427694088729291,
-              0.9185374697152783
-            ],
-            "mean_width_log10": 24.015314142102962,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 84,
-            "SPARSE_HISTORY": 47,
-            "MODEL_DISAGREEMENT": 41,
-            "OUT_OF_DISTRIBUTION": 10,
-            "NEAR_DECISION_THRESHOLD": 3
-          }
-        }
-      },
-      "single_message": {
-        "description": "Keep only the most recent eligible message.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 35,
-            "true_negatives": 223,
-            "false_positives": 6,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 6,
-            "confusion_matrix": [
-              [
-                223,
-                6
-              ],
-              [
-                8,
-                35
-              ]
-            ],
-            "recall": 0.813953488372093,
-            "precision": 0.8536585365853658,
-            "recall_95_ci": [
-              0.6738299634272604,
-              0.902582485710036
-            ],
-            "precision_95_ci": [
-              0.7155654195751948,
-              0.9311575185870393
-            ],
-            "f1": 0.8333333333333334,
-            "f2": 0.8215962441314554,
-            "balanced_accuracy": 0.8938763075048238,
-            "mcc": 0.8032373675794353,
-            "relative_cost": 166.0,
-            "pr_auc": 0.8608394722973323,
-            "roc_auc": 0.9432314410480349,
-            "brier": 0.0741620808839798
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 5.438823191704171,
-            "rmse_log10": 7.281259575588912,
-            "mae_probability": 4.666064538105253e-06,
-            "rmse_probability": 5.005798015406661e-05,
-            "high_risk_mae_log10": 6.893045108862325,
-            "high_risk_rmse_log10": 8.549536739976595
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 240,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8823529411764706,
-            "coverage_95_ci": [
-              0.8386355537812762,
-              0.915420783106091
-            ],
-            "mean_width_log10": 24.00974554077427,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 87,
-            "MODEL_DISAGREEMENT": 46,
-            "SPARSE_HISTORY": 47,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 272,
-          "classification": {
-            "events": 272,
-            "high_risk_events": 43,
-            "true_positives": 37,
-            "true_negatives": 215,
-            "false_positives": 14,
-            "false_negatives": 6,
-            "missed_dangerous_events": 6,
-            "unnecessary_manoeuvre_proxy": 14,
-            "confusion_matrix": [
-              [
-                215,
-                14
-              ],
-              [
-                6,
-                37
-              ]
-            ],
-            "recall": 0.8604651162790697,
-            "precision": 0.7254901960784313,
-            "recall_95_ci": [
-              0.7273641203261757,
-              0.9344427657203499
-            ],
-            "precision_95_ci": [
-              0.590533492392213,
-              0.828857247653549
-            ],
-            "f1": 0.7872340425531915,
-            "f2": 0.8295964125560538,
-            "balanced_accuracy": 0.8996648725500151,
-            "mcc": 0.7471309346131901,
-            "relative_cost": 134.0,
-            "pr_auc": 0.823353893120184,
-            "roc_auc": 0.9554178937747537,
-            "brier": 0.06753185391426086
-          },
-          "regression": {
-            "events": 272,
-            "mae_log10": 7.644373186487896,
-            "rmse_log10": 8.826083977335294,
-            "mae_probability": 1.1909571924644697e-06,
-            "rmse_probability": 4.965710201250036e-06,
-            "high_risk_mae_log10": 10.408823835688072,
-            "high_risk_rmse_log10": 11.226157984003617
-          },
-          "interval": {
-            "events": 272,
-            "covered_events": 229,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8419117647058824,
-            "coverage_95_ci": [
-              0.7938348794184029,
-              0.8804654987597236
-            ],
-            "mean_width_log10": 24.425742816795832,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 272,
-          "warning_counts": {
-            "SPARSE_HISTORY": 272,
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 272,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 73,
-            "MODEL_DISAGREEMENT": 64,
-            "OUT_OF_DISTRIBUTION": 2,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        }
-      },
-      "stale_history": {
-        "description": "Remove messages in the first 24 hours before the prediction cutoff.",
-        "unavailable_events": 28,
-        "clean_matched": {
-          "events": 244,
-          "classification": {
-            "events": 244,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 203,
-            "false_positives": 3,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 3,
-            "confusion_matrix": [
-              [
-                203,
-                3
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.9117647058823529,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.7703951343719164,
-              0.9695340563253507
-            ],
-            "f1": 0.8611111111111112,
-            "f2": 0.8333333333333334,
-            "balanced_accuracy": 0.900613183444047,
-            "mcc": 0.8389412239173688,
-            "relative_cost": 143.0,
-            "pr_auc": 0.8539250364153128,
-            "roc_auc": 0.9420030659172203,
-            "brier": 0.07464579492807388
-          },
-          "regression": {
-            "events": 244,
-            "mae_log10": 5.16812718743659,
-            "rmse_log10": 6.993297200784183,
-            "mae_probability": 4.5152326691411185e-06,
-            "rmse_probability": 5.219018540161205e-05,
-            "high_risk_mae_log10": 7.0273371080793146,
-            "high_risk_rmse_log10": 8.807821552605617
-          },
-          "interval": {
-            "events": 244,
-            "covered_events": 216,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8852459016393442,
-            "coverage_95_ci": [
-              0.8391474555186144,
-              0.9194019852995682
-            ],
-            "mean_width_log10": 24.01900798485404,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 244,
-          "warning_counts": {
-            "STALE_RISK": 42,
-            "WIDE_PREDICTION_INTERVAL": 244,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 72,
-            "MODEL_DISAGREEMENT": 42,
-            "SPARSE_HISTORY": 26,
-            "OUT_OF_DISTRIBUTION": 3,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        },
-        "degraded": {
-          "events": 244,
-          "classification": {
-            "events": 244,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 193,
-            "false_positives": 13,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 13,
-            "confusion_matrix": [
-              [
-                193,
-                13
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.7045454545454546,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.5577979987384019,
-              0.8184447088149487
-            ],
-            "f1": 0.7560975609756098,
-            "f2": 0.7908163265306123,
-            "balanced_accuracy": 0.8763413387838528,
-            "mcc": 0.7098980669649406,
-            "relative_cost": 153.0,
-            "pr_auc": 0.7109783283858235,
-            "roc_auc": 0.9271844660194175,
-            "brier": 0.07213501632213593
-          },
-          "regression": {
-            "events": 244,
-            "mae_log10": 7.835429042586015,
-            "rmse_log10": 10.13377843387223,
-            "mae_probability": 4.914505503026299e-06,
-            "rmse_probability": 5.243180397172213e-05,
-            "high_risk_mae_log10": 5.423707612972975,
-            "high_risk_rmse_log10": 7.929562472918187
-          },
-          "interval": {
-            "events": 244,
-            "covered_events": 171,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.7008196721311475,
-            "coverage_95_ci": [
-              0.6406147830776089,
-              0.7547992871361245
-            ],
-            "mean_width_log10": 23.461559572041093,
-            "median_width_log10": 24.512081482995157
-          },
-          "human_review_events": 244,
-          "warning_counts": {
-            "STALE_RISK": 244,
-            "WIDE_PREDICTION_INTERVAL": 244,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 159,
-            "MODEL_DISAGREEMENT": 58,
-            "SPARSE_HISTORY": 59
-          }
-        }
-      }
-    }
-  },
-  "120": {
-    "horizon_hours": 120,
-    "sampling": "All held-out positives and up to 260 seeded sampled negatives, then horizon eligibility",
-    "sampled_events_before_horizon_filter": 309,
-    "clean": {
-      "events": 248,
-      "classification": {
-        "events": 248,
-        "high_risk_events": 38,
-        "true_positives": 31,
-        "true_negatives": 194,
-        "false_positives": 16,
-        "false_negatives": 7,
-        "missed_dangerous_events": 7,
-        "unnecessary_manoeuvre_proxy": 16,
-        "confusion_matrix": [
-          [
-            194,
-            16
-          ],
-          [
-            7,
-            31
-          ]
-        ],
-        "recall": 0.8157894736842105,
-        "precision": 0.6595744680851063,
-        "recall_95_ci": [
-          0.6658114192886906,
-          0.9077823481477856
-        ],
-        "precision_95_ci": [
-          0.5167092456194233,
-          0.778325561562281
-        ],
-        "f1": 0.7294117647058823,
-        "f2": 0.7788944723618091,
-        "balanced_accuracy": 0.8697994987468671,
-        "mcc": 0.6797524816806578,
-        "relative_cost": 156.0,
-        "pr_auc": 0.6584857848067103,
-        "roc_auc": 0.9051378446115288,
-        "brier": 0.09503297507762909
-      },
-      "regression": {
-        "events": 248,
-        "mae_log10": 6.1887840182405,
-        "rmse_log10": 7.880105908656647,
-        "mae_probability": 1.1250416106186585e-06,
-        "rmse_probability": 4.793837114472283e-06,
-        "high_risk_mae_log10": 8.285155897757958,
-        "high_risk_rmse_log10": 9.732011533148123
-      },
-      "interval": {
-        "events": 248,
-        "covered_events": 216,
-        "target_coverage": 0.9,
-        "empirical_coverage": 0.8709677419354839,
-        "coverage_95_ci": [
-          0.823521035287079,
-          0.9070973500320925
-        ],
-        "mean_width_log10": 25.48091018266949,
-        "median_width_log10": 25.913438371718783
-      },
-      "human_review_events": 248,
-      "warning_counts": {
-        "STALE_RISK": 21,
-        "WIDE_PREDICTION_INTERVAL": 248,
-        "INTERVAL_CROSSES_RISK_THRESHOLD": 89,
-        "MODEL_DISAGREEMENT": 33,
-        "SPARSE_HISTORY": 55,
-        "NEAR_DECISION_THRESHOLD": 2
-      }
-    },
-    "scenarios": {
-      "random_cdm_removal": {
-        "description": "Keep a random 60% of eligible messages, rounded up.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 194,
-            "false_positives": 16,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 16,
-            "confusion_matrix": [
-              [
-                194,
-                16
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.6595744680851063,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.5167092456194233,
-              0.778325561562281
-            ],
-            "f1": 0.7294117647058823,
-            "f2": 0.7788944723618091,
-            "balanced_accuracy": 0.8697994987468671,
-            "mcc": 0.6797524816806578,
-            "relative_cost": 156.0,
-            "pr_auc": 0.6584857848067103,
-            "roc_auc": 0.9051378446115288,
-            "brier": 0.09503297507762909
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.1887840182405,
-            "rmse_log10": 7.880105908656647,
-            "mae_probability": 1.1250416106186585e-06,
-            "rmse_probability": 4.793837114472283e-06,
-            "high_risk_mae_log10": 8.285155897757958,
-            "high_risk_rmse_log10": 9.732011533148123
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 216,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8709677419354839,
-            "coverage_95_ci": [
-              0.823521035287079,
-              0.9070973500320925
-            ],
-            "mean_width_log10": 25.48091018266949,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 89,
-            "MODEL_DISAGREEMENT": 33,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 190,
-            "false_positives": 20,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 20,
-            "confusion_matrix": [
-              [
-                190,
-                20
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.6078431372549019,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.47085158983948705,
-              0.7297265901823989
-            ],
-            "f1": 0.6966292134831461,
-            "f2": 0.7635467980295566,
-            "balanced_accuracy": 0.8602756892230576,
-            "mcc": 0.6421673161687118,
-            "relative_cost": 160.0,
-            "pr_auc": 0.6578036814668995,
-            "roc_auc": 0.8967418546365915,
-            "brier": 0.08489459753036499
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 7.200879698532938,
-            "rmse_log10": 8.724734119234164,
-            "mae_probability": 1.1034885395564997e-06,
-            "rmse_probability": 4.762347179996133e-06,
-            "high_risk_mae_log10": 6.809564360492912,
-            "high_risk_rmse_log10": 8.366504550476172
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 217,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.875,
-            "coverage_95_ci": [
-              0.828035933323509,
-              0.9105239561839142
-            ],
-            "mean_width_log10": 25.25039093258875,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "SPARSE_HISTORY": 75,
-            "STALE_RISK": 25,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 122,
-            "MODEL_DISAGREEMENT": 63,
-            "NEAR_DECISION_THRESHOLD": 3
-          }
-        }
-      },
-      "latest_cdm_removed": {
-        "description": "Discard the most recent eligible message.",
-        "unavailable_events": 17,
-        "clean_matched": {
-          "events": 231,
-          "classification": {
-            "events": 231,
-            "high_risk_events": 32,
-            "true_positives": 27,
-            "true_negatives": 188,
-            "false_positives": 11,
-            "false_negatives": 5,
-            "missed_dangerous_events": 5,
-            "unnecessary_manoeuvre_proxy": 11,
-            "confusion_matrix": [
-              [
-                188,
-                11
-              ],
-              [
-                5,
-                27
-              ]
-            ],
-            "recall": 0.84375,
-            "precision": 0.7105263157894737,
-            "recall_95_ci": [
-              0.6824585040247012,
-              0.9313557971749414
-            ],
-            "precision_95_ci": [
-              0.552428623242484,
-              0.8299672217151668
-            ],
-            "f1": 0.7714285714285715,
-            "f2": 0.8132530120481928,
-            "balanced_accuracy": 0.8942368090452262,
-            "mcc": 0.7347138744356666,
-            "relative_cost": 111.0,
-            "pr_auc": 0.8021353976801038,
-            "roc_auc": 0.9232097989949749,
-            "brier": 0.08033068478107452
-          },
-          "regression": {
-            "events": 231,
-            "mae_log10": 6.013220786511105,
-            "rmse_log10": 7.680909432054867,
-            "mae_probability": 1.0669177435884859e-06,
-            "rmse_probability": 4.797839557478009e-06,
-            "high_risk_mae_log10": 8.006268250486087,
-            "high_risk_rmse_log10": 9.634189189337702
-          },
-          "interval": {
-            "events": 231,
-            "covered_events": 203,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8787878787878788,
-            "coverage_95_ci": [
-              0.8303921928936251,
-              0.9147913912946164
-            ],
-            "mean_width_log10": 25.488836798256795,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 231,
-          "warning_counts": {
-            "STALE_RISK": 16,
-            "WIDE_PREDICTION_INTERVAL": 231,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 79,
-            "MODEL_DISAGREEMENT": 27,
-            "SPARSE_HISTORY": 38,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 231,
-          "classification": {
-            "events": 231,
-            "high_risk_events": 32,
-            "true_positives": 26,
-            "true_negatives": 175,
-            "false_positives": 24,
-            "false_negatives": 6,
-            "missed_dangerous_events": 6,
-            "unnecessary_manoeuvre_proxy": 24,
-            "confusion_matrix": [
-              [
-                175,
-                24
-              ],
-              [
-                6,
-                26
-              ]
-            ],
-            "recall": 0.8125,
-            "precision": 0.52,
-            "recall_95_ci": [
-              0.6469084479862455,
-              0.9111045531043387
-            ],
-            "precision_95_ci": [
-              0.38511744890044963,
-              0.6520286471342163
-            ],
-            "f1": 0.6341463414634146,
-            "f2": 0.7303370786516854,
-            "balanced_accuracy": 0.8459484924623115,
-            "mcc": 0.5803883359491678,
-            "relative_cost": 144.0,
-            "pr_auc": 0.7167213363572955,
-            "roc_auc": 0.9001256281407035,
-            "brier": 0.0761224702000618
-          },
-          "regression": {
-            "events": 231,
-            "mae_log10": 7.231316180023453,
-            "rmse_log10": 8.761620353189812,
-            "mae_probability": 1.5217959093497267e-05,
-            "rmse_probability": 0.00020227545852103968,
-            "high_risk_mae_log10": 7.445271724882649,
-            "high_risk_rmse_log10": 9.153014543585295
-          },
-          "interval": {
-            "events": 231,
-            "covered_events": 203,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8787878787878788,
-            "coverage_95_ci": [
-              0.8303921928936251,
-              0.9147913912946164
-            ],
-            "mean_width_log10": 25.365816463852564,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 231,
-          "warning_counts": {
-            "SPARSE_HISTORY": 58,
-            "STALE_RISK": 45,
-            "WIDE_PREDICTION_INTERVAL": 231,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 98,
-            "MODEL_DISAGREEMENT": 60,
-            "NEAR_DECISION_THRESHOLD": 4
-          }
-        }
-      },
-      "critical_features_missing": {
-        "description": "Remove miss distance, speed and both radial position uncertainties.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 194,
-            "false_positives": 16,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 16,
-            "confusion_matrix": [
-              [
-                194,
-                16
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.6595744680851063,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.5167092456194233,
-              0.778325561562281
-            ],
-            "f1": 0.7294117647058823,
-            "f2": 0.7788944723618091,
-            "balanced_accuracy": 0.8697994987468671,
-            "mcc": 0.6797524816806578,
-            "relative_cost": 156.0,
-            "pr_auc": 0.6584857848067103,
-            "roc_auc": 0.9051378446115288,
-            "brier": 0.09503297507762909
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.1887840182405,
-            "rmse_log10": 7.880105908656647,
-            "mae_probability": 1.1250416106186585e-06,
-            "rmse_probability": 4.793837114472283e-06,
-            "high_risk_mae_log10": 8.285155897757958,
-            "high_risk_rmse_log10": 9.732011533148123
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 216,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8709677419354839,
-            "coverage_95_ci": [
-              0.823521035287079,
-              0.9070973500320925
-            ],
-            "mean_width_log10": 25.48091018266949,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 89,
-            "MODEL_DISAGREEMENT": 33,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 29,
-            "true_negatives": 192,
-            "false_positives": 18,
-            "false_negatives": 9,
-            "missed_dangerous_events": 9,
-            "unnecessary_manoeuvre_proxy": 18,
-            "confusion_matrix": [
-              [
-                192,
-                18
-              ],
-              [
-                9,
-                29
-              ]
-            ],
-            "recall": 0.7631578947368421,
-            "precision": 0.6170212765957447,
-            "recall_95_ci": [
-              0.6079318763676066,
-              0.870062929829457
-            ],
-            "precision_95_ci": [
-              0.47426566956413974,
-              0.742093189035777
-            ],
-            "f1": 0.6823529411764706,
-            "f2": 0.7286432160804021,
-            "balanced_accuracy": 0.8387218045112782,
-            "mcc": 0.6226265530270477,
-            "relative_cost": 198.0,
-            "pr_auc": 0.685088976870529,
-            "roc_auc": 0.9068922305764412,
-            "brier": 0.09982069581747055
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.6073130149712345,
-            "rmse_log10": 8.346348378327866,
-            "mae_probability": 1.1721876006897884e-06,
-            "rmse_probability": 4.88250556510476e-06,
-            "high_risk_mae_log10": 10.645016209363387,
-            "high_risk_rmse_log10": 12.149255402709668
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 215,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8669354838709677,
-            "coverage_95_ci": [
-              0.8190189029450813,
-              0.9036579781858384
-            ],
-            "mean_width_log10": 25.646576517689883,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "MISSING_CRITICAL_FEATURES": 248,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 65,
-            "MODEL_DISAGREEMENT": 43,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        }
-      },
-      "controlled_noise": {
-        "description": "Add 0.15 dex risk noise and 5% multiplicative measurement noise.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 194,
-            "false_positives": 16,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 16,
-            "confusion_matrix": [
-              [
-                194,
-                16
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.6595744680851063,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.5167092456194233,
-              0.778325561562281
-            ],
-            "f1": 0.7294117647058823,
-            "f2": 0.7788944723618091,
-            "balanced_accuracy": 0.8697994987468671,
-            "mcc": 0.6797524816806578,
-            "relative_cost": 156.0,
-            "pr_auc": 0.6584857848067103,
-            "roc_auc": 0.9051378446115288,
-            "brier": 0.09503297507762909
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.1887840182405,
-            "rmse_log10": 7.880105908656647,
-            "mae_probability": 1.1250416106186585e-06,
-            "rmse_probability": 4.793837114472283e-06,
-            "high_risk_mae_log10": 8.285155897757958,
-            "high_risk_rmse_log10": 9.732011533148123
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 216,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8709677419354839,
-            "coverage_95_ci": [
-              0.823521035287079,
-              0.9070973500320925
-            ],
-            "mean_width_log10": 25.48091018266949,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 89,
-            "MODEL_DISAGREEMENT": 33,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 29,
-            "true_negatives": 193,
-            "false_positives": 17,
-            "false_negatives": 9,
-            "missed_dangerous_events": 9,
-            "unnecessary_manoeuvre_proxy": 17,
-            "confusion_matrix": [
-              [
-                193,
-                17
-              ],
-              [
-                9,
-                29
-              ]
-            ],
-            "recall": 0.7631578947368421,
-            "precision": 0.6304347826086957,
-            "recall_95_ci": [
-              0.6079318763676066,
-              0.870062929829457
-            ],
-            "precision_95_ci": [
-              0.48600096423390104,
-              0.7547624540916008
-            ],
-            "f1": 0.6904761904761905,
-            "f2": 0.7323232323232324,
-            "balanced_accuracy": 0.8411027568922306,
-            "mcc": 0.63221103249512,
-            "relative_cost": 197.0,
-            "pr_auc": 0.6680021737461124,
-            "roc_auc": 0.9055137844611529,
-            "brier": 0.09615883976221085
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.29054354547981,
-            "rmse_log10": 7.998766365164519,
-            "mae_probability": 1.1642772310056706e-06,
-            "rmse_probability": 4.835544092755274e-06,
-            "high_risk_mae_log10": 8.563585639156443,
-            "high_risk_rmse_log10": 9.927750981202175
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 214,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8629032258064516,
-            "coverage_95_ci": [
-              0.8145290612489959,
-              0.9002063156936717
-            ],
-            "mean_width_log10": 25.498845117000197,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 85,
-            "MODEL_DISAGREEMENT": 41,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 1,
-            "OUT_OF_DISTRIBUTION": 3
-          }
-        }
-      },
-      "single_message": {
-        "description": "Keep only the most recent eligible message.",
-        "unavailable_events": 0,
-        "clean_matched": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 31,
-            "true_negatives": 194,
-            "false_positives": 16,
-            "false_negatives": 7,
-            "missed_dangerous_events": 7,
-            "unnecessary_manoeuvre_proxy": 16,
-            "confusion_matrix": [
-              [
-                194,
-                16
-              ],
-              [
-                7,
-                31
-              ]
-            ],
-            "recall": 0.8157894736842105,
-            "precision": 0.6595744680851063,
-            "recall_95_ci": [
-              0.6658114192886906,
-              0.9077823481477856
-            ],
-            "precision_95_ci": [
-              0.5167092456194233,
-              0.778325561562281
-            ],
-            "f1": 0.7294117647058823,
-            "f2": 0.7788944723618091,
-            "balanced_accuracy": 0.8697994987468671,
-            "mcc": 0.6797524816806578,
-            "relative_cost": 156.0,
-            "pr_auc": 0.6584857848067103,
-            "roc_auc": 0.9051378446115288,
-            "brier": 0.09503297507762909
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 6.1887840182405,
-            "rmse_log10": 7.880105908656647,
-            "mae_probability": 1.1250416106186585e-06,
-            "rmse_probability": 4.793837114472283e-06,
-            "high_risk_mae_log10": 8.285155897757958,
-            "high_risk_rmse_log10": 9.732011533148123
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 216,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8709677419354839,
-            "coverage_95_ci": [
-              0.823521035287079,
-              0.9070973500320925
-            ],
-            "mean_width_log10": 25.48091018266949,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 89,
-            "MODEL_DISAGREEMENT": 33,
-            "SPARSE_HISTORY": 55,
-            "NEAR_DECISION_THRESHOLD": 2
-          }
-        },
-        "degraded": {
-          "events": 248,
-          "classification": {
-            "events": 248,
-            "high_risk_events": 38,
-            "true_positives": 30,
-            "true_negatives": 180,
-            "false_positives": 30,
-            "false_negatives": 8,
-            "missed_dangerous_events": 8,
-            "unnecessary_manoeuvre_proxy": 30,
-            "confusion_matrix": [
-              [
-                180,
-                30
-              ],
-              [
-                8,
-                30
-              ]
-            ],
-            "recall": 0.7894736842105263,
-            "precision": 0.5,
-            "recall_95_ci": [
-              0.6365422052467307,
-              0.8892520815700391
-            ],
-            "precision_95_ci": [
-              0.37735024241556087,
-              0.6226497575844392
-            ],
-            "f1": 0.6122448979591837,
-            "f2": 0.7075471698113207,
-            "balanced_accuracy": 0.8233082706766917,
-            "mcc": 0.5438682498292141,
-            "relative_cost": 190.0,
-            "pr_auc": 0.6363060512432572,
-            "roc_auc": 0.8770676691729323,
-            "brier": 0.08939334005117416
-          },
-          "regression": {
-            "events": 248,
-            "mae_log10": 7.689107187079978,
-            "rmse_log10": 8.946812176580348,
-            "mae_probability": 1.138443507449327e-06,
-            "rmse_probability": 4.805417768476874e-06,
-            "high_risk_mae_log10": 9.756329707305133,
-            "high_risk_rmse_log10": 10.790128073821732
-          },
-          "interval": {
-            "events": 248,
-            "covered_events": 213,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8588709677419355,
-            "coverage_95_ci": [
-              0.8100510686356946,
-              0.8967428041187212
-            ],
-            "mean_width_log10": 25.659322688153864,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 248,
-          "warning_counts": {
-            "SPARSE_HISTORY": 248,
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 248,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 84,
-            "MODEL_DISAGREEMENT": 45,
-            "NEAR_DECISION_THRESHOLD": 3
-          }
-        }
-      },
-      "stale_history": {
-        "description": "Remove messages in the first 24 hours before the prediction cutoff.",
-        "unavailable_events": 32,
-        "clean_matched": {
-          "events": 216,
-          "classification": {
-            "events": 216,
-            "high_risk_events": 29,
-            "true_positives": 26,
-            "true_negatives": 175,
-            "false_positives": 12,
-            "false_negatives": 3,
-            "missed_dangerous_events": 3,
-            "unnecessary_manoeuvre_proxy": 12,
-            "confusion_matrix": [
-              [
-                175,
-                12
-              ],
-              [
-                3,
-                26
-              ]
-            ],
-            "recall": 0.896551724137931,
-            "precision": 0.6842105263157895,
-            "recall_95_ci": [
-              0.7361491890922676,
-              0.964185108649322
-            ],
-            "precision_95_ci": [
-              0.5254424010939089,
-              0.8091539632440354
-            ],
-            "f1": 0.7761194029850746,
-            "f2": 0.8441558441558441,
-            "balanced_accuracy": 0.9161903005716393,
-            "mcc": 0.7453151566063669,
-            "relative_cost": 72.0,
-            "pr_auc": 0.700059835072669,
-            "roc_auc": 0.9411764705882353,
-            "brier": 0.07955249398946762
-          },
-          "regression": {
-            "events": 216,
-            "mae_log10": 6.038716273915899,
-            "rmse_log10": 7.7360228390791566,
-            "mae_probability": 1.1022583023028862e-06,
-            "rmse_probability": 4.942422541779357e-06,
-            "high_risk_mae_log10": 7.695185485217489,
-            "high_risk_rmse_log10": 9.32287294145347
-          },
-          "interval": {
-            "events": 216,
-            "covered_events": 188,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.8703703703703703,
-            "coverage_95_ci": [
-              0.8190279511215711,
-              0.9087692571861598
-            ],
-            "mean_width_log10": 25.512202032377584,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 216,
-          "warning_counts": {
-            "STALE_RISK": 21,
-            "WIDE_PREDICTION_INTERVAL": 216,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 71,
-            "MODEL_DISAGREEMENT": 24,
-            "SPARSE_HISTORY": 31,
-            "NEAR_DECISION_THRESHOLD": 1
-          }
-        },
-        "degraded": {
-          "events": 216,
-          "classification": {
-            "events": 216,
-            "high_risk_events": 29,
-            "true_positives": 27,
-            "true_negatives": 155,
-            "false_positives": 32,
-            "false_negatives": 2,
-            "missed_dangerous_events": 2,
-            "unnecessary_manoeuvre_proxy": 32,
-            "confusion_matrix": [
-              [
-                155,
-                32
-              ],
-              [
-                2,
-                27
-              ]
-            ],
-            "recall": 0.9310344827586207,
-            "precision": 0.4576271186440678,
-            "recall_95_ci": [
-              0.7803541984972486,
-              0.980878733830566
-            ],
-            "precision_95_ci": [
-              0.33701305851856217,
-              0.5834216338989621
-            ],
-            "f1": 0.6136363636363636,
-            "f2": 0.7714285714285715,
-            "balanced_accuracy": 0.8799557440531072,
-            "mcc": 0.5814427775836591,
-            "relative_cost": 72.0,
-            "pr_auc": 0.6373093651219912,
-            "roc_auc": 0.9170200995758805,
-            "brier": 0.07089322805404663
-          },
-          "regression": {
-            "events": 216,
-            "mae_log10": 9.361375615462348,
-            "rmse_log10": 11.198733227670191,
-            "mae_probability": 5.2510675592420305e-06,
-            "rmse_probability": 4.7213197612119075e-05,
-            "high_risk_mae_log10": 5.2772781570849165,
-            "high_risk_rmse_log10": 7.14199805464009
-          },
-          "interval": {
-            "events": 216,
-            "covered_events": 144,
-            "target_coverage": 0.9,
-            "empirical_coverage": 0.6666666666666666,
-            "coverage_95_ci": [
-              0.6013721533218833,
-              0.7261365904165954
-            ],
-            "mean_width_log10": 24.775198185050204,
-            "median_width_log10": 25.913438371718783
-          },
-          "human_review_events": 216,
-          "warning_counts": {
-            "STALE_RISK": 216,
-            "WIDE_PREDICTION_INTERVAL": 216,
-            "INTERVAL_CROSSES_RISK_THRESHOLD": 148,
-            "MODEL_DISAGREEMENT": 56,
-            "SPARSE_HISTORY": 90,
-            "NEAR_DECISION_THRESHOLD": 4
+            "INTERVAL_CROSSES_RISK_THRESHOLD": 62,
+            "SPARSE_HISTORY": 50
           }
         }
       }
