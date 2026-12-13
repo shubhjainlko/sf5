@@ -24,11 +24,33 @@ export function ContextBreadcrumb({
   onSelectEvent,
   showEventContext = true,
 }: ContextBreadcrumbProps) {
+  const fallbackLow =
+    events.find((e) => e.decision === "SAFE" && e.stability_status === "FIRM")?.event_id ??
+    events[0]?.event_id ??
+    null;
+  const fallbackRising =
+    events.find((e) => e.decision === "MANOEUVRE")?.event_id ??
+    events[0]?.event_id ??
+    null;
+  const fallbackFragile =
+    events.find((e) => e.stability_status !== "FIRM")?.event_id ??
+    events[1]?.event_id ??
+    events[0]?.event_id ??
+    null;
+
   const presets = [
-    { label: "Rising Risk", id: curatedDemos.rising_risk_event_id },
-    { label: "Fragile Review", id: curatedDemos.fragile_event_id },
-    { label: "Low Risk", id: curatedDemos.low_risk_event_id },
-  ].filter((p): p is { label: string; id: string } => Boolean(p.id));
+    { key: "low_risk", label: "1: No Manoeuvre", id: curatedDemos.low_risk_event_id ?? fallbackLow },
+    {
+      key: "rising_risk",
+      label: "2: Manoeuvre / Baseline Miss",
+      id: curatedDemos.rising_risk_event_id ?? fallbackRising,
+    },
+    {
+      key: "fragile",
+      label: "3: Fragile / Slider Flip",
+      id: curatedDemos.fragile_event_id ?? fallbackFragile,
+    },
+  ].filter((p): p is { key: string; label: string; id: string } => Boolean(p.id));
 
   const tcaUrgencyClasses =
     selectedSummary && selectedSummary.latest_time_to_tca <= 2.1
@@ -72,13 +94,14 @@ export function ContextBreadcrumb({
       </div>
 
       {showEventContext && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" data-testid="demo-presets-bar">
           {presets.map((preset) => {
             const active = preset.id === selectedEventId;
             return (
               <button
-                key={preset.label}
+                key={preset.key}
                 type="button"
+                data-testid={`preset-btn-${preset.key}`}
                 onClick={() => onSelectEvent(preset.id)}
                 className={`min-h-[36px] rounded-xl border px-3 text-xs font-semibold transition ${
                   active

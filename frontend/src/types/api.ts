@@ -85,6 +85,7 @@ export interface CuratedDemos {
   low_risk_event_id: string | null;
   rising_risk_event_id: string | null;
   fragile_event_id: string | null;
+  sources?: Record<string, string> | null;
 }
 
 export interface EventListResponse {
@@ -112,6 +113,7 @@ export interface EventDetailResponse {
   dropped_post_cutoff_rows: number;
   model_version: string;
   data_hash: string;
+  review_flag?: boolean;
 }
 
 export interface EventReplayResponse {

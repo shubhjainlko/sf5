@@ -61,7 +61,8 @@ export function getStabilityBadgeClasses(status: StabilityStatusType, outlined =
 export function computeConfidenceReadout(
   probability: number,
   threshold: number,
-  stabilityPassed: number
+  stabilityPassed: number,
+  stabilityStatus?: StabilityStatusType
 ): ConfidenceReadout {
   const safeThreshold = Math.max(0.001, Math.min(0.99, threshold));
   const separationRatio =
@@ -70,9 +71,22 @@ export function computeConfidenceReadout(
       : (safeThreshold - probability) / safeThreshold;
   const stabilityWeight = Math.max(0, Math.min(5, stabilityPassed)) / 5;
   const rawScore = 0.55 * Math.min(1, Math.sqrt(Math.max(0, separationRatio))) + 0.45 * stabilityWeight;
-  const percent = Math.round(Math.max(35, Math.min(99, rawScore * 100)));
+  let percent = Math.round(Math.max(35, Math.min(99, rawScore * 100)));
 
-  if (percent >= 80 && stabilityPassed >= 4) {
+  let band: "HIGH" | "MEDIUM" | "LOW" =
+    percent >= 80 && stabilityPassed >= 4 ? "HIGH" : percent >= 60 ? "MEDIUM" : "LOW";
+
+  if (stabilityStatus === "FRAGILE" || stabilityStatus === "BORDERLINE") {
+    if (band === "HIGH") {
+      band = "MEDIUM";
+      percent = Math.min(percent, 74);
+    } else if (band === "MEDIUM") {
+      band = "LOW";
+      percent = Math.min(percent, 55);
+    }
+  }
+
+  if (band === "HIGH") {
     return {
       label: "HIGH",
       percent,
@@ -80,7 +94,7 @@ export function computeConfidenceReadout(
       textColorClass: "text-[#0F766E] dark:text-[#2BB3A8]",
     };
   }
-  if (percent >= 60) {
+  if (band === "MEDIUM") {
     return {
       label: "MEDIUM",
       percent,

@@ -58,16 +58,20 @@ import { SettingsView } from "./views/SettingsView";
 
 function ReplayShellRoute({
   detail,
+  curatedDemos,
   loading,
   apiOnline,
   isMockMode,
+  onSelectEvent,
   onReplayRevealed,
   renderShell,
 }: {
   detail: EventDetailResponse | null;
+  curatedDemos: CuratedDemos;
   loading: boolean;
   apiOnline: boolean;
   isMockMode: boolean;
+  onSelectEvent: (eventId: string) => void;
   onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
   renderShell: (node: React.ReactNode) => React.ReactNode;
 }) {
@@ -76,9 +80,11 @@ function ReplayShellRoute({
   const view = (
     <MissionReplayView
       detail={detail}
+      curatedDemos={curatedDemos}
       loading={loading}
       apiOnline={apiOnline}
       isMockMode={isMockMode}
+      onSelectEvent={onSelectEvent}
       onReplayRevealed={onReplayRevealed}
     />
   );
@@ -639,23 +645,34 @@ export function App() {
       <Route
         path="/dashboard"
         element={renderDashboardShell(
-          <MissionControlView
-            events={events}
-            selectedEventId={selectedEventId}
-            detail={detail}
-            totalEvents={totalEvents}
-            manoeuvreCount={manoeuvreCount}
-            flaggedCount={flaggedCount}
-            filter={filter}
-            search={search}
-            apiOnline={apiOnline}
-            isMockMode={mockMode}
-            deferredEventIds={deferredEventIds}
-            onSelectEvent={setSelectedEventId}
-            onFilterChange={setFilter}
-            onSearchChange={setSearch}
-            onBulkApproveSafe={handleBulkApproveSafe}
-          />,
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Monitor"
+              pageLabel="Mission Control"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+            />
+            <MissionControlView
+              events={events}
+              selectedEventId={selectedEventId}
+              detail={detail}
+              totalEvents={totalEvents}
+              manoeuvreCount={manoeuvreCount}
+              flaggedCount={flaggedCount}
+              filter={filter}
+              search={search}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+              deferredEventIds={deferredEventIds}
+              onSelectEvent={setSelectedEventId}
+              onFilterChange={setFilter}
+              onSearchChange={setSearch}
+              onBulkApproveSafe={handleBulkApproveSafe}
+            />
+          </div>,
           "dashboard-home"
         )}
       />
@@ -907,9 +924,11 @@ export function App() {
         path="/dashboard/replay"
         element={<ReplayShellRoute
           detail={detail}
+          curatedDemos={curatedDemos}
           loading={loadingDetail}
           apiOnline={apiOnline}
           isMockMode={mockMode}
+          onSelectEvent={setSelectedEventId}
           onReplayRevealed={handleReplayRevealed}
           renderShell={(node) =>
             renderDashboardShell(

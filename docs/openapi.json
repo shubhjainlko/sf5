@@ -253,6 +253,24 @@
               "default": true,
               "title": "Include Explanation"
             }
+          },
+          {
+            "name": "cost_ratio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000000.0,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cost Ratio"
+            }
           }
         ],
         "responses": {
@@ -4080,6 +4098,43 @@
         ],
         "title": "DataQuality"
       },
+      "DemoPresets": {
+        "properties": {
+          "low_risk": {
+            "type": "string",
+            "title": "Low Risk"
+          },
+          "rising_risk": {
+            "type": "string",
+            "title": "Rising Risk"
+          },
+          "fragile": {
+            "type": "string",
+            "title": "Fragile"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low_risk",
+          "rising_risk",
+          "fragile"
+        ],
+        "title": "DemoPresets"
+      },
       "DevelopmentReviewAnalysis": {
         "properties": {
           "review_rules": {
@@ -4360,6 +4415,16 @@
           "limit": {
             "type": "integer",
             "title": "Limit"
+          },
+          "demo_presets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemoPresets"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "items": {
             "items": {
@@ -5894,6 +5959,13 @@
             "type": "string",
             "const": "final_recorded_cdm_risk",
             "title": "Target"
+          },
+          "post_cutoff_cdms": {
+            "items": {
+              "$ref": "#/components/schemas/RiskObservation"
+            },
+            "type": "array",
+            "title": "Post Cutoff Cdms"
           }
         },
         "type": "object",
@@ -6556,6 +6628,11 @@
           },
           "review": {
             "$ref": "#/components/schemas/PredictionReview"
+          },
+          "review_flag": {
+            "type": "boolean",
+            "title": "Review Flag",
+            "default": false
           }
         },
         "type": "object",

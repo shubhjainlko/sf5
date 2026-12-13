@@ -7,6 +7,8 @@ import { ThemeProvider } from "../../context/ThemeContext";
 import { MOCK_EVALUATION, MOCK_EVENT_DETAILS } from "../../mocks/sampleEvents";
 import type { AuditLogEntry } from "../../types/api";
 import { AuditLogView } from "../../views/AuditLogView";
+import { ContextBreadcrumb } from "../layout/ContextBreadcrumb";
+import { computeConfidenceReadout } from "../../utils/format";
 import { TradeoffSlider } from "./TradeoffSlider";
 import { VerdictCard } from "./VerdictCard";
 
@@ -173,5 +175,42 @@ describe("Decision sign-off, operating curve, and deduplicated audit views", () 
     await waitFor(() => {
       expect(screen.getAllByText(/Verified/i).length).toBeGreaterThan(0);
     });
+  });
+
+  it("demotes confidence band when stability is FRAGILE and renders 3 dynamic demo preset buttons", () => {
+    const firm = computeConfidenceReadout(0.00005, 0.0476, 5, "FIRM");
+    const fragile = computeConfidenceReadout(0.00005, 0.0476, 5, "FRAGILE");
+    expect(firm.label).toBe("HIGH");
+    expect(fragile.label).toBe("MEDIUM");
+
+    const onSelectEvent = vi.fn();
+    render(
+      <MemoryRouter>
+        <ContextBreadcrumb
+          sectionGroup="Monitor"
+          pageLabel="Mission Control"
+          events={[MOCK_EVENT_DETAILS["EVT-00042"]!.summary]}
+          curatedDemos={{
+            low_risk_event_id: "860",
+            rising_risk_event_id: "EVT-DEMO-THREAT",
+            fragile_event_id: "7477",
+          }}
+          selectedEventId="EVT-DEMO-THREAT"
+          selectedSummary={MOCK_EVENT_DETAILS["EVT-00042"]!.summary}
+          onSelectEvent={onSelectEvent}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("preset-btn-low_risk").textContent).toContain("1: No Manoeuvre (860)");
+    expect(screen.getByTestId("preset-btn-rising_risk").textContent).toContain(
+      "2: Manoeuvre / Baseline Miss (EVT-DEMO-THREAT)"
+    );
+    expect(screen.getByTestId("preset-btn-fragile").textContent).toContain(
+      "3: Fragile / Slider Flip (7477)"
+    );
+
+    fireEvent.click(screen.getByTestId("preset-btn-fragile"));
+    expect(onSelectEvent).toHaveBeenCalledWith("7477");
   });
 });

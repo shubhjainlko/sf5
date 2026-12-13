@@ -12,27 +12,47 @@ import { SceneSwitcher } from "../components/replay/SceneSwitcher";
 import { StageRail } from "../components/replay/StageRail";
 import { VerdictCard } from "../components/replay/VerdictCard";
 import { DecisionRibbon } from "../components/analytics/DecisionRibbon";
-import type { EventDetailResponse } from "../types/api";
+import type { CuratedDemos, EventDetailResponse } from "../types/api";
+import type { ReplaySceneId } from "../replay/types";
 
 interface MissionReplayViewProps {
   detail?: EventDetailResponse | null;
+  curatedDemos?: CuratedDemos | null;
   loading?: boolean;
   apiOnline?: boolean;
   isMockMode?: boolean;
+  onSelectEvent?: (eventId: string) => void;
   onReplayRevealed?: (eventId: string, finalRisk: number, modelVersion: string) => void;
+}
+
+function resolveSceneForEvent(
+  eventId: string,
+  detail: EventDetailResponse | null,
+  curatedDemos: CuratedDemos | null
+): ReplaySceneId {
+  if (eventId === curatedDemos?.low_risk_event_id) return "harmless_pass";
+  if (eventId === curatedDemos?.fragile_event_id) return "uncertain_fragile";
+  if (eventId === curatedDemos?.rising_risk_event_id) return "rising_threat";
+  if (detail && detail.summary.stability_status !== "FIRM") return "uncertain_fragile";
+  if (detail && detail.summary.decision === "MANOEUVRE") return "rising_threat";
+  return "harmless_pass";
 }
 
 export function MissionReplayView({
   detail = null,
+  curatedDemos = null,
   loading: _loading = false,
   apiOnline: _apiOnline = false,
   isMockMode: _isMockMode = false,
+  onSelectEvent,
   onReplayRevealed,
 }: MissionReplayViewProps) {
   const [searchParams] = useSearchParams();
   const isRecordingParam = searchParams.get("record") === "1";
 
   const payload = useReplayStore((s) => s.payload);
+  const storeEventId = useReplayStore((s) => s.eventId);
+  const storeLoading = useReplayStore((s) => s.loading);
   const tDays = useReplayStore((s) => s.tDays);
   const mode = useReplayStore((s) => s.mode);
   const burnApproved = useReplayStore((s) => s.burnApproved);
@@ -66,15 +86,22 @@ export function MissionReplayView({
     }
   }, [isRecordingParam, revealedOutcome, payload, onReplayRevealed]);
 
-  // Initial load on Interactive / Presentation entry
+  // Keep Replay synced to active selected event or fallback curated rising-risk demo
   useEffect(() => {
-    if (isRecordingParam) return;
-    if (!payload) {
-      void loadScene("rising_threat", {
+    if (isRecordingParam || storeLoading) return;
+    const activeEventId = detail?.summary.event_id ?? curatedDemos?.rising_risk_event_id ?? null;
+    if (activeEventId && storeEventId !== activeEventId) {
+      const targetScene = resolveSceneForEvent(activeEventId, detail, curatedDemos);
+      void loadScene(targetScene, {
+        eventIdOverride: activeEventId,
         autoplay: false,
       });
+      return;
     }
-  }, [isRecordingParam, payload, loadScene]);
+    if (!payload && !activeEventId) {
+      void loadScene("rising_threat", { autoplay: false });
+    }
+  }, [isRecordingParam, storeLoading, storeEventId, detail, curatedDemos, payload, loadScene]);
 
   // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, MIN_TDAYS], 1/2/3)
   useEffect(() => {
@@ -95,18 +122,24 @@ export function MissionReplayView({
         const state = useReplayStore.getState();
         setTDays(Math.max(MIN_TDAYS, state.tDays - 0.35));
       } else if (event.key === "1") {
-        void loadScene("rising_threat", { autoplay: true });
+        const id = curatedDemos?.low_risk_event_id;
+        if (id) onSelectEvent?.(id);
+        void loadScene("harmless_pass", { eventIdOverride: id ?? undefined, autoplay: true });
       } else if (event.key === "2") {
-        void loadScene("harmless_pass", { autoplay: true });
+        const id = curatedDemos?.rising_risk_event_id;
+        if (id) onSelectEvent?.(id);
+        void loadScene("rising_threat", { eventIdOverride: id ?? undefined, autoplay: true });
       } else if (event.key === "3") {
-        void loadScene("uncertain_fragile", { autoplay: true });
+        const id = curatedDemos?.fragile_event_id;
+        if (id) onSelectEvent?.(id);
+        void loadScene("uncertain_fragile", { eventIdOverride: id ?? undefined, autoplay: true });
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isRecordingParam, togglePlay, setTDays, loadScene]);
+  }, [isRecordingParam, togglePlay, setTDays, loadScene, curatedDemos, onSelectEvent]);
 
   const frame = useMemo(() => {
     if (!payload) return null;
@@ -125,7 +158,7 @@ export function MissionReplayView({
 
   return (
     <div className="space-y-4">
-      <SceneSwitcher />
+      <SceneSwitcher curatedDemos={curatedDemos} onSelectEvent={onSelectEvent} />
 
       {escalatePaused && (
         <div

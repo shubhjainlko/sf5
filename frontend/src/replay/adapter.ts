@@ -67,11 +67,12 @@ export function buildReplayPayloadFromBackend(
   const conf = computeConfidenceReadout(
     detail.summary.manoeuvre_probability,
     detail.decision_threshold,
-    detail.summary.stability_passed
+    detail.summary.stability_passed,
+    detail.summary.stability_status
   );
 
   const stabilityTotal = Math.max(5, detail.stability.checks.length || 5);
-  const reviewFlag = detail.summary.stability_status !== "FIRM";
+  const reviewFlag = detail.review_flag ?? detail.summary.stability_status !== "FIRM";
 
   return {
     event_id: detail.summary.event_id,

@@ -308,6 +308,7 @@ class Prediction(BaseModel):
     audit_id: int
     stability: StabilitySummary | None = None
     review: PredictionReview
+    review_flag: bool = False
 
 
 class OperatorDecisionRequest(BaseModel):
@@ -403,20 +404,20 @@ class EventItem(BaseModel):
     priority_score: Probability | None = None
 
 
+class DemoPresets(BaseModel):
+    low_risk: str
+    rising_risk: str
+    fragile: str
+    sources: dict[str, str] | None = None
+
+
 class EventPage(BaseModel):
     horizon_hours: Horizon
     total: int
     offset: int
     limit: int
+    demo_presets: DemoPresets | None = None
     items: list[EventItem]
-
-
-class Replay(BaseModel):
-    history: EventHistory
-    baseline_final_risk_log10: float
-    baseline_final_risk_probability: Probability
-    prediction: Prediction
-    outcome_url: str
 
 
 class Outcome(BaseModel):
@@ -427,6 +428,15 @@ class Outcome(BaseModel):
     dangerous: bool
     physical_risk_threshold_log10: float
     target: Literal["final_recorded_cdm_risk"]
+    post_cutoff_cdms: list[RiskObservation] = Field(default_factory=list)
+
+
+class Replay(BaseModel):
+    history: EventHistory
+    baseline_final_risk_log10: float
+    baseline_final_risk_probability: Probability
+    prediction: Prediction
+    outcome_url: str
 
 
 class ForecastItem(BaseModel):

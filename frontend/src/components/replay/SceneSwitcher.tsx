@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { DEMO_CONFIG } from "../../replay/adapter";
 import { useReplayStore } from "../../replay/useReplayStore";
 import type { CameraShot, ReplaySceneId } from "../../replay/types";
+import type { CuratedDemos } from "../../types/api";
 
 const CAMERA_SHOTS: ReadonlyArray<{ id: CameraShot; label: string }> = [
   { id: "establishing", label: "Establishing" },
@@ -18,8 +19,20 @@ const SCENE_ORDER: readonly ReplaySceneId[] = [
   "uncertain_fragile",
 ];
 
-export function SceneSwitcher() {
+const SCENE_LABELS: Record<ReplaySceneId, string> = {
+  rising_threat: "2: Manoeuvre / Baseline Miss",
+  harmless_pass: "1: No Manoeuvre",
+  uncertain_fragile: "3: Fragile / Slider Flip",
+};
+
+interface SceneSwitcherProps {
+  curatedDemos?: CuratedDemos | null;
+  onSelectEvent?: (eventId: string) => void;
+}
+
+export function SceneSwitcher({ curatedDemos = null, onSelectEvent }: SceneSwitcherProps) {
   const scene = useReplayStore((s) => s.scene);
+  const storeEventId = useReplayStore((s) => s.eventId);
   const mode = useReplayStore((s) => s.mode);
   const cameraShot = useReplayStore((s) => s.cameraShot);
   const freeOrbit = useReplayStore((s) => s.freeOrbit);
@@ -39,13 +52,22 @@ export function SceneSwitcher() {
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Curated Held-Out Scenes">
         {SCENE_ORDER.map((id, index) => {
           const meta = DEMO_CONFIG.scenes[id];
-          const active = scene === id;
+          const resolvedId =
+            (id === "rising_threat"
+              ? curatedDemos?.rising_risk_event_id
+              : id === "harmless_pass"
+                ? curatedDemos?.low_risk_event_id
+                : curatedDemos?.fragile_event_id) ?? meta.event_id;
+          const active = scene === id || storeEventId === resolvedId;
           return (
             <button
               key={id}
               type="button"
               data-testid={`scene-btn-${id}`}
-              onClick={() => void loadScene(id, { autoplay: true })}
+              onClick={() => {
+                onSelectEvent?.(resolvedId);
+                void loadScene(id, { eventIdOverride: resolvedId, autoplay: true });
+              }}
               className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 font-mono text-xs font-semibold transition ${
                 active
                   ? "border-[#22D3EE] bg-[#22D3EE]/15 text-[#F1F5F9]"
@@ -55,8 +77,8 @@ export function SceneSwitcher() {
               <span className="rounded bg-[#1B2A44] px-1.5 py-0.5 text-[10px] text-[#22D3EE]">
                 {index + 1}
               </span>
-              <span>{meta.label}</span>
-              <span className="hidden opacity-75 sm:inline">({meta.event_id})</span>
+              <span>{SCENE_LABELS[id]}</span>
+              <span className="hidden opacity-75 sm:inline">({resolvedId})</span>
             </button>
           );
         })}

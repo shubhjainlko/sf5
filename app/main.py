@@ -5,17 +5,29 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from typing import Annotated
+
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.api import Backend, router
+from app.api import (
+    Backend,
+    HorizonQuery,
+    event as event_endpoint,
+    event_stability as event_stability_endpoint,
+    events as events_endpoint,
+    outcome as outcome_endpoint,
+    replay as replay_endpoint,
+    router,
+    simulate_stability as simulate_stability_endpoint,
+)
 from app.errors import ServiceError
 from app.ingest import CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS
 from app.limits import RequestBodyLimit
-from app.schemas import Health
+from app.schemas import EventId, Health
 from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +127,30 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
     application.add_api_route("/api/leadtime/run", router.routes[-3].endpoint, methods=["POST"], include_in_schema=False)
     application.add_api_route("/api/leadtime/summary", router.routes[-2].endpoint, methods=["GET"], include_in_schema=False)
     application.add_api_route("/api/events/{event_id}/leadtime", router.routes[-1].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events", events_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}", event_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/stability", event_stability_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/replay", replay_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/outcome", outcome_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/stability", simulate_stability_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/replay/{event_id}/outcome", outcome_endpoint, methods=["GET"], include_in_schema=False)
+
+    @application.get("/api/replay/{event_id}", include_in_schema=False)
+    def replay_alias(
+        backend: Backend,
+        event_id: EventId,
+        horizon_hours: HorizonQuery = 48,
+        reveal: bool = False,
+    ):
+        payload = replay_endpoint(backend, event_id, horizon_hours)
+        if reveal:
+            payload["revealed_outcome"] = backend.outcome(event_id, payload["prediction"]["audit_id"])
+        return payload
+
+    @application.get("/api/stability", include_in_schema=False)
+    def stability_query_alias(backend: Backend, event_id: Annotated[EventId, Query(...)], horizon_hours: HorizonQuery = 48):
+        return event_stability_endpoint(backend, event_id, horizon_hours)
+
     return application
 
 

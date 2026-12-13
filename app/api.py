@@ -78,8 +78,9 @@ def events(backend: Backend, horizon_hours: HorizonQuery = 48,
 
 @router.get("/events/{event_id}", response_model=Prediction, tags=["Predictions"])
 def event(backend: Backend, event_id: EventId, horizon_hours: HorizonQuery = 48,
-          include_explanation: bool = True):
-    return backend.prediction(event_id, horizon_hours, include_explanation)
+          include_explanation: bool = True,
+          cost_ratio: Annotated[float | None, Query(gt=0, le=1e6)] = None):
+    return backend.prediction(event_id, horizon_hours, include_explanation, cost_ratio=cost_ratio)
 
 
 @router.get("/events/{event_id}/history", response_model=EventHistory, tags=["Catalog"])

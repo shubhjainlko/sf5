@@ -48,7 +48,8 @@ export function VerdictCard({
   const confidence = computeConfidenceReadout(
     summary.manoeuvre_probability,
     decisionThreshold,
-    summary.stability_passed
+    summary.stability_passed,
+    summary.stability_status
   );
 
   const radius = 26;

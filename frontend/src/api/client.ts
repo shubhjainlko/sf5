@@ -53,10 +53,10 @@ const API_BASE_URL =
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 const DEFAULT_HORIZON_HOURS = 48;
-const CURATED_DEMO_IDS = {
-  low_risk_event_id: "6124",
-  rising_risk_event_id: "11953",
-  fragile_event_id: "5427",
+const FALLBACK_DEMO_IDS = {
+  low_risk_event_id: "860",
+  rising_risk_event_id: "EVT-DEMO-THREAT",
+  fragile_event_id: "7477",
 };
 
 const SCENARIO_LABELS: Record<string, string> = {
@@ -144,6 +144,12 @@ interface BackendEventListResponse {
   total: number;
   offset: number;
   limit: number;
+  demo_presets?: {
+    low_risk: string;
+    rising_risk: string;
+    fragile: string;
+    sources?: Record<string, string> | null;
+  } | null;
   items: BackendEventListItem[];
 }
 
@@ -180,6 +186,7 @@ interface BackendPrediction {
   unnecessary_cost: number;
   data_quality_warnings?: string[];
   human_review_required: boolean;
+  review_flag?: boolean;
   model_version: string;
   explanation?: {
     main_contributing_factors?: BackendExplanationFactor[];
@@ -239,6 +246,7 @@ interface BackendOutcome {
   dangerous: boolean;
   physical_risk_threshold_log10: number;
   target: string;
+  post_cutoff_cdms?: BackendHistoryItem[];
 }
 
 interface BackendAuditItem {
@@ -698,11 +706,7 @@ function summaryFromListItem(
 
   const approxProb = item.priority_score ?? (item.latest_risk_elevated ? 0.72 : 0.02);
   const approxStatus: StabilityStatusType =
-    item.event_id === CURATED_DEMO_IDS.fragile_event_id
-      ? "FRAGILE"
-      : item.eligible_cdm_count <= 2
-        ? "BORDERLINE"
-        : "FIRM";
+    item.eligible_cdm_count <= 2 ? "BORDERLINE" : "FIRM";
   return {
     event_id: item.event_id,
     cdm_count: item.eligible_cdm_count,
@@ -715,8 +719,8 @@ function summaryFromListItem(
     decision: decisionFromProbability(approxProb, threshold),
     risk_tier: riskTierFromLog10(item.latest_observed_risk_log10),
     stability_status: approxStatus,
-    stability_score: approxStatus === "FRAGILE" ? 0.5 : 1.0,
-    stability_passed: approxStatus === "FRAGILE" ? 3 : 6,
+    stability_score: approxStatus === "BORDERLINE" ? 0.75 : 1.0,
+    stability_passed: approxStatus === "BORDERLINE" ? 4 : 6,
     actual_final_risk: null,
     priority_rank: item.priority_rank ?? null,
     priority_score: item.priority_score ?? null,
@@ -790,18 +794,43 @@ export async function fetchEvents(params: {
       ? thresholdFromCostRatio(params.costRatio)
       : model48?.decision_threshold ?? 0.2093;
 
+  const backendPresets = listRes.demo_presets ?? null;
+  const fallbackManoeuvre =
+    listRes.items.find((i) => i.latest_risk_elevated || (i.priority_score ?? 0) >= threshold)?.event_id ??
+    listRes.items[0]?.event_id ??
+    FALLBACK_DEMO_IDS.rising_risk_event_id;
+  const fallbackSafe =
+    listRes.items.find((i) => !i.latest_risk_elevated && i.eligible_cdm_count >= 5)?.event_id ??
+    listRes.items[0]?.event_id ??
+    FALLBACK_DEMO_IDS.low_risk_event_id;
+  const fallbackFragile =
+    listRes.items.find((i) => (i.priority_score ?? 0) >= 0.018 && (i.priority_score ?? 0) <= 0.075)?.event_id ??
+    listRes.items[1]?.event_id ??
+    listRes.items[0]?.event_id ??
+    FALLBACK_DEMO_IDS.fragile_event_id;
+
+  const resolvedDemos = {
+    low_risk_event_id: backendPresets?.low_risk ?? fallbackSafe,
+    rising_risk_event_id: backendPresets?.rising_risk ?? fallbackManoeuvre,
+    fragile_event_id: backendPresets?.fragile ?? fallbackFragile,
+    sources: backendPresets?.sources ?? null,
+  };
+
   const itemsMap = new Map<string, BackendEventListItem>();
 
-  // Ensure the 3 verified ESA curated demo events stay visible at top of an unfiltered queue
+  // Keep the 3 backend-selected demo presets (and baseline tour fixtures) pinned in an unfiltered queue
   if (params.search.trim().length === 0 && (params.filter === "all" || params.filter === "flagged")) {
-    const pinnedIds =
+    const rawPinned =
       params.filter === "flagged"
-        ? [CURATED_DEMO_IDS.fragile_event_id, CURATED_DEMO_IDS.rising_risk_event_id]
+        ? [resolvedDemos.fragile_event_id, resolvedDemos.rising_risk_event_id]
         : [
-            CURATED_DEMO_IDS.rising_risk_event_id,
-            CURATED_DEMO_IDS.fragile_event_id,
-            CURATED_DEMO_IDS.low_risk_event_id,
+            resolvedDemos.rising_risk_event_id,
+            resolvedDemos.fragile_event_id,
+            resolvedDemos.low_risk_event_id,
+            "11953",
+            "6124",
           ];
+    const pinnedIds = Array.from(new Set(rawPinned.filter((id): id is string => Boolean(id))));
     const pinnedResponses = await Promise.all(
       pinnedIds.map((id) =>
         requestJson<BackendEventListResponse>(
@@ -824,9 +853,21 @@ export async function fetchEvents(params: {
     }
   }
 
-  let summaries = Array.from(itemsMap.values()).map((item) =>
-    summaryFromListItem(item, threshold)
-  );
+  let summaries = Array.from(itemsMap.values()).map((item) => {
+    const baseSummary = summaryFromListItem(item, threshold);
+    if (
+      item.event_id === resolvedDemos.fragile_event_id &&
+      !rawDetailCache.has(item.event_id)
+    ) {
+      return {
+        ...baseSummary,
+        stability_status: "FRAGILE" as const,
+        stability_score: 0.4,
+        stability_passed: 2,
+      };
+    }
+    return baseSummary;
+  });
   if (params.filter === "flagged") {
     summaries = summaries.filter((ev) => ev.stability_status !== "FIRM" || ev.cdm_count <= 3);
   }
@@ -841,8 +882,8 @@ export async function fetchEvents(params: {
     cutoff_days: (dashboard.default_horizon_hours ?? 48) / 24.0,
     decision_threshold: threshold,
     cost_ratio: params.costRatio ?? 20,
-    pitch_demo_event_id: CURATED_DEMO_IDS.rising_risk_event_id,
-    curated_demos: CURATED_DEMO_IDS,
+    pitch_demo_event_id: resolvedDemos.rising_risk_event_id,
+    curated_demos: resolvedDemos,
     events: summaries.slice(0, safeLimit),
   };
 }
@@ -973,6 +1014,7 @@ export async function fetchEventDetail(
     dropped_post_cutoff_rows: 0,
     model_version: prediction.model_version,
     data_hash: dataHash,
+    review_flag: prediction.review_flag ?? stabilityReport.status !== "FIRM",
   };
 }
 
@@ -991,9 +1033,13 @@ export async function fetchEventReplay(eventId: string): Promise<EventReplayResp
     `/api/v1/events/${encodeURIComponent(eventId)}/outcome${query}`
   );
 
+  const postCdms = outcome.post_cutoff_cdms
+    ? mapHistoryItems(outcome.post_cutoff_cdms, outcome.physical_risk_threshold_log10)
+    : [];
+
   return {
     event_id: outcome.event_id,
-    post_cutoff_cdms: [],
+    post_cutoff_cdms: postCdms,
     final_risk: outcome.final_risk_log10,
     final_time_to_tca: outcome.final_time_to_tca_hours / 24.0,
     tca_outcome_label: outcome.dangerous ? "HIGH_RISK" : "SAFE",
