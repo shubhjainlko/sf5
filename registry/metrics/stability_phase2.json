@@ -1,5 +1,5 @@
 {
-  "protocol": "Development holdout confirmation and retrospective frozen V1 replay. No review rule was tuned on either evaluation set.",
+  "protocol": "Canonical 0.80 stability rules and retrospective held-out replay aligned to the active bundle.",
   "development_holdout": {
     "review_rules": {
       "agreement_threshold": 1.0,
@@ -74,290 +74,290 @@
   },
   "frozen_v1_replay": {
     "48": {
-      "model_version": "og-2e70d0fd4733-48h",
+      "model_version": "og-39134641b33c-48h",
       "review_rules": {
-        "agreement_threshold": 1.0,
-        "width_threshold_log10": 18.111762227127684,
-        "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+        "agreement_threshold": 0.8,
+        "width_threshold_log10": 4.0,
+        "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
       },
       "groups": {
         "flagged": {
-          "events": 652,
-          "dangerous_events": 37,
+          "events": 568,
+          "dangerous_events": 34,
           "false_negatives": 1,
-          "false_positives": 8,
-          "classification_errors": 9,
-          "classification_error_rate": 0.013803680981595092,
-          "dangerous_event_recall": 0.972972972972973,
+          "false_positives": 13,
+          "classification_errors": 14,
+          "classification_error_rate": 0.02464788732394366,
+          "dangerous_event_recall": 0.9705882352941176,
           "dangerous_event_recall_95_ci": [
-            0.8617593013626994,
-            0.9952130255480593
+            0.8508442670731458,
+            0.9947890937237309
           ],
-          "regression_mae_log10": 3.352222130393833
+          "regression_mae_log10": 6.458698977957038
         },
         "unflagged": {
-          "events": 1140,
-          "dangerous_events": 12,
+          "events": 1224,
+          "dangerous_events": 15,
           "false_negatives": 4,
-          "false_positives": 6,
-          "classification_errors": 10,
-          "classification_error_rate": 0.008771929824561403,
-          "dangerous_event_recall": 0.6666666666666666,
+          "false_positives": 22,
+          "classification_errors": 26,
+          "classification_error_rate": 0.021241830065359478,
+          "dangerous_event_recall": 0.7333333333333333,
           "dangerous_event_recall_95_ci": [
-            0.39062208887280625,
-            0.8618799089087836
+            0.48049565944020106,
+            0.8910254667430735
           ],
-          "regression_mae_log10": 2.6586109238718616
+          "regression_mae_log10": 15.369292930702
         }
       },
       "events": 1792,
-      "review_workload": 0.3638392857142857,
-      "error_concentration": 0.47368421052631576,
+      "review_workload": 0.3169642857142857,
+      "error_concentration": 0.35,
       "history_with_insufficient_scenarios": 72,
-      "unstable_events": 99,
+      "unstable_events": 49,
       "bootstrap_replicates": 600,
       "bootstrap_95_ci": {
         "review_workload": [
-          0.34150390625,
-          0.38560267857142855
+          0.29575892857142855,
+          0.3392857142857143
         ],
         "error_concentration": [
-          0.26666666666666666,
-          0.7058823529411765
+          0.205,
+          0.5142857142857142
         ],
         "error_rate_difference": [
-          -0.004111816060067912,
-          0.016026383935684948
+          -0.011122174323613291,
+          0.0195127005221736
         ],
         "flagged_error_rate": [
-          0.006032728881026095,
-          0.023661177774228326
+          0.01380675163281917,
+          0.03825160370634355
         ],
         "unflagged_error_rate": [
-          0.004328817250165565,
-          0.01462597711656055
+          0.013911620294599018,
+          0.029925809436475367
         ]
       }
     },
     "72": {
-      "model_version": "og-2e70d0fd4733-72h",
+      "model_version": "og-39134641b33c-72h",
       "review_rules": {
-        "agreement_threshold": 1.0,
-        "width_threshold_log10": 20.610747813559648,
-        "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+        "agreement_threshold": 0.8,
+        "width_threshold_log10": 4.164428362581473,
+        "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
       },
       "groups": {
         "flagged": {
-          "events": 577,
-          "dangerous_events": 31,
-          "false_negatives": 6,
-          "false_positives": 15,
-          "classification_errors": 21,
-          "classification_error_rate": 0.036395147313691506,
-          "dangerous_event_recall": 0.8064516129032258,
+          "events": 523,
+          "dangerous_events": 27,
+          "false_negatives": 3,
+          "false_positives": 22,
+          "classification_errors": 25,
+          "classification_error_rate": 0.04780114722753346,
+          "dangerous_event_recall": 0.8888888888888888,
           "dangerous_event_recall_95_ci": [
-            0.6371974218820504,
-            0.9081299163841372
+            0.7194219918172075,
+            0.9614796517169005
           ],
-          "regression_mae_log10": 4.718648675251796
+          "regression_mae_log10": 7.488718331602355
         },
         "unflagged": {
-          "events": 1119,
-          "dangerous_events": 17,
-          "false_negatives": 4,
-          "false_positives": 12,
-          "classification_errors": 16,
-          "classification_error_rate": 0.014298480786416443,
-          "dangerous_event_recall": 0.7647058823529411,
+          "events": 1173,
+          "dangerous_events": 21,
+          "false_negatives": 5,
+          "false_positives": 31,
+          "classification_errors": 36,
+          "classification_error_rate": 0.030690537084398978,
+          "dangerous_event_recall": 0.7619047619047619,
           "dangerous_event_recall_95_ci": [
-            0.5273820188043569,
-            0.9044495567791965
+            0.5490882631704985,
+            0.893719869773633
           ],
-          "regression_mae_log10": 3.4744998594143013
+          "regression_mae_log10": 15.011915751897677
         }
       },
       "events": 1696,
-      "review_workload": 0.3402122641509434,
-      "error_concentration": 0.5675675675675675,
+      "review_workload": 0.30837264150943394,
+      "error_concentration": 0.4098360655737705,
       "history_with_insufficient_scenarios": 83,
-      "unstable_events": 115,
+      "unstable_events": 63,
       "bootstrap_replicates": 600,
       "bootstrap_95_ci": {
         "review_workload": [
-          0.31720224056603774,
-          0.361438679245283
+          0.28714622641509435,
+          0.330188679245283
         ],
         "error_concentration": [
-          0.41855620155038764,
-          0.7144518272425248
+          0.29027605459057076,
+          0.543859649122807
         ],
         "error_rate_difference": [
-          0.005746605490673802,
-          0.040005439105219545
+          -0.002753722932968574,
+          0.04136158007979106
         ],
         "flagged_error_rate": [
-          0.023095714954856007,
-          0.05317631503756448
+          0.030292466497645783,
+          0.06884370314842578
         ],
         "unflagged_error_rate": [
-          0.008218990600939904,
-          0.021473218983478894
+          0.020936982882565177,
+          0.04123799984044109
         ]
       }
     },
     "96": {
-      "model_version": "og-2e70d0fd4733-96h",
+      "model_version": "og-39134641b33c-96h",
       "review_rules": {
-        "agreement_threshold": 1.0,
-        "width_threshold_log10": 24.512081482995157,
-        "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+        "agreement_threshold": 0.8,
+        "width_threshold_log10": 4.86569208562166,
+        "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
       },
       "groups": {
         "flagged": {
-          "events": 566,
-          "dangerous_events": 23,
-          "false_negatives": 4,
-          "false_positives": 30,
+          "events": 427,
+          "dangerous_events": 19,
+          "false_negatives": 2,
+          "false_positives": 32,
           "classification_errors": 34,
-          "classification_error_rate": 0.06007067137809187,
-          "dangerous_event_recall": 0.8260869565217391,
+          "classification_error_rate": 0.07962529274004684,
+          "dangerous_event_recall": 0.8947368421052632,
           "dangerous_event_recall_95_ci": [
-            0.6286235235977446,
-            0.9302134643693727
+            0.6860591728889169,
+            0.9706414397011289
           ],
-          "regression_mae_log10": 5.372006789378673
+          "regression_mae_log10": 8.531998152593284
         },
         "unflagged": {
-          "events": 1018,
-          "dangerous_events": 20,
-          "false_negatives": 4,
-          "false_positives": 31,
-          "classification_errors": 35,
-          "classification_error_rate": 0.0343811394891945,
-          "dangerous_event_recall": 0.8,
+          "events": 1157,
+          "dangerous_events": 24,
+          "false_negatives": 5,
+          "false_positives": 36,
+          "classification_errors": 41,
+          "classification_error_rate": 0.03543647363872083,
+          "dangerous_event_recall": 0.7916666666666666,
           "dangerous_event_recall_95_ci": [
-            0.5839825677481129,
-            0.9193423374202
+            0.5952954674681193,
+            0.9075517464714794
           ],
-          "regression_mae_log10": 4.477561569953355
+          "regression_mae_log10": 14.466379674073803
         }
       },
       "events": 1584,
-      "review_workload": 0.3573232323232323,
-      "error_concentration": 0.4927536231884058,
+      "review_workload": 0.26957070707070707,
+      "error_concentration": 0.4533333333333333,
       "history_with_insufficient_scenarios": 100,
-      "unstable_events": 120,
+      "unstable_events": 60,
       "bootstrap_replicates": 600,
       "bootstrap_95_ci": {
         "review_workload": [
-          0.3345959595959596,
-          0.3813131313131313
+          0.24684343434343434,
+          0.29105113636363633
         ],
         "error_concentration": [
-          0.36666666666666664,
-          0.6076394382911392
+          0.3417572598659717,
+          0.5677042210750074
         ],
         "error_rate_difference": [
-          0.001643042172394036,
-          0.048151630377896944
+          0.01542945865148061,
+          0.07573623971006699
         ],
         "flagged_error_rate": [
-          0.04,
-          0.08132185511775866
+          0.054910547118785104,
+          0.10775503621302798
         ],
         "unflagged_error_rate": [
-          0.023526542324246773,
-          0.04628960351068439
+          0.025399781739082892,
+          0.047379106681432255
         ]
       }
     },
     "120": {
-      "model_version": "og-2e70d0fd4733-120h",
+      "model_version": "og-39134641b33c-120h",
       "review_rules": {
-        "agreement_threshold": 1.0,
-        "width_threshold_log10": 25.913438371718783,
-        "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+        "agreement_threshold": 0.8,
+        "width_threshold_log10": 5.297181691168692,
+        "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
       },
       "groups": {
         "flagged": {
-          "events": 577,
+          "events": 401,
           "dangerous_events": 17,
-          "false_negatives": 5,
-          "false_positives": 59,
-          "classification_errors": 64,
-          "classification_error_rate": 0.11091854419410745,
-          "dangerous_event_recall": 0.7058823529411765,
+          "false_negatives": 6,
+          "false_positives": 37,
+          "classification_errors": 43,
+          "classification_error_rate": 0.10723192019950124,
+          "dangerous_event_recall": 0.6470588235294118,
           "dangerous_event_recall_95_ci": [
-            0.46866889933460787,
-            0.8672001038970448
+            0.41300363485219294,
+            0.8269027960275591
           ],
-          "regression_mae_log10": 6.531793480824193
+          "regression_mae_log10": 10.48508944347039
         },
         "unflagged": {
-          "events": 873,
+          "events": 1049,
           "dangerous_events": 21,
           "false_negatives": 2,
-          "false_positives": 48,
-          "classification_errors": 50,
-          "classification_error_rate": 0.0572737686139748,
+          "false_positives": 56,
+          "classification_errors": 58,
+          "classification_error_rate": 0.055290753098188754,
           "dangerous_event_recall": 0.9047619047619048,
           "dangerous_event_recall_95_ci": [
             0.7108586092608242,
             0.9734812325619246
           ],
-          "regression_mae_log10": 5.329616823471518
+          "regression_mae_log10": 14.199579881544242
         }
       },
       "events": 1450,
-      "review_workload": 0.3979310344827586,
-      "error_concentration": 0.5614035087719298,
+      "review_workload": 0.27655172413793105,
+      "error_concentration": 0.42574257425742573,
       "history_with_insufficient_scenarios": 115,
-      "unstable_events": 160,
+      "unstable_events": 86,
       "bootstrap_replicates": 600,
       "bootstrap_95_ci": {
         "review_workload": [
-          0.37310344827586206,
-          0.4227758620689655
+          0.25584482758620686,
+          0.3
         ],
         "error_concentration": [
-          0.4770126146788991,
-          0.6429014167650531
+          0.3299974226804124,
+          0.522981197202289
         ],
         "error_rate_difference": [
-          0.025501652288316117,
-          0.0823250010366491
+          0.01944772230982276,
+          0.08487286926284698
         ],
         "flagged_error_rate": [
-          0.08715946843853821,
-          0.13677083333333334
+          0.07915208964461384,
+          0.13855117650672727
         ],
         "unflagged_error_rate": [
-          0.04257587342287028,
-          0.07126436781609195
+          0.04284219080924001,
+          0.06813981000734143
         ]
       }
     }
   },
   "review_rules": {
     "48": {
-      "agreement_threshold": 1.0,
-      "width_threshold_log10": 18.111762227127684,
-      "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+      "agreement_threshold": 0.8,
+      "width_threshold_log10": 4.0,
+      "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
     },
     "72": {
-      "agreement_threshold": 1.0,
-      "width_threshold_log10": 20.610747813559648,
-      "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+      "agreement_threshold": 0.8,
+      "width_threshold_log10": 4.164428362581473,
+      "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
     },
     "96": {
-      "agreement_threshold": 1.0,
-      "width_threshold_log10": 24.512081482995157,
-      "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+      "agreement_threshold": 0.8,
+      "width_threshold_log10": 4.86569208562166,
+      "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
     },
     "120": {
-      "agreement_threshold": 1.0,
-      "width_threshold_log10": 25.913438371718783,
-      "source": "Agreement selected on Phase 2 development validation; width percentile projected on Phase 1 validation covariates"
+      "agreement_threshold": 0.8,
+      "width_threshold_log10": 5.297181691168692,
+      "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals"
     }
   }
 }

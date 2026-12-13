@@ -438,7 +438,7 @@ class OrbitGuard:
                 "confidence_band": conf_band,
                 "confidence_demoted": conf_demoted,
                 "telemetry_quality": telemetry_quality,
-                "trust": trust, "outcome": outcome, "reasons": esc_reasons}
+                "trust": trust, "selective_outcome": outcome, "reasons": esc_reasons}
 
     def prediction(self, event_id: str, horizon: int, explain: bool = True,
                    rows: pd.DataFrame | None = None, cost_ratio: float | None = None) -> dict:

@@ -1,6 +1,7 @@
 """Phase 1 scientific, leakage-invariance, stability, telemetry-quality, and /api/evaluate tests."""
 
 from pathlib import Path
+import json
 
 from fastapi.testclient import TestClient
 import joblib
@@ -180,14 +181,14 @@ def test_adversarial_post_48h_mutation_invariance_and_api_contracts(tmp_path: Pa
             "/api/predict",
             json={
                 "event_id": eid,
-                "observations": clean_obs.where(clean_obs.notna(), None).to_dict(orient="records"),
+                "observations": json.loads(clean_obs.to_json(orient="records")),
             },
         )
         p_mut = client.post(
             "/api/predict",
             json={
                 "event_id": eid,
-                "observations": mutated_rows.where(mutated_rows.notna(), None).to_dict(orient="records"),
+                "observations": json.loads(mutated_rows.to_json(orient="records")),
             },
         )
         assert p_clean.status_code == 200 and p_mut.status_code == 200

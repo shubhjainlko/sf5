@@ -337,7 +337,7 @@ class Prediction(BaseModel):
     confidence_demoted: bool = False
     telemetry_quality: TelemetryQuality | None = None
     trust: Probability | None = None
-    outcome: Literal["MANOEUVRE", "NO_MANOEUVRE", "ESCALATE"] | None = None
+    selective_outcome: Literal["MANOEUVRE", "NO_MANOEUVRE", "ESCALATE"] | None = None
     reasons: list[dict[str, str]] | None = None
 
 

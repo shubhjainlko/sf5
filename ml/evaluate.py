@@ -30,7 +30,7 @@ from ml.evaluation import (
     vectorized_bootstrap_summary,
 )
 from ml.features import DEFAULT_RISK_THRESHOLD, TIME, extract_features
-from ml.inference import CALIBRATION_EPSILON, calibrated_scores, forecast_frame, lgbm_exceedance_probability, logit
+from ml.inference import CALIBRATION_EPSILON, calibrated_scores, forecast_frame, lgbm_exceedance_probability, logit, quality_warnings
 from ml.policies import POLICY_MODELS_DIR, resolve_policy, _score_classifier_or_residual
 from ml.selective import (
     SELECTIVE_ARTIFACT_PATH,
@@ -40,7 +40,8 @@ from ml.selective import (
     predict_trust_from_signals,
     risk_coverage_curve,
 )
-from ml.stability import DEFAULT_REVIEW_CUTOFF, assess
+from ml.stability import DEFAULT_REVIEW_CUTOFF, MIN_VALID_SCENARIOS, QUALITY_CODES
+from ml.stability_eval import make_bank
 
 DEFAULT_DB_PATH = ROOT / "registry" / "decisions.sqlite"
 DEFAULT_BUNDLE_PATH = ROOT / "registry" / "models" / "orbitguard.joblib"
@@ -214,17 +215,47 @@ def compute_stability_lab_audit(
     seed: int = DEFAULT_BOOTSTRAP_SEED,
 ) -> dict[str, Any]:
     """Evaluate empirical error rate on Stability-flagged vs unflagged ESA-eligible events."""
-    rules = {
-        "agreement_threshold": DEFAULT_REVIEW_CUTOFF,
-        "width_threshold_log10": 4.0,
-        "source": "Canonical Phase 1 Stability Lab (0.80 cutoff)",
-    }
-    flagged_list: list[bool] = []
-    for eid in eligible_ids:
-        rep = assess(model_48, eid, catalog[eid], rules, seed=DEFAULT_BOOTSTRAP_SEED, ratios=())
-        flagged_list.append(bool(rep["review_flag"]))
+    bank = make_bank([catalog[eid] for eid in eligible_ids], 48, DEFAULT_RISK_THRESHOLD)
+    result = forecast_frame(model_48, bank.features)
+    orig = bank.positions[:, 0]
+    pos = bank.positions[:, 1:]
+    valid_m = pos >= 0
+    thr = float(model_48["decision_threshold"])
+    orig_prob = result.score[orig]
+    orig_sel = orig_prob >= thr
+    pert_scores = np.where(valid_m, result.score[pos], np.nan)
+    lgbm_pred = result.estimates[model_48["risk_model"]][orig]
+    lower = result.lower[orig]
+    upper = result.upper[orig]
+    lgbm_p = lgbm_exceedance_probability(model_48, lgbm_pred, float(model_48["risk_threshold"]))
+    lgbm_sel = lgbm_p >= thr
+    lgbm_disagrees = (lgbm_sel != orig_sel) | (orig_sel & (upper < float(model_48["risk_threshold"])))
 
-    flagged = np.asarray(flagged_list, dtype=bool)
+    counts = np.isfinite(pert_scores).sum(axis=1) + 1
+    agree_cnt = (((pert_scores >= thr) == orig_sel[:, None]) & np.isfinite(pert_scores)).sum(axis=1) + (~lgbm_disagrees).astype(int)
+    stab_scores = np.divide(agree_cnt, counts, out=np.full(len(counts), np.nan), where=counts >= MIN_VALID_SCENARIOS)
+
+    feat_dicts = bank.features.iloc[orig].to_dict(orient="records")
+    sig_quality = np.array(
+        [
+            bool(
+                QUALITY_CODES.intersection(
+                    quality_warnings(
+                        model_48,
+                        feats,
+                        float(result.score[idx_row]),
+                        float(result.lower[idx_row]),
+                        float(result.upper[idx_row]),
+                        float(result.estimates["direct"][idx_row]),
+                        float(result.estimates["residual"][idx_row]),
+                    )
+                )
+            )
+            for idx_row, feats in zip(orig, feat_dicts)
+        ],
+        dtype=bool,
+    )
+    flagged = (~np.isfinite(stab_scores)) | (stab_scores < DEFAULT_REVIEW_CUTOFF) | sig_quality | ((upper - lower) > 4.0) | lgbm_disagrees
     errors = np.asarray(model_selected, dtype=bool) != np.asarray(y_true, dtype=bool)
     missed = np.asarray(y_true, dtype=bool) & ~np.asarray(model_selected, dtype=bool)
     n_events = len(errors)

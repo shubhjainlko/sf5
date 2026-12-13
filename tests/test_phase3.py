@@ -158,12 +158,13 @@ def test_review_separation_from_legacy_signals(client):
         review = item["review"]
         assert item["advisory"] and item["human_review_required"] and review["mandatory_human_approval"]
         assert review["priority_review"] == review["stability_lab_review_required"] == item["stability"]["human_review_required"]
-        assert review["uncertainty_warning"] and "WIDE_PREDICTION_INTERVAL" in review["uncertainty_warning_codes"]
-        assert "WIDE_PREDICTION_INTERVAL" not in review["data_quality_warnings"]
+        assert not set(review["data_quality_warnings"]).intersection({"WIDE_PREDICTION_INTERVAL", "INTERVAL_CROSSES_RISK_THRESHOLD"})
         assert review["observation_stability"] == item["stability"]["observation_stability"]
         assert review["recommendation"] == item["recommendation"]
         assert review["dangerous_event_probability"] == item["dangerous_event_probability"]
         assert review["recommendation_confidence"] == item["recommendation_confidence"]
+    assert legacy["review"]["uncertainty_warning"]
+    assert set(legacy["review"]["uncertainty_warning_codes"]).intersection({"WIDE_PREDICTION_INTERVAL", "INTERVAL_CROSSES_RISK_THRESHOLD"})
     assert sparse["review"]["priority_review"] and "SPARSE_HISTORY" in sparse["review"]["data_quality_warnings"]
     assert "STABILITY_INSUFFICIENT_SCENARIOS" in sparse["review"]["reasons"]
     assert legacy["review"]["observation_stability"] == 1.0

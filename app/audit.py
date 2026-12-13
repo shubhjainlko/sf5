@@ -200,7 +200,7 @@ class DecisionAudit:
             prediction["physical_risk_threshold_probability"], prediction["decision_threshold"],
             prediction["recommendation"], json.dumps(prediction["data_quality_warnings"]),
             int(prediction["human_review_required"]), source, prediction["miss_cost"], prediction["unnecessary_cost"],
-            prediction.get("trust"), prediction.get("outcome"),
+            prediction.get("trust"), prediction.get("selective_outcome") or prediction.get("outcome"),
             json.dumps(reasons_val) if reasons_val is not None else None,
         ))
         audit_id = int(cursor.lastrowid)
