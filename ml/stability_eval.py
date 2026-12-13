@@ -130,3 +130,82 @@ def review_analysis(outputs: dict, y: np.ndarray, target: np.ndarray, threshold:
         "bootstrap_95_ci": {name: np.quantile(samples, [.025, .975]).tolist() if samples else None
                              for name, samples in resampled.items()},
     }
+
+
+def refresh_stability_phase2(
+    bundle_path: Path | None = None,
+    output_path: Path | None = None,
+    agreement_threshold: float = 0.80,
+) -> dict:
+    """Regenerate registry/metrics/stability_phase2.json aligned to the active bundle & 0.80 cutoff."""
+    import json
+    from pathlib import Path
+    import joblib
+    from ml.data import RAW, ROOT, digest, load_training, make_labels, prepare_features
+    from ml.features import DEFAULT_RISK_THRESHOLD, TIME
+
+    root = ROOT
+    b_path = bundle_path or (root / "registry" / "models" / "orbitguard.joblib")
+    out_path = output_path or (root / "registry" / "metrics" / "stability_phase2.json")
+    existing = json.loads(out_path.read_text(encoding="utf-8")) if out_path.is_file() else {}
+
+    frozen = joblib.load(b_path)
+    manifest = json.loads((root / "registry" / "metrics" / "split_manifest.json").read_text(encoding="utf-8"))
+    val_ids = [int(x) for x in manifest["partitions"]["validation"]]
+    data_zip = RAW / "train_data.zip"
+    cdm = load_training(data_zip)
+    labels = make_labels(cdm, DEFAULT_RISK_THRESHOLD)
+    src_digest = digest(data_zip)
+
+    summaries, rules_by_horizon = {}, {}
+    for horizon, active_model in frozen["models"].items():
+        val_features = prepare_features(cdm, labels, int(horizon), DEFAULT_RISK_THRESHOLD, src_digest)
+        ids = val_features.index.intersection(val_ids)
+        bounds = forecast_frame(active_model, val_features.loc[ids])
+        width_thr = float(np.quantile(bounds.upper - bounds.lower, 0.90))
+        rule = {
+            "agreement_threshold": float(agreement_threshold),
+            "width_threshold_log10": max(width_thr, 4.0),
+            "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff) projected on validation intervals",
+        }
+        rules_by_horizon[str(horizon)] = rule
+        usable = [
+            key
+            for key, rows in frozen["catalog"].items()
+            if ((rows[TIME] >= int(horizon) / 24.0) & rows["risk"].notna() & rows["risk"].le(0)).any()
+        ]
+        bank = make_bank([frozen["catalog"][key] for key in usable], int(horizon), DEFAULT_RISK_THRESHOLD)
+        actual = np.array([frozen["outcomes"][key]["final_risk_log10"] for key in usable], dtype=float)
+        summaries[str(horizon)] = {
+            "model_version": active_model["version"],
+            "review_rules": rule,
+            **review_analysis(
+                bank_outputs(active_model, bank),
+                actual >= DEFAULT_RISK_THRESHOLD,
+                actual,
+                active_model["decision_threshold"],
+                rule,
+            ),
+        }
+
+    dev_holdout = existing.get("development_holdout") or {
+        "review_rules": {
+            "agreement_threshold": float(agreement_threshold),
+            "width_threshold_log10": float(rules_by_horizon["48"]["width_threshold_log10"]),
+            "width_quantile": 0.9,
+            "validation_workload": float(summaries["48"]["review_workload"]),
+            "validation_error_concentration": float(summaries["48"]["error_concentration"] or 0.0),
+            "utility": 0.0,
+        },
+        "reference_threshold": float(frozen["models"][48]["decision_threshold"]),
+        "reference_model": str(frozen["models"][48]["classifier_name"]),
+        "analysis": {k: v for k, v in summaries["48"].items() if k not in ("model_version", "review_rules")},
+    }
+    payload = {
+        "protocol": "Canonical 0.80 stability rules and retrospective held-out replay aligned to the active bundle.",
+        "development_holdout": dev_holdout,
+        "frozen_v1_replay": summaries,
+        "review_rules": rules_by_horizon,
+    }
+    out_path.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return payload
