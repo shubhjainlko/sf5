@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Orbit } from "lucide-react";
+import { OrbitGuardBrand } from "../common/OrbitGuardBrand";
 
 interface SiteFooterProps {
   apiOnline: boolean;
@@ -25,8 +25,7 @@ export function SiteFooter({ apiOnline, useMock }: SiteFooterProps) {
         <div className="grid gap-10 md:grid-cols-4">
           <div>
             <Link to="/" className="inline-flex items-center gap-2.5 text-ink">
-              <Orbit className="h-5 w-5 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
-              <span className="font-display text-base font-bold">OrbitGuard AI</span>
+              <OrbitGuardBrand variant="lockup" size="sm" label="OrbitGuard AI" />
             </Link>
             <p className="mt-3 text-xs leading-relaxed text-secondary">
               Decision support only. Final-CDM risk is a modeled proxy, not an observed physical collision.

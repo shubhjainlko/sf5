@@ -11,8 +11,11 @@ import "@fontsource/jetbrains-mono/700.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
+import { orbitQueryClient } from "./api/queries";
 import { LiteModeProvider } from "./context/LiteModeContext";
+import { PolicyProvider } from "./context/PolicyContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import "./index.css";
 
@@ -20,13 +23,17 @@ const rootEl = document.getElementById("root");
 if (rootEl) {
   createRoot(rootEl).render(
     <StrictMode>
-      <BrowserRouter>
-        <ThemeProvider>
-          <LiteModeProvider>
-            <App />
-          </LiteModeProvider>
-        </ThemeProvider>
-      </BrowserRouter>
+      <QueryClientProvider client={orbitQueryClient}>
+        <BrowserRouter>
+          <ThemeProvider>
+            <LiteModeProvider>
+              <PolicyProvider>
+                <App />
+              </PolicyProvider>
+            </LiteModeProvider>
+          </ThemeProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
     </StrictMode>
   );
 }

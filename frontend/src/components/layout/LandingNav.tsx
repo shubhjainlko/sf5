@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, Moon, Orbit, Sun, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import { OrbitGuardBrand } from "../common/OrbitGuardBrand";
 import { useTheme } from "../../context/ThemeContext";
 import { useLiteMode } from "../../context/LiteModeContext";
 
@@ -42,12 +43,7 @@ export function LandingNav() {
           to="/"
           className="flex min-h-[44px] items-center gap-2.5 rounded-full px-1.5 text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accentCyan"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-accentCyan/40 bg-accentCyan/10 text-[#0284C7] dark:text-[#22D3EE]">
-            <Orbit className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="font-display text-sm font-bold tracking-tight sm:text-base">
-            OrbitGuard AI
-          </span>
+          <OrbitGuardBrand variant="lockup" size="md" label="OrbitGuard AI" />
           {liteMode && (
             <span className="hidden rounded-full border border-subtle px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-secondary sm:inline-flex">
               Lite

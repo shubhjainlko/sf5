@@ -1,3 +1,4 @@
+import { buildApiErrorFromPayload, OrbitGuardApiError } from "./errors";
 import {
   MOCK_CURATED_DEMOS,
   MOCK_EVALUATION,
@@ -8,28 +9,43 @@ import {
 } from "../mocks/sampleEvents";
 import type {
   AuditActionRequest,
+  AuditEntryStatusType,
   AuditLogEntry,
   AuditLogListResponse,
   CDMRecord,
   DecisionType,
   EvaluationReportResponse,
   EventDetailResponse,
+  EventLeadTimeResponse,
   EventListResponse,
+  EventPolicyDecisionResponse,
   EventQueueFilter,
   EventReplayResponse,
   EventSummary,
   FeatureDriver,
   HealthResponse,
+  LeadTimeSummaryResponse,
   ModelBenchmark,
+  PolicyEvaluateRequest,
+  PolicyEvaluateResponse,
+  PolicyId,
+  PolicyListResponse,
   PredictRequest,
   PredictResponse,
   ReliabilityBin,
   RiskTierType,
+  SelectiveCurveResponse,
+  SelectiveOperatingPointRequest,
+  SelectiveOperatingPointResponse,
   StabilityCheck,
   StabilityReport,
   StabilityRequest,
   StabilityStatusType,
   TradeoffPoint,
+  WorkloadGainCurveResponse,
+  WorkloadSimulateRequest,
+  WorkloadSimulateResponse,
+  WorkloadSummaryResponse,
 } from "../types/api";
 
 const API_BASE_URL =
@@ -119,6 +135,8 @@ interface BackendEventListItem {
   latest_observed_risk_probability: number;
   latest_observation_time_to_tca_hours: number;
   latest_risk_elevated: boolean;
+  priority_rank?: number | null;
+  priority_score?: number | null;
 }
 
 interface BackendEventListResponse {
@@ -283,15 +301,24 @@ interface BackendMetricBlock {
 }
 
 interface BackendMetricsResponse {
+  split_method?: string;
+  trained_at_utc?: string;
+  locked_classifier_evaluation?: {
+    cost_reduction_vs_persistence_percent?: number;
+    paired_cost_difference_95_ci?: Record<string, [number, number]>;
+    limitations?: string[];
+  } | null;
   horizons: Record<
     string,
     {
       model_version: string;
+      selected_classifier?: string;
       decision_threshold: number;
       default_costs?: { miss_cost: number; unnecessary_cost: number };
       baseline: BackendMetricBlock;
       classifier: BackendMetricBlock;
       calibration?: {
+        method?: string;
         reliability_bins?: Array<{
           mean_predicted?: number;
           mean_pred?: number;
@@ -331,6 +358,8 @@ interface BackendStabilityMetricsResponse {
 }
 
 interface BackendSimulateResponse {
+  probability_calibration?: string;
+  validation_source?: string | null;
   points: Array<
     BackendMetricBlock & {
       threshold: number;
@@ -496,7 +525,12 @@ function toBackendCDM(cdm: CDMRecord): Record<string, number> {
 function mapAuditItem(item: BackendAuditItem): AuditLogEntry {
   const recommended = mapDecision(item.model_recommendation);
   const selected = mapDecision(item.selected_action ?? item.model_recommendation);
-  const action = item.operator_action === "override" ? "OVERRIDE" : "APPROVE";
+  const action: AuditEntryStatusType =
+    item.operator_action === "approve"
+      ? "APPROVE"
+      : item.operator_action === "override"
+        ? "OVERRIDE"
+        : "PENDING";
   const cached = rawDetailCache.get(item.event_id);
   return {
     id: item.audit_id,
@@ -520,32 +554,49 @@ function mapAuditItem(item: BackendAuditItem): AuditLogEntry {
   };
 }
 
+export const SLIDER_SIMULATE_THRESHOLDS: ReadonlyArray<number> = [
+  0.0099,
+  0.0109,
+  0.0123,
+  0.0141,
+  0.0164,
+  0.0196,
+  0.0244,
+  0.0323,
+  0.0476,
+  0.061,
+  0.0909,
+  0.14,
+  0.2,
+  0.35,
+  0.5,
+];
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-    },
-    ...init,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      ...init,
+    });
+  } catch (err) {
+    throw new OrbitGuardApiError({
+      status: 0,
+      code: "NETWORK_ERROR",
+      message: err instanceof Error ? err.message : "Network request failed",
+    });
+  }
 
   if (!response.ok) {
-    let detail = `HTTP ${response.status}`;
+    let parsed: unknown = null;
     try {
-      const payload = (await response.json()) as {
-        detail?: string | Array<{ msg?: string }>;
-        error?: { message?: string };
-      };
-      if (typeof payload.detail === "string") {
-        detail = payload.detail;
-      } else if (Array.isArray(payload.detail) && payload.detail[0]?.msg) {
-        detail = payload.detail[0].msg;
-      } else if (payload.error?.message) {
-        detail = payload.error.message;
-      }
+      parsed = await response.json();
     } catch {
-      // Ignore parse errors and retain HTTP status detail
+      parsed = null;
     }
-    throw new Error(detail);
+    throw buildApiErrorFromPayload(response.status, parsed);
   }
 
   return (await response.json()) as T;
@@ -645,7 +696,7 @@ function summaryFromListItem(
     };
   }
 
-  const approxProb = item.latest_risk_elevated ? 0.72 : 0.02;
+  const approxProb = item.priority_score ?? (item.latest_risk_elevated ? 0.72 : 0.02);
   const approxStatus: StabilityStatusType =
     item.event_id === CURATED_DEMO_IDS.fragile_event_id
       ? "FRAGILE"
@@ -667,6 +718,8 @@ function summaryFromListItem(
     stability_score: approxStatus === "FRAGILE" ? 0.5 : 1.0,
     stability_passed: approxStatus === "FRAGILE" ? 3 : 6,
     actual_final_risk: null,
+    priority_rank: item.priority_rank ?? null,
+    priority_score: item.priority_score ?? null,
   };
 }
 
@@ -961,16 +1014,30 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
         horizon_hours: DEFAULT_HORIZON_HOURS,
         miss_cost: 20,
         unnecessary_cost: 1,
+        thresholds: SLIDER_SIMULATE_THRESHOLDS,
       }),
     }),
   ]);
 
   const m48 = metricsRes.horizons["48"] ?? Object.values(metricsRes.horizons)[0];
   if (!m48) {
-    throw new Error("Backend metrics missing 48h horizon benchmark.");
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "METRICS_UNAVAILABLE",
+      message: "Backend metrics missing 48h horizon benchmark.",
+    });
   }
 
-  const toBenchmark = (name: string, block: BackendMetricBlock): ModelBenchmark => ({
+  const primaryLabel =
+    m48.selected_classifier === "catboost_persistence_gate"
+      ? "OrbitGuard (CatBoost + Gate)"
+      : "XGBoost (Calibrated)";
+
+  const toBenchmark = (
+    name: string,
+    block: BackendMetricBlock,
+    isPrimary: boolean
+  ): ModelBenchmark => ({
     model: name,
     f2: block.f2,
     recall: block.recall,
@@ -982,15 +1049,17 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     tp: block.true_positives,
     fp: block.false_positives,
     fn: block.false_negatives,
-    f2_ci: [block.f2, block.f2],
-    recall_ci: block.recall_95_ci ?? [block.recall, block.recall],
-    pr_auc_ci: [block.pr_auc ?? 0, block.pr_auc ?? 0],
-    kelvins_ci: [block.f2, block.f2],
+    f2_ci: null,
+    recall_ci: block.recall_95_ci ?? null,
+    precision_ci: block.precision_95_ci ?? null,
+    pr_auc_ci: null,
+    kelvins_ci: null,
+    is_primary: isPrimary,
   });
 
   const models: ModelBenchmark[] = [
-    toBenchmark("XGBoost (Calibrated)", m48.classifier),
-    toBenchmark("Persistence Baseline", m48.baseline),
+    toBenchmark(primaryLabel, m48.classifier, true),
+    toBenchmark("Persistence Baseline", m48.baseline, false),
   ];
 
   const tradeoffCurve: TradeoffPoint[] = simRes.points.map((pt) => {
@@ -998,7 +1067,7 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     const posCount = Math.max(1, pt.high_risk_events);
     const ratio = pt.threshold > 0 ? Math.round((1 - pt.threshold) / pt.threshold) : 20;
     return {
-      model: "XGBoost (Calibrated)",
+      model: primaryLabel,
       cost_ratio: ratio,
       threshold: pt.threshold,
       missed_threat_rate: pt.missed_dangerous_events / posCount,
@@ -1006,6 +1075,9 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
       missed_threats: pt.missed_dangerous_events,
       false_positives: pt.unnecessary_manoeuvre_proxy,
       f2: pt.f2,
+      recall_95_ci: pt.recall_95_ci ?? null,
+      precision_95_ci: pt.precision_95_ci ?? null,
+      is_primary: true,
     };
   });
 
@@ -1028,6 +1100,8 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     count: b.count ?? 0,
   }));
 
+  const firstSimPoint = simRes.points[0];
+
   return {
     model_version: m48.model_version,
     bootstrap_resamples: 1000,
@@ -1047,6 +1121,19 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
       flagged_missed_threat_rate: flaggedMissedRate,
     },
     reliability_bins: reliabilityBins,
+    selected_classifier: m48.selected_classifier,
+    calibration_method:
+      simRes.probability_calibration ?? m48.calibration?.method ?? undefined,
+    split_method: metricsRes.split_method,
+    trained_at_utc: metricsRes.trained_at_utc,
+    validation_event_count: firstSimPoint?.events,
+    validation_positive_count: firstSimPoint?.high_risk_events,
+    validation_source: simRes.validation_source,
+    cost_reduction_vs_persistence_percent:
+      metricsRes.locked_classifier_evaluation?.cost_reduction_vs_persistence_percent ?? null,
+    paired_cost_difference_95_ci:
+      metricsRes.locked_classifier_evaluation?.paired_cost_difference_95_ci ?? null,
+    limitations: metricsRes.locked_classifier_evaluation?.limitations,
   };
 }
 
@@ -1138,8 +1225,12 @@ export async function submitAuditAction(
       : cached?.prediction.decision_threshold ?? 0.2093);
   const prob = cached?.prediction.dangerous_event_probability ?? 0;
   const currentDecision = decisionFromProbability(prob, threshold);
+  // Backend validates OVERRIDE against the persisted recommendation recorded in SQLite.
+  const backendDecision = cached
+    ? mapDecision(cached.prediction.recommendation)
+    : currentDecision;
   const overrideDecision: DecisionType =
-    currentDecision === "MANOEUVRE" ? "SAFE" : "MANOEUVRE";
+    backendDecision === "MANOEUVRE" ? "SAFE" : "MANOEUVRE";
 
   const body: {
     action: "approve" | "override";
@@ -1288,4 +1379,261 @@ export async function runStabilityLab(
     body: JSON.stringify(body),
   });
   return mapStabilityReport(stab);
+}
+
+const DEFAULT_FALLBACK_POLICIES: PolicyListResponse = {
+  active_model_version: "og-phase4c-6bcce1e51daf-48h",
+  policies: [
+    {
+      id: "kelvins_esa",
+      name: "Kelvins / ESA Convention",
+      description: "High-risk conjunction threshold at final log10(Pc) >= -6.0 (1e-6).",
+      red_log10: -6.0,
+      red_pc: 1e-6,
+      watch_log10: null,
+      watch_pc: null,
+      attention_log10: null,
+      attention_pc: null,
+      source_note:
+        "ESA Kelvins Collision Avoidance Challenge convention; high-risk defined as final recorded CDM risk >= -6.0 log10.",
+      cost_ratio_default: 20.0,
+      allow_custom_threshold: false,
+    },
+    {
+      id: "nasa_cara",
+      name: "NASA CARA-Style",
+      description: "Red manoeuvre threshold at Pc >= 1e-4 (-4.0); Watch/Plan tier at Pc >= 7e-5 (-4.155).",
+      red_log10: -4.0,
+      red_pc: 1e-4,
+      watch_log10: -4.154901959985743,
+      watch_pc: 7e-5,
+      attention_log10: -7.0,
+      attention_pc: 1e-7,
+      source_note:
+        "NASA CARA-style, as publicly documented; thresholds can be mission-specific. Does not reproduce NASA's operational process.",
+      cost_ratio_default: 20.0,
+      allow_custom_threshold: false,
+    },
+    {
+      id: "custom",
+      name: "Custom Threshold",
+      description: "Operator-specified red threshold and optional watch threshold using validation residual CDF.",
+      red_log10: -5.5,
+      red_pc: 10 ** -5.5,
+      watch_log10: null,
+      watch_pc: null,
+      attention_log10: null,
+      attention_pc: null,
+      source_note:
+        "Operator-defined threshold; probabilities use regression-based validation residual CDF estimate.",
+      cost_ratio_default: 20.0,
+      allow_custom_threshold: true,
+    },
+  ],
+};
+
+export async function fetchPolicies(): Promise<PolicyListResponse> {
+  if (USE_MOCK) {
+    return DEFAULT_FALLBACK_POLICIES;
+  }
+  return requestJson<PolicyListResponse>("/api/v1/policies");
+}
+
+export async function evaluatePolicy(
+  payload: PolicyEvaluateRequest
+): Promise<PolicyEvaluateResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Offline mock mode cannot execute held-out SQLite policy evaluations.",
+    });
+  }
+  return requestJson<PolicyEvaluateResponse>("/api/v1/policies/evaluate", {
+    method: "POST",
+    body: JSON.stringify({ split: "test", ...payload }),
+  });
+}
+
+export async function fetchEventPolicyDecision(
+  eventId: string,
+  policyId: PolicyId,
+  costRatio: number,
+  customRedLog10?: number | null,
+  customWatchLog10?: number | null
+): Promise<EventPolicyDecisionResponse> {
+  if (USE_MOCK) {
+    const detail = MOCK_EVENT_DETAILS[eventId];
+    const pHigh = detail?.summary.manoeuvre_probability ?? 0.02;
+    const threshold = 1 / (1 + costRatio);
+    const decision = pHigh >= threshold ? "MANOEUVRE" : "NO_MANOEUVRE";
+    return {
+      event_id: eventId,
+      policy_id: policyId,
+      policy_name:
+        DEFAULT_FALLBACK_POLICIES.policies.find((p) => p.id === policyId)?.name ?? policyId,
+      decision,
+      binary_decision: decision,
+      outcome: detail?.summary.stability_status === "FRAGILE" ? "ESCALATE" : decision,
+      tier: decision,
+      trust: detail?.summary.stability_status === "FRAGILE" ? 0.35 : 0.92,
+      reasons:
+        detail?.summary.stability_status === "FRAGILE"
+          ? [{ code: "FRAGILE_STABILITY", text: "Fragile under stress tests" }]
+          : [],
+      p_high: pHigh,
+      p_watch: null,
+      threshold_used: threshold,
+      watch_threshold_used: null,
+      confidence: decision === "MANOEUVRE" ? pHigh : 1 - pHigh,
+      red_log10: customRedLog10 ?? -6.0,
+      watch_log10: customWatchLog10 ?? null,
+      cost_ratio: costRatio,
+      estimation_mode: policyId === "custom" ? "regression_based_estimate" : "calibrated_classifier",
+      estimation_label: policyId === "custom" ? "Regression-based estimate" : "Calibrated XGBoost",
+      source_note:
+        DEFAULT_FALLBACK_POLICIES.policies.find((p) => p.id === policyId)?.source_note ?? "",
+      advisory_notice: "Recommendation only. An operator approves every action.",
+    };
+  }
+  const params = new URLSearchParams({
+    policy: policyId,
+    cost_ratio: String(costRatio),
+  });
+  if (policyId === "custom" && customRedLog10 !== null && customRedLog10 !== undefined) {
+    params.set("red_log10", String(customRedLog10));
+  }
+  if (policyId === "custom" && customWatchLog10 !== null && customWatchLog10 !== undefined) {
+    params.set("watch_log10", String(customWatchLog10));
+  }
+  return requestJson<EventPolicyDecisionResponse>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/decision?${params.toString()}`
+  );
+}
+
+export async function fetchWorkloadSummary(
+  policyId: PolicyId = "kelvins_esa",
+  targets = "0.9,0.95,0.99"
+): Promise<WorkloadSummaryResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Workload summary requires a live SQLite-backed backend.",
+    });
+  }
+  const params = new URLSearchParams({ policy: policyId, targets });
+  return requestJson<WorkloadSummaryResponse>(`/api/v1/workload/summary?${params.toString()}`);
+}
+
+export async function fetchWorkloadGainCurve(
+  policyId: PolicyId = "kelvins_esa"
+): Promise<WorkloadGainCurveResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Gain curve requires a live SQLite-backed backend.",
+    });
+  }
+  const params = new URLSearchParams({ policy: policyId });
+  return requestJson<WorkloadGainCurveResponse>(`/api/v1/workload/gain-curve?${params.toString()}`);
+}
+
+export async function simulateWorkload(
+  payload: WorkloadSimulateRequest
+): Promise<WorkloadSimulateResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Workload simulation requires a live backend.",
+    });
+  }
+  return requestJson<WorkloadSimulateResponse>("/api/v1/workload/simulate", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchSelectiveCurve(
+  policyId: PolicyId = "kelvins_esa"
+): Promise<SelectiveCurveResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Selective risk-coverage requires a live SQLite-backed backend.",
+    });
+  }
+  const params = new URLSearchParams({ policy: policyId });
+  return requestJson<SelectiveCurveResponse>(`/api/v1/selective/curve?${params.toString()}`);
+}
+
+export async function fitSelectiveOperatingPoint(
+  payload: SelectiveOperatingPointRequest
+): Promise<SelectiveOperatingPointResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Selective operating-point fit requires a live backend.",
+    });
+  }
+  return requestJson<SelectiveOperatingPointResponse>("/api/v1/selective/operating-point", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchLeadTimeSummary(): Promise<LeadTimeSummaryResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Lead-time sweep requires a live SQLite-backed backend.",
+    });
+  }
+  return requestJson<LeadTimeSummaryResponse>("/api/v1/leadtime/summary");
+}
+
+export async function runLeadTimeEvaluation(
+  force = false
+): Promise<LeadTimeSummaryResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Lead-time sweep requires a live SQLite-backed backend.",
+    });
+  }
+  return requestJson<LeadTimeSummaryResponse>("/api/v1/leadtime/run", {
+    method: "POST",
+    body: JSON.stringify({ force }),
+  });
+}
+
+export async function fetchEventLeadTime(
+  eventId: string
+): Promise<EventLeadTimeResponse> {
+  if (USE_MOCK) {
+    throw new OrbitGuardApiError({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Per-event lead-time sweep requires a live backend.",
+    });
+  }
+  return requestJson<EventLeadTimeResponse>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/leadtime`
+  );
+}
+
+export async function fetchDashboardLeadTimeHeadline(): Promise<string | null> {
+  if (USE_MOCK) return null;
+  try {
+    const res = await requestJson<{ leadtime_headline?: string | null }>("/api/v1/dashboard");
+    return typeof res.leadtime_headline === "string" ? res.leadtime_headline : null;
+  } catch {
+    return null;
+  }
 }

@@ -76,9 +76,17 @@ describe("LandingPage", () => {
       MOCK_EVALUATION.test_event_count.toLocaleString()
     );
     expect(screen.getByText("01")).toBeTruthy();
-    expect(screen.getByText("Ingest & Firewall")).toBeTruthy();
+    expect(screen.getByText("Track")).toBeTruthy();
+    expect(screen.getByText("02")).toBeTruthy();
+    expect(screen.getByText("Freeze T-48h")).toBeTruthy();
     expect(screen.getByText("04")).toBeTruthy();
-    expect(screen.getByText("Human Decision & Audit")).toBeTruthy();
+    expect(screen.getByText("Resolve")).toBeTruthy();
+    expect(screen.getByTestId("landing-hero-visual")).toBeTruthy();
+    const heroImg = screen.getByRole("img", {
+      name: /OrbitGuard AI — AI-Powered Space Collision Risk Intelligence/i,
+    });
+    expect(heroImg.getAttribute("src")).toBe("/orbitguard-hero.jpg");
+    expect(screen.queryByText(/Live Triage Console Preview/i)).toBeNull();
   });
 
   it("falls back to ESA CDM label when live evaluation count is unavailable", () => {

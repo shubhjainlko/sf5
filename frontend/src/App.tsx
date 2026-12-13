@@ -3,19 +3,29 @@ import { Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from
 import { motion } from "framer-motion";
 import {
   fetchAuditLogs,
+  fetchDashboardLeadTimeHeadline,
   fetchEvaluation,
   fetchEventDetail,
   fetchEvents,
   fetchHealth,
   isMockModeEnabled,
+  submitAuditAction,
 } from "./api/client";
+import { formatApiErrorMessage } from "./api/errors";
+import { useAuditLogsQuery, useEvaluationQuery, useHealthQuery } from "./api/queries";
+import { readDeferredEvents } from "./utils/audit";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { TopBar } from "./components/layout/TopBar";
+import { GlobalSearchModal } from "./components/layout/GlobalSearchModal";
+import { ShortcutHelpModal } from "./components/layout/ShortcutHelpModal";
+import { ContextBreadcrumb } from "./components/layout/ContextBreadcrumb";
+import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { AuditToast, type AuditToastData } from "./components/layout/AuditToast";
 import { EventTimeline } from "./components/analytics/EventTimeline";
 import { EventDetail } from "./components/analytics/EventDetail";
 import { TradeoffSlider } from "./components/analytics/TradeoffSlider";
 import { useLiteMode } from "./context/LiteModeContext";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { PAGE_TRANSITION } from "./motion";
 import {
   MOCK_CURATED_DEMOS,
@@ -39,7 +49,12 @@ import { MissionControlView } from "./views/MissionControlView";
 import { MissionReplayView } from "./views/MissionReplayView";
 import { StabilityLabView } from "./views/StabilityLabView";
 import { EvaluationView } from "./views/EvaluationView";
+import { PoliciesView } from "./views/PoliciesView";
+import { WorkloadView } from "./views/WorkloadView";
+import { SelectiveView } from "./views/SelectiveView";
+import { LeadTimeView } from "./views/LeadTimeView";
 import { AuditLogView } from "./views/AuditLogView";
+import { SettingsView } from "./views/SettingsView";
 
 function ReplayShellRoute({
   detail,
@@ -78,6 +93,7 @@ function CollisionCenterRoute({
   activeCostRatio,
   onSyncEventId,
   onAuditRecorded,
+  onDeferred,
   onReplayRevealed,
 }: {
   detail: EventDetailResponse | null;
@@ -87,6 +103,7 @@ function CollisionCenterRoute({
   activeCostRatio: number;
   onSyncEventId: (eventId: string) => void;
   onAuditRecorded: (entry: AuditLogEntry) => void;
+  onDeferred?: (eventId: string) => void;
   onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
 }) {
   const { id } = useParams<{ id: string }>();
@@ -105,74 +122,9 @@ function CollisionCenterRoute({
       isMockMode={isMockMode}
       activeCostRatio={activeCostRatio}
       onAuditRecorded={onAuditRecorded}
+      onDeferred={(rec) => onDeferred?.(rec.event_id)}
       onReplayRevealed={onReplayRevealed}
     />
-  );
-}
-
-function EventSelectorRibbon({
-  events,
-  curatedDemos,
-  selectedEventId,
-  onSelectEvent,
-}: {
-  events: EventSummary[];
-  curatedDemos: CuratedDemos;
-  selectedEventId: string;
-  onSelectEvent: (eventId: string) => void;
-}) {
-  const presets = [
-    { label: "Rising Risk", id: curatedDemos.rising_risk_event_id },
-    { label: "Fragile Review", id: curatedDemos.fragile_event_id },
-    { label: "Low Risk", id: curatedDemos.low_risk_event_id },
-  ].filter((p): p is { label: string; id: string } => Boolean(p.id));
-
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2.5 shadow-sm dark:border-subtle dark:bg-surface dark:shadow-none">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-secondary">
-          Presets:
-        </span>
-        {presets.map((preset) => {
-          const active = preset.id === selectedEventId;
-          return (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => onSelectEvent(preset.id)}
-              className={`min-h-[36px] rounded-xl border px-3 font-mono text-xs font-semibold transition ${
-                active
-                  ? "border-[#0B1528] bg-[#0B1528] text-white shadow-sm dark:border-accentCyan dark:bg-accentCyan/15 dark:text-ink dark:shadow-none"
-                  : "border-[#CBD5E1] bg-white text-[#0B1528] hover:border-[#0369A1] dark:border-subtle dark:bg-elevated/60 dark:text-secondary dark:hover:text-ink"
-              }`}
-            >
-              {preset.label} ({preset.id})
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <label
-          htmlFor="active-conjunction-select"
-          className="font-mono text-[11px] uppercase tracking-wider text-secondary"
-        >
-          Active Event
-        </label>
-        <select
-          id="active-conjunction-select"
-          value={selectedEventId}
-          onChange={(e) => onSelectEvent(e.target.value)}
-          className="min-h-[38px] rounded-xl border border-subtle bg-elevated px-3 font-mono text-xs text-ink focus:border-accentCyan focus:outline-none"
-        >
-          {events.map((ev) => (
-            <option key={ev.event_id} value={ev.event_id}>
-              {ev.event_id} · {ev.decision} ({ev.stability_status})
-            </option>
-          ))}
-        </select>
-      </div>
-    </div>
   );
 }
 
@@ -220,45 +172,98 @@ export function App() {
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [auditToast, setAuditToast] = useState<AuditToastData | null>(null);
+  const [leadtimeHeadline, setLeadtimeHeadline] = useState<string | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  const [deferredEventIds, setDeferredEventIds] = useState<Set<string>>(
+    () => new Set(Object.keys(readDeferredEvents()))
+  );
 
-  // Initial health & evaluation check (skips network completely when VITE_USE_MOCK=true)
+  const healthQuery = useHealthQuery();
+  const evaluationQuery = useEvaluationQuery();
+  const auditQuery = useAuditLogsQuery(100);
+
+  // Sync React Query health state into shell state
   useEffect(() => {
     if (mockMode) {
       setApiOnline(false);
       setHealth(MOCK_HEALTH);
-      setEvaluationReport(MOCK_EVALUATION);
       return;
     }
-
-    let cancelled = false;
-    async function bootLiveApi() {
-      try {
-        const h = await fetchHealth();
-        if (cancelled) return;
-        setHealth(h);
-        setApiOnline(true);
-        setCostRatio(Math.round(h.default_cost_ratio || 25));
-
-        try {
-          const evalRes = await fetchEvaluation();
-          if (!cancelled) {
-            setEvaluationReport(evalRes);
-          }
-        } catch {
-          // Leave evaluation null until triggered cleanly
-        }
-      } catch {
-        if (!cancelled) {
-          setApiOnline(false);
-        }
-      }
+    if (healthQuery.data) {
+      setHealth(healthQuery.data);
+      setApiOnline(true);
+      setCostRatio((prev) => (prev === 20 ? Math.round(healthQuery.data.default_cost_ratio || 20) : prev));
+    } else if (healthQuery.error) {
+      setApiOnline(false);
     }
+  }, [mockMode, healthQuery.data, healthQuery.error]);
 
-    void bootLiveApi();
+  // Sync React Query evaluation report cleanly (preserving explicit loading & error visibility)
+  useEffect(() => {
+    setLoadingEvaluation(evaluationQuery.isLoading || evaluationQuery.isFetching);
+    if (mockMode) {
+      setEvaluationReport(MOCK_EVALUATION);
+      setEvaluationError(null);
+      return;
+    }
+    if (evaluationQuery.data) {
+      setEvaluationReport(evaluationQuery.data);
+      setEvaluationError(null);
+    } else if (evaluationQuery.error) {
+      setEvaluationError(formatApiErrorMessage(evaluationQuery.error, "Failed to load evaluation report."));
+    }
+  }, [
+    mockMode,
+    evaluationQuery.data,
+    evaluationQuery.error,
+    evaluationQuery.isLoading,
+    evaluationQuery.isFetching,
+  ]);
+
+  useEffect(() => {
+    setLoadingAudit(auditQuery.isLoading || auditQuery.isFetching);
+    if (auditQuery.data) {
+      setAuditEntries(auditQuery.data.entries);
+    }
+  }, [auditQuery.data, auditQuery.isLoading, auditQuery.isFetching]);
+
+  useEffect(() => {
+    if (mockMode) {
+      setLeadtimeHeadline(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchDashboardLeadTimeHeadline().then((headline) => {
+      if (!cancelled) {
+        setLeadtimeHeadline(headline);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, [mockMode]);
+
+  // Legacy health boot fallback when directly testing fetchHealth
+  useEffect(() => {
+    if (mockMode || healthQuery.data) return;
+    let cancelled = false;
+    fetchHealth()
+      .then((h) => {
+        if (!cancelled) {
+          setHealth(h);
+          setApiOnline(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setApiOnline(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mockMode, healthQuery.data]);
 
   // Queue fetch (offline/mock filtering stays purely local when mockMode=true or API unreachable)
   useEffect(() => {
@@ -384,7 +389,7 @@ export function App() {
     if (mockMode) return;
     setLoadingAudit(true);
     try {
-      const res = await fetchAuditLogs(60);
+      const res = await fetchAuditLogs(100);
       setAuditEntries(res.entries);
     } catch {
       // Preserve locally appended entries cleanly when offline
@@ -392,10 +397,6 @@ export function App() {
       setLoadingAudit(false);
     }
   }, [mockMode]);
-
-  useEffect(() => {
-    void refreshAuditLogs();
-  }, [refreshAuditLogs]);
 
   const runEvaluationFetch = useCallback(async () => {
     setEvaluationError(null);
@@ -410,7 +411,7 @@ export function App() {
       setApiOnline(true);
     } catch (err) {
       setEvaluationError(
-        err instanceof Error ? err.message : "Failed to load evaluation report from backend."
+        formatApiErrorMessage(err, "Failed to load evaluation report from backend.")
       );
     } finally {
       setLoadingEvaluation(false);
@@ -419,6 +420,12 @@ export function App() {
 
   const handleAuditRecorded = useCallback((entry: AuditLogEntry) => {
     setAuditEntries((prev) => [entry, ...prev.filter((existing) => existing.id !== entry.id)]);
+    setDeferredEventIds((prev) => {
+      if (!prev.has(entry.event_id)) return prev;
+      const next = new Set(prev);
+      next.delete(entry.event_id);
+      return next;
+    });
     setAuditToast({
       id: Date.now(),
       title: entry.action === "APPROVE" ? "Decision Approved" : "Decision Overridden",
@@ -427,6 +434,47 @@ export function App() {
       tone: entry.action === "APPROVE" ? "teal" : "amber",
     });
   }, []);
+
+  const handleDeferredToast = useCallback((eventId: string) => {
+    setDeferredEventIds((prev) => new Set(prev).add(eventId));
+    setAuditToast({
+      id: Date.now(),
+      title: "Event Deferred",
+      eventId,
+      subtitle: "Marked in local triage queue for follow-up review.",
+      tone: "amber",
+    });
+  }, []);
+
+  const handleBulkApproveSafe = useCallback(
+    async (eventIds: string[], rationale: string) => {
+      const recorded: AuditLogEntry[] = [];
+      for (const id of eventIds) {
+        const entry = await submitAuditAction({
+          event_id: id,
+          action: "APPROVE",
+          cost_ratio: costRatio,
+          operator_note: rationale,
+        });
+        recorded.push(entry);
+      }
+      if (recorded.length > 0) {
+        setAuditEntries((prev) => [
+          ...recorded.reverse(),
+          ...prev.filter((existing) => !recorded.some((r) => r.id === existing.id)),
+        ]);
+        const latest = recorded[recorded.length - 1];
+        setAuditToast({
+          id: Date.now(),
+          title: `Batch Approved ${recorded.length} SAFE + FIRM Event(s)`,
+          eventId: recorded.map((r) => r.event_id).slice(0, 3).join(", "),
+          subtitle: `${latest?.model_version ?? "calibrated"} · audited rationale stored`,
+          tone: "teal",
+        });
+      }
+    },
+    [costRatio]
+  );
 
   const handleReplayRevealed = useCallback(
     (eventId: string, finalRisk: number, modelVersion: string) => {
@@ -450,6 +498,39 @@ export function App() {
     );
   }, [events, selectedEventId, detail]);
 
+  const stepQueueSelection = useCallback(
+    (delta: number) => {
+      if (events.length === 0) return;
+      const idx = events.findIndex((ev) => ev.event_id === selectedEventId);
+      const baseIdx = idx >= 0 ? idx : 0;
+      const nextIdx = Math.max(0, Math.min(events.length - 1, baseIdx + delta));
+      const target = events[nextIdx];
+      if (target) {
+        setSelectedEventId(target.event_id);
+      }
+    },
+    [events, selectedEventId]
+  );
+
+  useKeyboardShortcuts({
+    onOpenCommandPalette: () => setCommandPaletteOpen(true),
+    onToggleHelp: () => setShortcutHelpOpen((prev) => !prev),
+    onMoveNext: () => stepQueueSelection(1),
+    onMovePrev: () => stepQueueSelection(-1),
+    onFocusApprove: () => {
+      const btn = document.querySelector<HTMLButtonElement>('[data-testid="approve-btn"]');
+      btn?.focus();
+    },
+    onFocusOverride: () => {
+      const btn = document.querySelector<HTMLButtonElement>('[data-testid="override-btn"]');
+      btn?.focus();
+    },
+    onCloseModals: () => {
+      setCommandPaletteOpen(false);
+      setShortcutHelpOpen(false);
+    },
+  });
+
   function renderDashboardShell(child: React.ReactNode, pageKey: string) {
     return (
       <div className="bg-starfield flex min-h-screen flex-col bg-canvas text-ink md:flex-row">
@@ -460,6 +541,8 @@ export function App() {
           apiOnline={apiOnline}
           useMock={mockMode}
           databaseBackend={health.database_backend}
+          manoeuvreCount={manoeuvreCount}
+          flaggedCount={flaggedCount}
           pitchDemoEventId={curatedDemos.rising_risk_event_id}
           onLoadPitchDemo={() => {
             const targetId =
@@ -475,37 +558,58 @@ export function App() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar
-            events={events}
-            searchQuery={search}
-            onSearchChange={setSearch}
-            onSelectEvent={setSelectedEventId}
             apiOnline={apiOnline}
             useMock={mockMode}
+            health={health}
+            totalEvents={totalEvents}
+            searchQuery={search}
+            onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+            onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
+            onPolicySelected={(_policyId, defaultRatio) => {
+              setCostRatio(defaultRatio);
+            }}
           />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">
-            <motion.div
-              key={pageKey}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={motionReduced ? { duration: 0.12 } : PAGE_TRANSITION}
-            >
-              {child}
-            </motion.div>
+          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-20 sm:p-6 md:pb-6">
+            <ErrorBoundary resetKey={pageKey}>
+              <motion.div
+                key={pageKey}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={motionReduced ? { duration: 0.12 } : PAGE_TRANSITION}
+              >
+                {child}
+              </motion.div>
+            </ErrorBoundary>
           </main>
 
-          <footer className="border-t border-subtle bg-surface/65 px-4 py-3 text-xs text-secondary sm:px-6">
+          <footer className="border-t border-subtle bg-surface/65 px-4 pb-20 pt-3 text-xs text-secondary sm:px-6 md:pb-3">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
               <span>
                 Recommendation only. An operator approves every action. Final-CDM risk is a modeled
                 proxy trained on ESA Kelvins data.
               </span>
-              <span className="font-mono text-[11px] text-secondary">
+              <span className="text-xs font-medium text-secondary">
                 Neural Knights · StarForge SW-5
               </span>
             </div>
           </footer>
         </div>
+
+        <GlobalSearchModal
+          open={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+          events={events}
+          selectedEventId={selectedEventId}
+          searchQuery={search}
+          onSearchChange={setSearch}
+          onSelectEvent={setSelectedEventId}
+        />
+
+        <ShortcutHelpModal
+          open={shortcutHelpOpen}
+          onClose={() => setShortcutHelpOpen(false)}
+        />
 
         <AuditToast toast={auditToast} onDismiss={() => setAuditToast(null)} />
       </div>
@@ -521,6 +625,7 @@ export function App() {
             evaluation={evaluationReport}
             health={health}
             totalEvents={totalEvents}
+            leadtimeHeadline={leadtimeHeadline}
             pitchDemoEventId={curatedDemos.rising_risk_event_id}
             apiOnline={apiOnline}
             useMock={mockMode}
@@ -545,9 +650,11 @@ export function App() {
             search={search}
             apiOnline={apiOnline}
             isMockMode={mockMode}
+            deferredEventIds={deferredEventIds}
             onSelectEvent={setSelectedEventId}
             onFilterChange={setFilter}
             onSearchChange={setSearch}
+            onBulkApproveSafe={handleBulkApproveSafe}
           />,
           "dashboard-home"
         )}
@@ -566,11 +673,13 @@ export function App() {
                 totalCount={totalEvents}
                 manoeuvreCount={manoeuvreCount}
                 flaggedCount={flaggedCount}
+                deferredEventIds={deferredEventIds}
                 onSelect={setSelectedEventId}
                 onFilterChange={setFilter}
                 onSearchChange={setSearch}
+                onBulkApproveSafe={handleBulkApproveSafe}
                 navigateOnSelect
-                title="Event Timeline"
+                title="Event Queue"
                 compact
               />
             </div>
@@ -582,6 +691,7 @@ export function App() {
                 isMockMode={mockMode}
                 activeCostRatio={costRatio}
                 onAuditRecorded={handleAuditRecorded}
+                onDeferred={(rec) => handleDeferredToast(rec.event_id)}
                 onReplayRevealed={handleReplayRevealed}
               />
             </div>
@@ -594,10 +704,13 @@ export function App() {
         path="/dashboard/events/:id"
         element={renderDashboardShell(
           <div className="space-y-4">
-            <EventSelectorRibbon
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Collision Center"
               events={events}
               curatedDemos={curatedDemos}
               selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
               onSelectEvent={(nextId) => {
                 setSelectedEventId(nextId);
                 navigate(`/dashboard/events/${encodeURIComponent(nextId)}`);
@@ -611,6 +724,7 @@ export function App() {
               activeCostRatio={costRatio}
               onSyncEventId={setSelectedEventId}
               onAuditRecorded={handleAuditRecorded}
+              onDeferred={handleDeferredToast}
               onReplayRevealed={handleReplayRevealed}
             />
           </div>,
@@ -622,10 +736,13 @@ export function App() {
         path="/dashboard/stability"
         element={renderDashboardShell(
           <div>
-            <EventSelectorRibbon
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Stability Lab"
               events={events}
               curatedDemos={curatedDemos}
               selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
               onSelectEvent={setSelectedEventId}
             />
             <StabilityLabView
@@ -645,10 +762,13 @@ export function App() {
         path="/dashboard/tradeoff"
         element={renderDashboardShell(
           <div>
-            <EventSelectorRibbon
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Trade-off"
               events={events}
               curatedDemos={curatedDemos}
               selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
               onSelectEvent={setSelectedEventId}
             />
             <TradeoffSlider
@@ -658,6 +778,7 @@ export function App() {
               selectedEvent={selectedSummary}
               evaluationReport={evaluationReport}
               loadingEvaluation={loadingEvaluation}
+              evaluationError={evaluationError}
               showingIllustrative={mockMode || !apiOnline}
               onRunEvaluation={() => void runEvaluationFetch()}
             />
@@ -669,15 +790,116 @@ export function App() {
       <Route
         path="/dashboard/evaluation"
         element={renderDashboardShell(
-          <EvaluationView
-            report={evaluationReport}
-            loading={loadingEvaluation}
-            error={evaluationError}
-            activeCostRatio={costRatio}
-            showingIllustrative={mockMode || !apiOnline}
-            onRunEvaluation={() => void runEvaluationFetch()}
-          />,
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Evaluation"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <EvaluationView
+              report={evaluationReport}
+              loading={loadingEvaluation}
+              error={evaluationError}
+              activeCostRatio={costRatio}
+              showingIllustrative={mockMode || !apiOnline}
+              onRunEvaluation={() => void runEvaluationFetch()}
+              onCostRatioChange={setCostRatio}
+              onInspectMissedEvents={() => {
+                setFilter("manoeuvre");
+                navigate("/dashboard");
+              }}
+            />
+          </div>,
           "dashboard-evaluation"
+        )}
+      />
+
+      <Route
+        path="/dashboard/policies"
+        element={renderDashboardShell(
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Policies"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <PoliciesView
+              activeCostRatio={costRatio}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+            />
+          </div>,
+          "dashboard-policies"
+        )}
+      />
+
+      <Route
+        path="/dashboard/workload"
+        element={renderDashboardShell(
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Workload"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <WorkloadView apiOnline={apiOnline} isMockMode={mockMode} />
+          </div>,
+          "dashboard-workload"
+        )}
+      />
+
+      <Route
+        path="/dashboard/selective"
+        element={renderDashboardShell(
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Selective"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <SelectiveView apiOnline={apiOnline} isMockMode={mockMode} />
+          </div>,
+          "dashboard-selective"
+        )}
+      />
+
+      <Route
+        path="/dashboard/leadtime"
+        element={renderDashboardShell(
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Analyze"
+              pageLabel="Lead Time"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <LeadTimeView apiOnline={apiOnline} isMockMode={mockMode} />
+          </div>,
+          "dashboard-leadtime"
         )}
       />
 
@@ -689,30 +911,81 @@ export function App() {
           apiOnline={apiOnline}
           isMockMode={mockMode}
           onReplayRevealed={handleReplayRevealed}
-          renderShell={(node) => renderDashboardShell(node, "dashboard-replay")}
+          renderShell={(node) =>
+            renderDashboardShell(
+              <div>
+                <ContextBreadcrumb
+                  sectionGroup="Analyze"
+                  pageLabel="Mission Replay"
+                  events={events}
+                  curatedDemos={curatedDemos}
+                  selectedEventId={selectedEventId}
+                  selectedSummary={selectedSummary}
+                  onSelectEvent={setSelectedEventId}
+                />
+                {node}
+              </div>,
+              "dashboard-replay"
+            )
+          }
         />}
       />
 
       <Route
         path="/dashboard/audit"
         element={renderDashboardShell(
-          <AuditLogView
-            entries={auditEntries}
-            loading={loadingAudit}
-            onRefresh={() => void refreshAuditLogs()}
-            onInspectEvent={(eventId) => {
-              setSelectedEventId(eventId);
-              navigate(`/dashboard/events/${encodeURIComponent(eventId)}`);
-            }}
-            detail={detail}
-            evaluationReport={evaluationReport}
-            activeCostRatio={costRatio}
-            onCostRatioChange={setCostRatio}
-            apiOnline={apiOnline}
-            isMockMode={mockMode}
-            onRunEvaluation={() => void runEvaluationFetch()}
-          />,
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Govern"
+              pageLabel="Audit Log"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <AuditLogView
+              entries={auditEntries}
+              loading={loadingAudit}
+              onRefresh={() => void refreshAuditLogs()}
+              onInspectEvent={(eventId) => {
+                setSelectedEventId(eventId);
+                navigate(`/dashboard/events/${encodeURIComponent(eventId)}`);
+              }}
+              detail={detail}
+              evaluationReport={evaluationReport}
+              activeCostRatio={costRatio}
+              onCostRatioChange={setCostRatio}
+              apiOnline={apiOnline}
+              isMockMode={mockMode}
+              onRunEvaluation={() => void runEvaluationFetch()}
+            />
+          </div>,
           "dashboard-audit"
+        )}
+      />
+
+      <Route
+        path="/dashboard/settings"
+        element={renderDashboardShell(
+          <div>
+            <ContextBreadcrumb
+              sectionGroup="Govern"
+              pageLabel="Settings & Developer"
+              events={events}
+              curatedDemos={curatedDemos}
+              selectedEventId={selectedEventId}
+              selectedSummary={selectedSummary}
+              onSelectEvent={setSelectedEventId}
+              showEventContext={false}
+            />
+            <SettingsView
+              activeCostRatio={costRatio}
+              onCostRatioChange={setCostRatio}
+            />
+          </div>,
+          "dashboard-settings"
         )}
       />
 

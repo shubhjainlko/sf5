@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Orbit, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { OrbitGuardBrand } from "../components/common/OrbitGuardBrand";
 import { useLiteMode } from "../context/LiteModeContext";
 import { PAGE_TRANSITION, getPressProps } from "../motion";
 
@@ -43,13 +44,24 @@ export function LoginView() {
         initial={motionReduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={PAGE_TRANSITION}
-        className="mx-auto w-full max-w-md rounded-2xl border border-subtle bg-surface p-7 shadow-2xl"
+        className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-subtle bg-surface shadow-2xl"
       >
+        <div className="relative bg-[#05080F]">
+          <img
+            src="/orbitguard-hero.jpg"
+            alt="OrbitGuard AI Orbital Conjunction Intelligence"
+            className="block aspect-[21/9] w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#05080F]/90 to-transparent"
+          />
+        </div>
+
+        <div className="p-7">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-accentCyan/40 bg-accentCyan/10 text-[#0284C7] dark:text-[#22D3EE]">
-              <Orbit className="h-5 w-5" aria-hidden="true" />
-            </span>
+            <OrbitGuardBrand variant="icon" size="lg" label="OrbitGuard AI" />
             <div>
               <h1 className="font-display text-lg font-bold text-ink">OrbitGuard AI</h1>
               <p className="font-mono text-[11px] uppercase tracking-wider text-secondary">
@@ -143,6 +155,7 @@ export function LoginView() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </motion.button>
         </form>
+        </div>
       </motion.div>
     </div>
   );

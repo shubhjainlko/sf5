@@ -11,6 +11,7 @@ import { RiskTimeline } from "../components/replay/RiskTimeline";
 import { SceneSwitcher } from "../components/replay/SceneSwitcher";
 import { StageRail } from "../components/replay/StageRail";
 import { VerdictCard } from "../components/replay/VerdictCard";
+import { DecisionRibbon } from "../components/analytics/DecisionRibbon";
 import type { EventDetailResponse } from "../types/api";
 
 interface MissionReplayViewProps {
@@ -42,8 +43,21 @@ export function MissionReplayView({
   const loadScene = useReplayStore((s) => s.loadScene);
   const togglePlay = useReplayStore((s) => s.togglePlay);
   const setTDays = useReplayStore((s) => s.setTDays);
+  const playing = useReplayStore((s) => s.playing);
+  const setPlaying = useReplayStore((s) => s.setPlaying);
 
   const [reasonOpen, setReasonOpen] = useState(false);
+  const [escalatePaused, setEscalatePaused] = useState(false);
+
+  const isEscalatedScene = Boolean(payload?.prediction.review_flag);
+  useEffect(() => {
+    if (isEscalatedScene && payload && tDays <= payload.cutoff_days) {
+      if (playing) setPlaying(false);
+      setEscalatePaused(true);
+    } else {
+      setEscalatePaused(false);
+    }
+  }, [isEscalatedScene, payload, tDays, playing, setPlaying]);
 
   // Fire toast callback cleanly when user reveals post-48h outcome interactively
   useEffect(() => {
@@ -113,6 +127,16 @@ export function MissionReplayView({
     <div className="space-y-4">
       <SceneSwitcher />
 
+      {escalatePaused && (
+        <div
+          role="status"
+          data-testid="replay-escalate-pause"
+          className="rounded-xl border border-[#F2A93B]/60 bg-[#F2A93B]/15 px-4 py-2.5 text-sm font-semibold text-[#FCD34D]"
+        >
+          Decision is fragile. A human reviews.
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-3 text-sm text-[#F87171]">
           {error}
@@ -145,6 +169,14 @@ export function MissionReplayView({
 
           {/* Bottom Synchronized Risk Timeline */}
           <RiskTimeline />
+
+          {/* Decision Evolution Ribbon synced with replay playhead */}
+          <DecisionRibbon
+            eventId={payload.event_id}
+            apiOnline={_apiOnline}
+            isMockMode={_isMockMode}
+            activeDaysToTca={tDays}
+          />
         </>
       )}
 

@@ -1,15 +1,24 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronUp, Orbit, RotateCcw, Unlock } from "lucide-react";
-import { fetchEventReplay, submitAuditAction } from "../../api/client";
+import { ChevronDown, ChevronUp, RotateCcw, Scale, Unlock } from "lucide-react";
+import { fetchEventPolicyDecision, fetchEventReplay, submitAuditAction } from "../../api/client";
+import { useOptionalPolicy } from "../../context/PolicyContext";
 import { MOCK_REPLAY } from "../../mocks/sampleEvents";
 import type {
   AuditLogEntry,
   EventDetailResponse,
+  EventPolicyDecisionResponse,
   EventReplayResponse,
 } from "../../types/api";
+import {
+  clearDeferredEvent,
+  deferEventDecision,
+  readDeferredEvents,
+  type DeferredEventRecord,
+} from "../../utils/audit";
 import { formatDecisionLabel } from "../../utils/format";
-import { OrbitalGlobe3D } from "../globe/OrbitalGlobe3D";
+import { OrbitalEncounterWidget } from "../globe/OrbitalEncounterWidget";
 import { RiskChart } from "./RiskChart";
+import { DecisionRibbon } from "./DecisionRibbon";
 import { VerdictCard } from "./VerdictCard";
 import { ReasoningPanel } from "./ReasoningPanel";
 
@@ -20,6 +29,7 @@ interface EventDetailProps {
   isMockMode: boolean;
   activeCostRatio: number;
   onAuditRecorded: (entry: AuditLogEntry) => void;
+  onDeferred?: (record: DeferredEventRecord) => void;
   onReplayRevealed?: (eventId: string, finalRisk: number, modelVersion: string) => void;
 }
 
@@ -30,20 +40,56 @@ export function EventDetail({
   isMockMode,
   activeCostRatio,
   onAuditRecorded,
+  onDeferred,
   onReplayRevealed,
 }: EventDetailProps) {
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [cdmExpanded, setCdmExpanded] = useState(false);
-  const [viewerExpanded, setViewerExpanded] = useState(true);
+  const [deferredRecord, setDeferredRecord] = useState<DeferredEventRecord | null>(null);
 
   const [replayData, setReplayData] = useState<EventReplayResponse | null>(null);
   const [revealing, setRevealing] = useState(false);
+  const { activePolicyId, customRedLog10, customWatchLog10 } = useOptionalPolicy();
+  const [policyDecision, setPolicyDecision] = useState<EventPolicyDecisionResponse | null>(null);
+  const [kelvinsCompare, setKelvinsCompare] = useState<EventPolicyDecisionResponse | null>(null);
+  const [nasaCompare, setNasaCompare] = useState<EventPolicyDecisionResponse | null>(null);
 
   useEffect(() => {
     setReplayData(null);
     setActionError(null);
+    const id = detail?.summary.event_id;
+    setDeferredRecord(id ? (readDeferredEvents()[id] ?? null) : null);
   }, [detail?.summary.event_id]);
+
+  useEffect(() => {
+    const id = detail?.summary.event_id;
+    if (!id) {
+      setPolicyDecision(null);
+      setKelvinsCompare(null);
+      setNasaCompare(null);
+      return;
+    }
+    let active = true;
+    Promise.all([
+      fetchEventPolicyDecision(id, activePolicyId, activeCostRatio, customRedLog10, customWatchLog10),
+      fetchEventPolicyDecision(id, "kelvins_esa", activeCostRatio),
+      fetchEventPolicyDecision(id, "nasa_cara", activeCostRatio),
+    ])
+      .then(([activeRes, kelvinsRes, nasaRes]) => {
+        if (!active) return;
+        setPolicyDecision(activeRes);
+        setKelvinsCompare(kelvinsRes);
+        setNasaCompare(nasaRes);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPolicyDecision(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detail?.summary.event_id, activePolicyId, activeCostRatio, customRedLog10, customWatchLog10]);
 
   if (loading) {
     return (
@@ -81,12 +127,20 @@ export function EventDetail({
         cost_ratio: activeCostRatio,
         operator_note: note,
       });
+      clearDeferredEvent(summary.event_id);
+      setDeferredRecord(null);
       onAuditRecorded(entry);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to save operator decision");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handleDefer(note: string) {
+    const rec = deferEventDecision(summary.event_id, note);
+    setDeferredRecord(rec);
+    onDeferred?.(rec);
   }
 
   async function handleInlineReveal() {
@@ -131,14 +185,14 @@ export function EventDetail({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-subtle bg-surface px-5 py-3.5">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-subtle bg-surface px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <span className="block font-mono text-[10px] uppercase tracking-widest text-secondary">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-secondary">
               Collision Center
             </span>
-            <h2 className="font-mono text-lg font-bold text-ink">{summary.event_id}</h2>
+            <h1 className="font-mono text-lg font-bold text-ink">{summary.event_id}</h1>
           </div>
 
           <span className="hidden h-7 w-px bg-subtle sm:block" aria-hidden="true" />
@@ -159,20 +213,9 @@ export function EventDetail({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setViewerExpanded((prev) => !prev)}
-            data-testid="event-toggle-3d"
-            aria-expanded={viewerExpanded}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-3.5 font-mono text-xs font-medium text-ink transition hover:border-accentCyan/60"
-          >
-            <Orbit className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#5CC2F2]" aria-hidden="true" />
-            <span>{viewerExpanded ? "Collapse 3D View" : "Expand 3D View"}</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => void handleInlineReveal()}
             disabled={revealing}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 font-mono text-xs font-semibold text-ink transition hover:border-accentAmber/70 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 text-xs font-semibold text-ink transition hover:border-accentAmber/70 disabled:opacity-50"
           >
             {replayData ? (
               <>
@@ -189,23 +232,46 @@ export function EventDetail({
         </div>
       </div>
 
-      {viewerExpanded && (
-        <OrbitalGlobe3D
-          mode="encounter"
-          selectedEvent={summary}
-          selectedDetail={detail}
-          heightClassName="h-[270px] sm:h-[310px]"
-        />
-      )}
-
       {actionError && (
         <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-2.5 text-sm text-[#B91C1C] dark:text-[#F87171]">
           {actionError}
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="space-y-4 xl:col-span-8">
+      {(policyDecision || (kelvinsCompare && nasaCompare && (kelvinsCompare.tier !== nasaCompare.tier || kelvinsCompare.decision !== nasaCompare.decision))) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {policyDecision && activePolicyId !== "kelvins_esa" && (
+            <div
+              data-testid="active-policy-verdict-chip"
+              className="inline-flex items-center gap-1.5 rounded-full border border-accentCyan/40 bg-accentCyan/10 px-3 py-1 text-xs font-medium text-ink"
+            >
+              <Scale className="h-3.5 w-3.5 text-accentCyan" aria-hidden="true" />
+              <span>
+                {policyDecision.policy_name}:{" "}
+                <strong className="font-mono">{policyDecision.tier.replace("_", " ")}</strong> · P=
+                {(policyDecision.p_high * 100).toFixed(1)}% ({policyDecision.estimation_label})
+              </span>
+            </div>
+          )}
+          {kelvinsCompare &&
+            nasaCompare &&
+            (kelvinsCompare.tier !== nasaCompare.tier || kelvinsCompare.decision !== nasaCompare.decision) && (
+              <div
+                data-testid="policy-comparison-chip"
+                className="inline-flex items-center gap-1.5 rounded-full border border-accentAmber/45 bg-accentAmber/12 px-3 py-1 text-xs font-medium text-ink"
+              >
+                <span>
+                  Under NASA-style rules:{" "}
+                  <strong className="font-mono">{nasaCompare.tier.replace("_", " ")}</strong> / Under Kelvins rules:{" "}
+                  <strong className="font-mono">{kelvinsCompare.tier.replace("_", " ")}</strong>
+                </span>
+              </div>
+            )}
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7 xl:col-span-8">
           <RiskChart
             eventId={summary.event_id}
             cdmHistory={cdm_history}
@@ -219,12 +285,26 @@ export function EventDetail({
             showingIllustrative={isMockMode || !apiOnline}
           />
 
+          <DecisionRibbon
+            eventId={summary.event_id}
+            apiOnline={apiOnline}
+            isMockMode={isMockMode}
+          />
+
           <ReasoningPanel
             eventId={summary.event_id}
             summary={summary}
             drivers={key_drivers}
             baselineComparison={baseline_comparison}
             showingIllustrative={isMockMode || !apiOnline}
+          />
+
+          <OrbitalEncounterWidget
+            selectedEvent={summary}
+            selectedDetail={detail}
+            defaultExpanded={false}
+            heightClassName="h-[280px] sm:h-[320px]"
+            testId="event-toggle-3d"
           />
 
           {/* Collapsible Pre-Cutoff CDM History Table */}
@@ -291,13 +371,18 @@ export function EventDetail({
           </div>
         </div>
 
-        <div className="xl:col-span-4">
+        <div className="lg:col-span-5 lg:sticky lg:top-20 lg:self-start xl:col-span-4">
           <VerdictCard
             summary={summary}
             decisionThreshold={decision_threshold}
             submitting={submitting}
+            deferredRecord={deferredRecord}
+            selectiveOutcome={policyDecision?.outcome ?? null}
+            escalationReasons={policyDecision?.reasons ?? []}
+            trustScore={policyDecision?.trust ?? null}
             onApprove={(note) => recordDecision("APPROVE", note)}
             onOverride={(note) => recordDecision("OVERRIDE", note)}
+            onDefer={handleDefer}
             onOpenWhy={handleFocusReasoning}
           />
         </div>

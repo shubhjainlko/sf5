@@ -25,7 +25,10 @@ export interface ReplayCanvasStageProps {
   liteMode: boolean;
   allowAmbientMotion: boolean;
   motionReduced: boolean;
+  paused?: boolean;
   onScaleBarChange?: (spec: ScaleBarSpec) => void;
+  onReady?: () => void;
+  onContextLost?: () => void;
 }
 
 function smoothstep01(x: number): number {
@@ -37,7 +40,10 @@ export default function ReplayCanvasStage({
   liteMode,
   allowAmbientMotion,
   motionReduced,
+  paused = false,
   onScaleBarChange,
+  onReady,
+  onContextLost,
 }: ReplayCanvasStageProps) {
   const tDays = useReplayStore((s) => s.tDays);
   const encounterBlend = smoothstep01(
@@ -53,9 +59,18 @@ export default function ReplayCanvasStage({
 
   return (
     <Canvas
+      frameloop={paused ? "never" : "always"}
       dpr={liteMode ? [1, 1] : [1, 1.5]}
       camera={{ position: [18.5, 2.6, 15.8], fov: 42, near: 0.1, far: 320 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      onCreated={({ gl, invalidate }) => {
+        onReady?.();
+        gl.domElement.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          onContextLost?.();
+        });
+        invalidate();
+      }}
       aria-label="3D orbital conjunction simulation stage"
     >
       <color attach="background" args={[SCENE_CONFIG.COLORS.bg]} />

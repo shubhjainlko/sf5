@@ -38,7 +38,7 @@ export function StabilityLabView({
   if (loading) {
     return (
       <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
-        Running 5 stability perturbations...
+        Running stability perturbation probes...
       </div>
     );
   }
@@ -107,7 +107,7 @@ export function StabilityLabView({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 font-mono text-xs font-semibold text-ink transition hover:border-accentCyan/60 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${running ? "animate-spin" : ""}`} aria-hidden="true" />
-          <span>{running ? "Testing 5 Probes..." : "Re-run 5 Perturbations"}</span>
+          <span>{running ? "Testing Probes..." : "Re-run Stability Probes"}</span>
         </button>
       </div>
 
@@ -121,9 +121,13 @@ export function StabilityLabView({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold text-ink">
-              5-Scenario Stress Matrix
+              Perturbation Stress Matrix ({report.checks.length} Scenarios)
             </h2>
-            <p className="mt-0.5 text-xs text-secondary">{report.summary}</p>
+            <p className="mt-1 text-xs leading-relaxed text-secondary">
+              {report.summary} Every probe replays T-48h inference after dropping recent radar
+              updates, shifting thresholds, or perturbing covariance to confirm whether the advisory
+              call holds.
+            </p>
           </div>
           <span className="font-mono text-xs font-bold tabular-nums text-[#0284C7] dark:text-[#22D3EE]">
             Stability Score: {(report.score * 100).toFixed(0)}%
@@ -138,12 +142,17 @@ export function StabilityLabView({
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
             <h2 className="font-display text-base font-bold text-ink">
-              Empirical Flag Calibration Proof
+              Why Flagged Events Require Human Review
             </h2>
           </div>
+          <p className="mt-1 text-xs text-secondary">
+            Across held-out testing, events flagged as unstable exhibit{" "}
+            <strong className="text-ink">{empirical.error_rate_ratio.toFixed(1)}x</strong> higher
+            classification error than firm recommendations.
+          </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-subtle bg-elevated/60 p-4">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-secondary">
+              <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
                 Flagged Cohort Error
               </span>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-[#B45309] dark:text-[#F2A93B]">
@@ -153,7 +162,7 @@ export function StabilityLabView({
             </div>
 
             <div className="rounded-xl border border-subtle bg-elevated/60 p-4">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-secondary">
+              <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
                 Firm Cohort Error
               </span>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-[#0F766E] dark:text-[#2BB3A8]">
@@ -163,13 +172,13 @@ export function StabilityLabView({
             </div>
 
             <div className="rounded-xl border border-subtle bg-elevated/60 p-4">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-secondary">
-                Flagged vs. Firm Multiplier
+              <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                Flagged vs. Firm Ratio
               </span>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">
                 {empirical.error_rate_ratio.toFixed(1)}x
               </div>
-              <span className="text-xs text-secondary">Error separation ratio</span>
+              <span className="text-xs text-secondary">Empirical error separation</span>
             </div>
           </div>
         </div>

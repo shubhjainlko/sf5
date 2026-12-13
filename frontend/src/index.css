@@ -3,31 +3,38 @@
 @tailwind utilities;
 
 :root {
-  /* Light Theme — Aerospace Daylight Console */
+  /* Light Theme — Aerospace Daylight Console (WCAG AA contrast >= 4.5:1) */
   --bg-canvas: #E8EEF6;
   --bg-canvas-rgb: 232 238 246;
+  --bg-surface-1: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-surface-rgb: 255 255 255;
+  --bg-surface-2: #F3F6FB;
   --bg-elevated: #F3F6FB;
   --bg-elevated-rgb: 243 246 251;
-  --border-subtle: #D5DFEC;
-  --border-subtle-rgb: 213 223 236;
+  --bg-surface-3: #E2E9F3;
+  --border-subtle: #CBD5E1;
+  --border-subtle-rgb: 203 213 225;
   --text-primary: #0B1528;
   --text-primary-rgb: 11 21 40;
-  --text-secondary: #475569;
-  --text-secondary-rgb: 71 85 105;
-  --text-muted: #64748B;
-  --text-muted-rgb: 100 116 139;
+  --text-secondary: #334155;
+  --text-secondary-rgb: 51 65 85;
+  --text-muted: #475569;
+  --text-muted-rgb: 71 85 105;
   --chart-bg: #FAFBFD;
-  --chart-grid: #E2E8F0;
-  --chart-axis: #334155;
+  --chart-grid: #D5DFEC;
+  --chart-axis: #1E293B;
   --zone-hidden: rgba(30, 64, 175, 0.09);
   --accent-cyan: #0369A1;
   --accent-violet: #6D28D9;
-  --accent-amber: #D97706;
-  --accent-red: #DC2626;
-  --accent-teal: #0D9488;
-  --glass-bg: rgba(255, 255, 255, 0.90);
+  --accent-amber: #B45309;
+  --accent-red: #B91C1C;
+  --accent-teal: #0F766E;
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --glass-bg: rgba(255, 255, 255, 0.92);
   color-scheme: light;
 }
 
@@ -36,18 +43,21 @@ html.dark,
   /* Dark Theme (Default) */
   --bg-canvas: #05080F;
   --bg-canvas-rgb: 5 8 15;
+  --bg-surface-1: #0C1424;
   --bg-surface: #0C1424;
   --bg-surface-rgb: 12 20 36;
+  --bg-surface-2: #111C33;
   --bg-elevated: #111C33;
   --bg-elevated-rgb: 17 28 51;
+  --bg-surface-3: #182747;
   --border-subtle: #1B2A44;
   --border-subtle-rgb: 27 42 68;
   --text-primary: #F1F5F9;
   --text-primary-rgb: 241 245 249;
-  --text-secondary: #94A3B8;
-  --text-secondary-rgb: 148 163 184;
-  --text-muted: #64748B;
-  --text-muted-rgb: 100 116 139;
+  --text-secondary: #CBD5E1;
+  --text-secondary-rgb: 203 213 225;
+  --text-muted: #94A3B8;
+  --text-muted-rgb: 148 163 184;
   --chart-bg: #070D19;
   --chart-grid: #1B2A44;
   --chart-axis: #CBD5E1;
@@ -57,7 +67,11 @@ html.dark,
   --accent-amber: #F2A93B;
   --accent-red: #E5533D;
   --accent-teal: #2BB3A8;
-  --glass-bg: rgba(12, 20, 36, 0.78);
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --glass-bg: rgba(12, 20, 36, 0.84);
   color-scheme: dark;
 }
 

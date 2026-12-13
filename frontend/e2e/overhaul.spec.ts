@@ -1,0 +1,185 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => {
+  test("verifies all core flows, bug fixes, <=3-click/keyboard triage, responsive widths, and 0 critical axe violations", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        console.error("[BROWSER CONSOLE ERROR]", msg.text());
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("pageerror", (err) => {
+      console.error("[BROWSER PAGE ERROR]", err.message);
+      pageErrors.push(err.message);
+    });
+
+    // 1. Landing Page + Hero Showcase Visual + Guided Tour
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("landing-hero-visual")).toBeVisible();
+    const heroLoaded = await page
+      .getByTestId("landing-hero-visual")
+      .locator("img")
+      .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+    expect(heroLoaded).toBe(true);
+
+    await page.getByTestId("run-pitch-demo-btn").click();
+    await expect(page.getByTestId("pitch-tour-modal")).toBeVisible();
+    await page.getByRole("button", { name: "Close guided tour" }).click();
+
+    const landingAxe = await new AxeBuilder({ page }).analyze();
+    expect(landingAxe.violations.filter((v) => v.impact === "critical")).toEqual([]);
+
+    // 2. Mission Control at 1280px (3D defaults collapsed < 1440px, KPIs & queue visible)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await expect(page.getByTestId("guardrail-badge")).toBeVisible();
+    await expect(page.getByTestId("system-health-trigger")).toBeVisible();
+    await expect(page.getByTestId("mission-toggle-3d")).toHaveAttribute("aria-expanded", "false");
+
+    // Verify System Health Popover opens cleanly
+    await page.getByTestId("system-health-trigger").click();
+    await expect(page.getByTestId("system-health-popover")).toBeVisible();
+    await page.getByRole("button", { name: "Close system health details" }).click();
+
+    // Verify Global Command Palette shortcut (Ctrl+K)
+    await page.keyboard.press("Control+k");
+    await expect(page.getByTestId("global-command-palette")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("global-command-palette")).toBeHidden();
+
+    // 3. <= 3-Click Decision Flow: Mission Control -> Collision Center (11953) -> Rationale -> Approve
+    await page.getByTestId("queue-row-11953").getByRole("link").click();
+    await expect(page).toHaveURL(/\/dashboard\/events\/11953/);
+    await expect(page.getByTestId("verdict-headline")).toBeVisible({ timeout: 15_000 });
+
+    // Verify Rationale input & Approve/Override/Defer are NOT clipped below 800px fold
+    const rationaleBox = await page.getByLabel(/Audit Rationale/i).boundingBox();
+    const approveBox = await page.getByTestId("approve-btn").boundingBox();
+    expect(rationaleBox).not.toBeNull();
+    expect(approveBox).not.toBeNull();
+    expect((approveBox?.y ?? 9999) + (approveBox?.height ?? 0)).toBeLessThanOrEqual(805);
+
+    // Fill rationale & click Approve
+    await page.getByLabel(/Audit Rationale/i).fill("Playwright verified rising log10 risk trend at T-48h cutoff.");
+    await page.getByTestId("approve-btn").click();
+    await expect(page.getByTestId("audit-toast")).toBeVisible({ timeout: 10_000 });
+
+    const ccAxe = await new AxeBuilder({ page }).analyze();
+    expect(ccAxe.violations.filter((v) => v.impact === "critical")).toEqual([]);
+
+    // 4. Bug A.1: Trade-off Operating Curve for event 6124 must NOT be empty grid
+    await page.goto("/dashboard/tradeoff", { waitUntil: "networkidle" });
+    await page.getByLabel("Switch active conjunction event").selectOption("6124");
+    const tradeoffSvg = page.getByRole("img", { name: /operating trade-off curve/i });
+    await expect(tradeoffSvg).toBeVisible();
+    const pathD = await tradeoffSvg.locator("path").first().getAttribute("d");
+    expect(pathD?.length ?? 0).toBeGreaterThan(10);
+    await expect(tradeoffSvg.getByText(/Current \(/i)).toBeVisible();
+
+    // 5. Bug A.2: Evaluation view adaptive X-axis & explicit Y-axis title ("Missed threats (%)")
+    await page.goto("/dashboard/evaluation", { waitUntil: "networkidle" });
+    const evalSvg = page.getByRole("img", { name: /Evaluation chart comparing missed threats/i });
+    await expect(evalSvg).toBeVisible();
+    await expect(evalSvg.getByText("Missed threats (%)")).toBeVisible();
+    await expect(page.getByText(/Data Provenance & Benchmark Scope/i)).toBeVisible();
+
+    // 6. Bug A.5: Replay never hangs in broken blank Establishing state; 2D Schematic toggle works
+    await page.goto("/dashboard/replay", { waitUntil: "networkidle" });
+    await expect(page.getByTestId("replay-stage-container")).toBeVisible();
+    await expect(page.getByTestId("replay-shot-badge")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("replay-2d-toggle").click();
+    await expect(page.getByTestId("replay-2d-fallback")).toBeVisible();
+
+    // 7. Bug A.3 & G: Audit Log deduplication, hash verify, CSV/JSON controls & Settings separation
+    await page.goto("/dashboard/audit", { waitUntil: "networkidle" });
+    await expect(page.getByTestId("audit-export-csv")).toBeVisible();
+    await page.getByRole("button", { name: "Verify hash" }).first().click();
+    await expect(page.getByRole("button", { name: "Verified" }).first()).toBeVisible();
+
+    await page.goto("/dashboard/settings", { waitUntil: "networkidle" });
+    await expect(page.getByTestId("settings-dev-fps-toggle")).toBeVisible();
+
+    // 8. Responsive check at 1920px and 375px mobile (zero horizontal overflow on dashboard)
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    const overflow1920 = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overflow1920).toBe(false);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    const overflow375 = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overflow375).toBe(false);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("verifies PolicySelector, source popover, /dashboard/policies, and event comparison chip", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dashboard/events/11953", { waitUntil: "domcontentloaded" });
+
+    await expect(page.getByTestId("policy-selector")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("policy-source-info").click();
+    await expect(page.getByTestId("policy-source-popover")).toBeVisible();
+    await page.getByRole("button", { name: "Close policy source note" }).click();
+
+    await page.goto("/dashboard/policies", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("policy-row-kelvins_esa")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("policy-row-nasa_cara")).toBeVisible();
+    await expect(page.getByTestId("low-power-banner")).toBeVisible();
+  });
+
+  test("verifies /dashboard/workload KPI cards, gain curve, capacity slider, and queue coverage bar", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dashboard/workload", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("workload-run-meta")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("workload-kpi-90")).toBeVisible();
+    await expect(page.getByTestId("workload-kpi-95")).toBeVisible();
+    await expect(page.getByTestId("workload-kpi-99")).toBeVisible();
+    await expect(page.getByTestId("workload-missed-comparison")).toBeVisible();
+    await expect(page.getByTestId("workload-hours-saved")).toBeHidden();
+
+    await page.getByTestId("workload-minutes-input").fill("12");
+    await expect(page.getByTestId("workload-hours-saved")).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("verifies /dashboard/selective AURC, coverage slider, and honesty readout", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dashboard/selective", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("selective-ours-aurc")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("selective-slider-readout")).toContainText("Auto-decided: 80%");
+    await page.getByTestId("selective-coverage-slider").fill("0");
+    await expect(page.getByTestId("selective-slider-readout")).toContainText("Auto-decided: 0%");
+  });
+
+  test("verifies /dashboard/leadtime sweep, common-subset toggle, and DecisionRibbon", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/dashboard/leadtime", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("leadtime-view")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("leadtime-low-power-banner")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("leadtime-stable-histogram")).toBeVisible();
+    await page.getByTestId("leadtime-toggle-common").click();
+    await expect(page.getByTestId("leadtime-low-power-banner")).toBeVisible();
+
+    await page.goto("/dashboard/events/11953", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("decision-ribbon")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("ribbon-chip-T-2d")).toBeVisible();
+  });
+});

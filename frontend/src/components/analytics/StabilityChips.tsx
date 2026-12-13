@@ -16,22 +16,37 @@ function shortCheckLabel(name: string): string {
   if (lower.includes("latest") || lower.includes("last") || lower.includes("1 cdm")) {
     return "Drop 1 CDM";
   }
+  if (lower.includes("seeded a")) return "Subsample 60% A";
+  if (lower.includes("seeded b")) return "Subsample 60% B";
+  if (lower.includes("seeded c")) return "Subsample 60% C";
+  if (lower.includes("mask") || lower.includes("telemetry")) return "Mask Telemetry";
+  if (lower.includes("risk perturbation") || lower.includes("synthetic risk")) {
+    return "Risk Jitter ±0.3";
+  }
+  if (lower.includes("stale history")) return "Stale History";
+  if (lower.includes("covariance") && lower.includes("a")) return "Cov Jitter A";
+  if (lower.includes("covariance") && lower.includes("b")) return "Cov Jitter B";
+  if (lower.includes("covariance") && lower.includes("c")) return "Cov Jitter C";
   if (lower.includes("-5.5") || lower.includes("5.5")) return "Cutoff -5.5";
   if (lower.includes("-6.5") || lower.includes("6.5")) return "Cutoff -6.5";
   if (lower.includes("lightgbm") || lower.includes("lgbm")) return "LightGBM Only";
-  return name.slice(0, 18);
+  return name;
 }
 
 export function StabilityChips({ eventId, checks }: StabilityChipsProps) {
   const { motionReduced } = useLiteMode();
+  const gridColsClass =
+    checks.length >= 6
+      ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+      : "sm:grid-cols-2 lg:grid-cols-5";
 
   return (
     <div
       key={eventId}
       data-testid="stability-chips-grid"
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+      className={`grid gap-3 ${gridColsClass}`}
     >
-      {checks.slice(0, 5).map((check, idx) => {
+      {checks.map((check, idx) => {
         const flipped = check.flipped;
         return (
           <motion.div

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiteMode } from "../../context/LiteModeContext";
+import { isWebGLSupported } from "../../utils/webgl";
 import { DEMO_CONFIG } from "../../replay/adapter";
 import {
   applyBurn,
@@ -486,6 +487,8 @@ export function ReplayStage({
   const { render3D, liteMode, allowAmbientMotion, motionReduced } = useLiteMode();
 
   const payload = useReplayStore((s) => s.payload);
+  const storeLoading = useReplayStore((s) => s.loading);
+  const storeError = useReplayStore((s) => s.error);
   const eventId = useReplayStore((s) => s.eventId);
   const tDays = useReplayStore((s) => s.tDays);
   const mode = useReplayStore((s) => s.mode);
@@ -509,21 +512,41 @@ export function ReplayStage({
   const setLiveReadout = useReplayStore((s) => s.setLiveReadout);
   const revealFinalOutcome = useReplayStore((s) => s.revealFinalOutcome);
 
+  const webglSupported = useMemo(() => isWebGLSupported(), []);
+  const [webglLost, setWebglLost] = useState(false);
+  const [preferSchematic, setPreferSchematic] = useState(false);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== "undefined" ? document.visibilityState === "hidden" : false
+  );
   const [devFps, setDevFps] = useState<number>(60);
   const [sceneScaleBar, setSceneScaleBar] = useState<ScaleBarSpec | null>(null);
+
+  const useWebGL3D = render3D && webglSupported && !webglLost && !preferSchematic;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    function onVisibilityChange() {
+      setTabHidden(document.visibilityState === "hidden");
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
 
   const handleScaleBarChange = useCallback((spec: ScaleBarSpec) => {
     setSceneScaleBar(spec);
   }, []);
 
-  // Reset cached 3D scale bar when switching events
+  // Reset cached 3D scale bar & WebGL readiness when switching events
   useEffect(() => {
     setSceneScaleBar(null);
   }, [eventId]);
 
   // Unified simulation clock ticker bounded cleanly to [7.0, MIN_TDAYS] via stepClock
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || tabHidden) return;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -538,7 +561,7 @@ export function ReplayStage({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [playing, stepClock]);
+  }, [playing, tabHidden, stepClock]);
 
   // Auto-reveal post-cutoff outcome when non-fragile playback reaches TCA (post-48h hidden pre-TCA)
   useEffect(() => {
@@ -616,9 +639,9 @@ export function ReplayStage({
     risk: null,
   });
 
-  // Ensure Lite 2D fallback updates store CDM telemetry identically when 3D scenes are unmounted
+  // Ensure 2D schematic fallback updates store CDM telemetry identically when 3D scenes are unmounted
   useEffect(() => {
-    if (render3D) return;
+    if (useWebGL3D) return;
     const latest = visibleCdmInfo.latestCdm;
     const nextMissKm = latest ? Number((latest.miss_distance / 1000).toFixed(4)) : null;
     const nextRisk = latest ? latest.risk_log10 : null;
@@ -648,7 +671,7 @@ export function ReplayStage({
         : null;
       setLiveReadout(nextMissKm, nextRisk, visibleCdmInfo.cdmIndex, sigmaKm);
     }
-  }, [render3D, eventId, visibleCdmInfo, setLiveReadout]);
+  }, [useWebGL3D, eventId, visibleCdmInfo, setLiveReadout]);
 
   const showIllustrative = payload?.provenance.is_illustrative ?? false;
   const showSchematicRtn = payload?.provenance.rtn_mode === "reconstructed_from_miss_distance";
@@ -708,34 +731,76 @@ export function ReplayStage({
           filter: saturateLevel < 0.999 ? `saturate(${saturateLevel})` : undefined,
           transition: motionReduced ? "none" : "filter 220ms ease-out",
         }}
-        className="h-full w-full"
+        className="relative h-full w-full"
       >
-        {render3D ? (
+        {(storeLoading || !payload) && !storeError && (
+          <div
+            data-testid="replay-loading-skeleton"
+            role="status"
+            aria-label="Loading orbital replay telemetry"
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[#05080F]/95 px-6 text-center"
+          >
+            <div className="h-14 w-14 animate-spin rounded-full border-2 border-[#1B2A44] border-t-[#22D3EE]" />
+            <p className="font-sans text-sm font-semibold text-[#F1F5F9]">
+              Loading conjunction geometry &amp; CDM sequence...
+            </p>
+            <p className="font-mono text-xs text-[#94A3B8]">
+              Applying T-48h data firewall before initial orbital render
+            </p>
+          </div>
+        )}
+
+        {useWebGL3D ? (
           <WebGLBoundary fallback={fallbackNode}>
             <Suspense fallback={fallbackNode}>
               <ReplayCanvasStage
                 liteMode={liteMode}
                 allowAmbientMotion={allowAmbientMotion}
                 motionReduced={motionReduced}
+                paused={tabHidden}
                 onScaleBarChange={handleScaleBarChange}
+                onReady={() => setCanvasReady(true)}
+                onContextLost={() => setWebglLost(true)}
               />
             </Suspense>
           </WebGLBoundary>
         ) : (
           fallbackNode
         )}
+
+        {useWebGL3D && !canvasReady && !storeLoading && payload && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-end justify-center pb-14"
+          >
+            <span className="rounded-full border border-[#1B2A44] bg-[#0C1424]/90 px-3 py-1 font-mono text-xs text-[#22D3EE]">
+              Initializing WebGL orbital viewport...
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Top-Left Camera Shot + Callouts Stack & Top-Right Real CDM Telemetry (Zero Collision Flex Bar) */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <span
-            data-testid="replay-shot-badge"
-            className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#22D3EE]"
-          >
-            {isEncounterView ? "Encounter View" : "Orbit View"} ·{" "}
-            {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
-          </span>
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+            <span
+              data-testid="replay-shot-badge"
+              className="glass-overlay rounded-full border border-[#1B2A44] px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-[#22D3EE]"
+            >
+              {isEncounterView ? "Encounter View" : "Orbit View"} ·{" "}
+              {freeOrbit ? "Free Orbit" : SHOT_LABEL[cameraShot] ?? cameraShot}
+            </span>
+
+            <button
+              type="button"
+              data-testid="replay-2d-toggle"
+              onClick={() => setPreferSchematic((prev) => !prev)}
+              className="glass-overlay min-h-[30px] rounded-full border border-[#1B2A44] px-2.5 py-1 text-xs font-medium text-[#CBD5E1] transition hover:border-[#22D3EE]/60 hover:text-white"
+            >
+              {useWebGL3D ? "2D Schematic" : webglSupported && !webglLost ? "3D View" : "2D Schematic Fallback"}
+            </button>
+          </div>
 
           {freezeHoldActive && (
             <div

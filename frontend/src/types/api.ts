@@ -2,6 +2,7 @@ export type DecisionType = "MANOEUVRE" | "SAFE";
 export type RiskTierType = "HIGH" | "ELEVATED" | "NOMINAL";
 export type StabilityStatusType = "FIRM" | "BORDERLINE" | "FRAGILE";
 export type AuditActionType = "APPROVE" | "OVERRIDE";
+export type AuditEntryStatusType = AuditActionType | "PENDING";
 export type EventQueueFilter = "all" | "flagged" | "manoeuvre" | "safe";
 export type ConsoleTab =
   | "landing"
@@ -76,6 +77,8 @@ export interface EventSummary {
   stability_score: number;
   stability_passed: number;
   actual_final_risk: number | null;
+  priority_rank?: number | null;
+  priority_score?: number | null;
 }
 
 export interface CuratedDemos {
@@ -131,10 +134,12 @@ export interface ModelBenchmark {
   tp: number;
   fp: number;
   fn: number;
-  f2_ci: [number, number];
-  recall_ci: [number, number];
-  pr_auc_ci: [number, number];
-  kelvins_ci: [number, number];
+  f2_ci: [number, number] | null;
+  recall_ci: [number, number] | null;
+  precision_ci?: [number, number] | null;
+  pr_auc_ci: [number, number] | null;
+  kelvins_ci: [number, number] | null;
+  is_primary?: boolean;
 }
 
 export interface TradeoffPoint {
@@ -146,6 +151,9 @@ export interface TradeoffPoint {
   missed_threats: number;
   false_positives: number;
   f2: number;
+  recall_95_ci?: [number, number] | null;
+  precision_95_ci?: [number, number] | null;
+  is_primary?: boolean;
 }
 
 export interface EmpiricalStability {
@@ -174,6 +182,16 @@ export interface EvaluationReportResponse {
   tradeoff_curve: TradeoffPoint[];
   empirical_stability: EmpiricalStability;
   reliability_bins: ReliabilityBin[];
+  selected_classifier?: string;
+  calibration_method?: string;
+  split_method?: string;
+  trained_at_utc?: string;
+  validation_event_count?: number;
+  validation_positive_count?: number;
+  validation_source?: string | null;
+  cost_reduction_vs_persistence_percent?: number | null;
+  paired_cost_difference_95_ci?: Record<string, [number, number]> | null;
+  limitations?: string[];
 }
 
 export interface AuditActionRequest {
@@ -187,7 +205,7 @@ export interface AuditActionRequest {
 export interface AuditLogEntry {
   id: number;
   event_id: string;
-  action: AuditActionType;
+  action: AuditEntryStatusType;
   recommended_decision: DecisionType;
   final_decision: DecisionType;
   manoeuvre_probability: number;
@@ -198,6 +216,7 @@ export interface AuditLogEntry {
   data_hash: string;
   operator_note: string;
   created_at: string;
+  repeat_count?: number;
 }
 
 export interface AuditLogListResponse {
@@ -243,4 +262,298 @@ export interface HealthResponse {
   dataset_source: string;
   is_synthetic: boolean;
   metrics: Record<string, number | string | boolean>;
+}
+
+export type PolicyId = "kelvins_esa" | "nasa_cara" | "custom";
+export type PolicyTier = "MANOEUVRE" | "WATCH" | "NO_MANOEUVRE";
+export type SelectiveOutcome = "MANOEUVRE" | "NO_MANOEUVRE" | "ESCALATE";
+
+export interface EscalationReason {
+  code: string;
+  text: string;
+}
+
+export interface PolicyDefinition {
+  id: PolicyId;
+  name: string;
+  description: string;
+  red_log10: number;
+  red_pc: number;
+  watch_log10: number | null;
+  watch_pc: number | null;
+  attention_log10: number | null;
+  attention_pc: number | null;
+  source_note: string;
+  cost_ratio_default: number;
+  allow_custom_threshold: boolean;
+}
+
+export interface PolicyListResponse {
+  policies: PolicyDefinition[];
+  active_model_version: string;
+}
+
+export interface BootstrapMetric {
+  status: "ok" | "not_enough_data";
+  message: string | null;
+  estimate: number | null;
+  ci_95: [number, number] | null;
+  sample_size: number;
+  positive_count: number;
+  low_positives_warning: boolean;
+  bootstrap_resamples: number;
+  bootstrap_seed: number;
+}
+
+export interface PolicyMetricSummary {
+  positives: number;
+  recall: BootstrapMetric;
+  missed_threats: number;
+  missed_threats_ci_95: [number, number] | null;
+  unnecessary_manoeuvres: number;
+  unnecessary_manoeuvres_ci_95: [number, number] | null;
+  pr_auc: BootstrapMetric;
+  f2: BootstrapMetric;
+  brier: BootstrapMetric;
+}
+
+export interface PolicyCurvePoint {
+  cost_ratio: number;
+  threshold: number;
+  baseline_missed: number;
+  baseline_unnecessary: number;
+  model_missed: number;
+  model_unnecessary: number;
+}
+
+export interface PolicyEvaluateRequest {
+  policy_id: PolicyId;
+  split?: "test";
+  cost_ratio: number;
+  red_log10?: number | null;
+  watch_log10?: number | null;
+}
+
+export interface PolicyEvaluateResponse {
+  run_id: string;
+  created_at: string;
+  cached: boolean;
+  policy_id: PolicyId;
+  policy_name: string;
+  split_name: "test";
+  model_version: string;
+  data_hash: string;
+  red_log10: number;
+  watch_log10: number | null;
+  cost_ratio: number;
+  decision_threshold: number;
+  n_events: number;
+  n_positive: number;
+  low_statistical_power: boolean;
+  status: "ok" | "insufficient_positives";
+  estimation_mode: "calibrated_classifier" | "regression_based_estimate";
+  estimation_label: string;
+  source_note: string;
+  baseline: PolicyMetricSummary;
+  model: PolicyMetricSummary;
+  curve: PolicyCurvePoint[];
+  advisory_notice: string;
+  dataset_caveats: string[];
+}
+
+export interface EventPolicyDecisionResponse {
+  event_id: string;
+  policy_id: PolicyId;
+  policy_name: string;
+  decision: "MANOEUVRE" | "NO_MANOEUVRE";
+  binary_decision: "MANOEUVRE" | "NO_MANOEUVRE";
+  outcome: SelectiveOutcome;
+  tier: PolicyTier;
+  trust: number;
+  reasons: EscalationReason[];
+  p_high: number;
+  p_watch: number | null;
+  threshold_used: number;
+  watch_threshold_used: number | null;
+  confidence: number;
+  red_log10: number;
+  watch_log10: number | null;
+  cost_ratio: number;
+  estimation_mode: "calibrated_classifier" | "regression_based_estimate";
+  estimation_label: string;
+  source_note: string;
+  advisory_notice: string;
+}
+
+export interface WorkloadTargetRow {
+  target_recall: number;
+  k_ours: BootstrapMetric;
+  k_baseline: BootstrapMetric;
+  workload_reduction: BootstrapMetric;
+  alert_reduction: BootstrapMetric;
+  ours_false_alerts: number;
+  baseline_false_alerts: number;
+}
+
+export interface WorkloadSummaryResponse {
+  run_id: string;
+  created_at: string;
+  cached: boolean;
+  policy_id: PolicyId;
+  model_version: string;
+  data_hash: string;
+  n_events: number;
+  n_positive: number;
+  low_statistical_power: boolean;
+  status: "ok" | "insufficient_positives";
+  targets: WorkloadTargetRow[];
+  advisory_notice: string;
+  dataset_caveats: string[];
+}
+
+export interface WorkloadGainPoint {
+  review_fraction: number;
+  ours_recall: number;
+  baseline_recall: number;
+  random_recall: number;
+  events_reviewed: number;
+}
+
+export interface WorkloadGainCurveResponse {
+  run_id: string;
+  created_at: string;
+  policy_id: PolicyId;
+  model_version: string;
+  n_events: number;
+  n_positive: number;
+  low_statistical_power: boolean;
+  status: "ok" | "insufficient_positives";
+  tie_handling: string;
+  points: WorkloadGainPoint[];
+  advisory_notice: string;
+}
+
+export interface WorkloadSimulateRequest {
+  policy_id: PolicyId;
+  capacity_fraction?: number;
+  capacity_events_per_day?: number;
+  total_events_per_day?: number;
+  minutes_per_event?: number;
+}
+
+export interface WorkloadSimulateResponse {
+  policy_id: PolicyId;
+  model_version: string;
+  capacity_fraction: number;
+  events_reviewed: number;
+  n_events: number;
+  n_positive: number;
+  status: "ok" | "insufficient_positives";
+  ours_recall_achieved: number | null;
+  baseline_recall_achieved: number | null;
+  ours_dangerous_missed: number;
+  baseline_dangerous_missed: number;
+  hours_saved: number | null;
+  advisory_notice: string;
+}
+
+export interface SelectiveCurvePoint {
+  coverage: number;
+  auto_decided: number;
+  escalated: number;
+  error_rate: number;
+  missed_threat_rate: number;
+}
+
+export interface SelectiveAurcMetric {
+  estimate: number | null;
+  ci_95: [number, number] | null;
+}
+
+export interface SelectiveCurveResponse {
+  run_id: string;
+  created_at: string;
+  cached: boolean;
+  policy_id: PolicyId;
+  model_version: string;
+  n_events: number;
+  n_positive: number;
+  low_statistical_power: boolean;
+  status: "ok" | "insufficient_positives";
+  ours_aurc: SelectiveAurcMetric;
+  baseline_aurc: SelectiveAurcMetric;
+  improvement_observed: boolean;
+  honesty_note: string;
+  ours_curve: SelectiveCurvePoint[];
+  baseline_curve: SelectiveCurvePoint[];
+  advisory_notice: string;
+}
+
+export interface SelectiveOperatingPointRequest {
+  policy_id: PolicyId;
+  target_missed_rate?: number;
+  max_escalation_rate?: number;
+}
+
+export interface SelectiveOperatingPointResponse {
+  policy_id: PolicyId;
+  model_version: string;
+  trust_cutoff: number;
+  validation_coverage: number;
+  validation_escalation_rate: number;
+  validation_error_rate: number;
+  validation_missed_threat_rate: number;
+  test_coverage: number;
+  test_escalation_rate: number;
+  test_error_rate: number;
+  test_missed_threat_rate: number;
+  advisory_notice: string;
+}
+
+export interface LeadTimeCutoffMetric {
+  cutoff_days: number;
+  n_events: number;
+  n_positive: number;
+  low_statistical_power: boolean;
+  ours_recall: BootstrapMetric;
+  baseline_recall: BootstrapMetric;
+  ours_missed_threats: number;
+  ours_unnecessary: number;
+  baseline_missed_threats: number;
+  baseline_unnecessary: number;
+  headline: string;
+}
+
+export interface LeadTimeSummaryResponse {
+  run_id: string;
+  created_at: string;
+  cached: boolean;
+  model_version: string;
+  data_hash: string;
+  cutoffs: number[];
+  n_test_events: number;
+  n_common_events: number;
+  all_available: LeadTimeCutoffMetric[];
+  common_subset: LeadTimeCutoffMetric[];
+  earliest_stable_distribution: Record<string, number>;
+  earliest_correct_distribution: Record<string, number>;
+  honesty_note: string;
+  advisory_notice: string;
+}
+
+export interface LeadTimeEventPoint {
+  c: number;
+  available: boolean;
+  decision: "MANOEUVRE" | "NO_MANOEUVRE" | null;
+  p_high: number | null;
+  interval: [number, number] | null;
+  threshold: number | null;
+}
+
+export interface EventLeadTimeResponse {
+  event_id: string;
+  cutoffs: LeadTimeEventPoint[];
+  earliest_stable: number | null;
+  flips: number;
+  advisory_notice: string;
 }

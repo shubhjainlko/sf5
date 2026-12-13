@@ -20,16 +20,24 @@ interface RiskChartProps {
 }
 
 const CHART_WIDTH = 680;
-const CHART_HEIGHT = 270;
-const PAD_LEFT = 54;
+const CHART_HEIGHT = 286;
+const PAD_LEFT = 64;
 const PAD_RIGHT = 24;
-const PAD_TOP = 24;
-const PAD_BOTTOM = 40;
+const PAD_TOP = 28;
+const PAD_BOTTOM = 48;
 const Y_MIN = -12;
 const Y_MAX = -2;
 
 function clampYValue(val: number): number {
   return Math.max(Y_MIN, Math.min(Y_MAX, val));
+}
+
+function formatHumanCollisionOdds(log10Risk: number): string {
+  const prob = Math.pow(10, log10Risk);
+  if (!Number.isFinite(prob) || prob <= 0) return "< 1 in 1B";
+  if (prob >= 0.01) return `${(prob * 100).toFixed(1)}%`;
+  const oneIn = Math.round(1 / prob);
+  return `~1 in ${oneIn.toLocaleString()} (${prob.toExponential(1)})`;
 }
 
 export function RiskChart({
@@ -210,6 +218,19 @@ export function RiskChart({
           })}
 
           <text
+            x={16}
+            y={PAD_TOP + plotHeight / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${PAD_TOP + plotHeight / 2})`}
+            fill="var(--chart-axis)"
+            fontSize="12"
+            fontWeight="600"
+            fontFamily="Inter, sans-serif"
+          >
+            Collision risk (log10 Pc)
+          </text>
+
+          <text
             x={PAD_LEFT + 8}
             y={yThreshold - 7}
             fill={dangerStroke}
@@ -344,19 +365,36 @@ export function RiskChart({
             return (
               <g
                 key={`${cdm.time_to_tca}-${idx}`}
+                tabIndex={0}
+                role="button"
+                aria-label={`CDM ${idx + 1} at T-${cdm.time_to_tca.toFixed(1)} days: log10 risk ${cdm.risk.toFixed(2)}, miss ${cdm.miss_distance.toFixed(0)}m`}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
-                className="cursor-pointer"
+                onFocus={() => setHoveredIdx(idx)}
+                onBlur={() => setHoveredIdx(null)}
+                className="cursor-pointer focus:outline-none"
               >
                 <circle cx={cx} cy={cy} r="12" fill="transparent" />
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={active ? 6 : 4.2}
+                  r={active ? 6.5 : 4.2}
                   fill={observedStroke}
                   stroke={isDark ? "var(--chart-bg)" : "#FFFFFF"}
                   strokeWidth={isDark ? 1.5 : 2}
                 />
+                {(idx === 0 || idx === sortedPre.length - 1 || active) && (
+                  <text
+                    x={cx}
+                    y={Math.max(PAD_TOP + 12, cy - 9)}
+                    textAnchor="middle"
+                    fill="var(--chart-axis)"
+                    fontSize="11"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    #{idx + 1}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -379,15 +417,15 @@ export function RiskChart({
           />
           <text
             x={xCutoff}
-            y={PAD_TOP - 7}
+            y={PAD_TOP - 8}
             textAnchor="middle"
             fill={amberColor}
             fontSize="12"
             fontWeight="700"
-            fontFamily="JetBrains Mono, monospace"
+            fontFamily="Inter, sans-serif"
           >
             <title>Strict T-48h horizon: post-cutoff radar messages are blocked before inference.</title>
-            T-48h Cutoff
+            Model sees data left of this line only
           </text>
 
           <line
@@ -404,16 +442,27 @@ export function RiskChart({
               <text
                 key={day}
                 x={x}
-                y={CHART_HEIGHT - 16}
+                y={CHART_HEIGHT - 22}
                 textAnchor="middle"
                 fill="var(--chart-axis)"
                 fontSize="12"
                 fontFamily="JetBrains Mono, monospace"
               >
-                {day === 0 ? "TCA" : `${day}d`}
+                {day === 0 ? "TCA" : `T-${day}d`}
               </text>
             );
           })}
+          <text
+            x={PAD_LEFT + plotWidth / 2}
+            y={CHART_HEIGHT - 5}
+            textAnchor="middle"
+            fill="var(--chart-axis)"
+            fontSize="12"
+            fontWeight="600"
+            fontFamily="Inter, sans-serif"
+          >
+            Time remaining to TCA (days)
+          </text>
         </svg>
 
         {!lockedOverlay && revealedFinalRisk === null && (
@@ -450,10 +499,14 @@ export function RiskChart({
           )}
         </AnimatePresence>
 
-        {hoveredCdm && (
-          <div className="glass-overlay pointer-events-none absolute left-4 top-3 rounded-lg border border-subtle px-3 py-1.5 font-mono text-xs text-ink">
-            T-{hoveredCdm.time_to_tca.toFixed(1)}d · log10 risk {hoveredCdm.risk.toFixed(2)} · miss{" "}
-            {hoveredCdm.miss_distance.toFixed(0)}m
+        {hoveredCdm && hoveredIdx !== null && (
+          <div className="glass-overlay pointer-events-none absolute left-4 top-3 rounded-xl border border-subtle px-3 py-2 text-xs text-ink shadow-lg">
+            <div className="font-mono font-semibold text-[#0284C7] dark:text-[#22D3EE]">
+              CDM #{hoveredIdx + 1} · T-{hoveredCdm.time_to_tca.toFixed(1)}d · log10 {hoveredCdm.risk.toFixed(2)}
+            </div>
+            <div className="mt-0.5 font-mono text-secondary">
+              Odds: {formatHumanCollisionOdds(hoveredCdm.risk)} · Miss {hoveredCdm.miss_distance.toFixed(0)}m
+            </div>
           </div>
         )}
       </div>

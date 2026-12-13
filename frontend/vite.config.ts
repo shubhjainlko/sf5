@@ -32,6 +32,26 @@ function preloadSpaceGrotesk(): Plugin {
 
 export default defineConfig({
   plugins: [react(), preloadSpaceGrotesk()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes("node_modules/three") ||
+            id.includes("node_modules\\three") ||
+            id.includes("@react-three") ||
+            id.includes("postprocessing")
+          ) {
+            return "vendor-three";
+          }
+          if (id.includes("@tanstack")) {
+            return "vendor-tanstack";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
   },
