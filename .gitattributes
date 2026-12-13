@@ -2,3 +2,4 @@
 ml/features.py text eol=lf
 # Frozen benchmark and protocol JSON were written with CRLF before hashing.
 artifacts/models/releases/phase4d/*.json text eol=crlf
+registry/models/releases/phase4d/*.json text eol=crlf

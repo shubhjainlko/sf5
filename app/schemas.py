@@ -364,6 +364,9 @@ class AuditHistoryItem(BaseModel):
     provenance: InputProvenance | None
     stability: StabilitySummary | None
     review_reasons: list[str]
+    trust: Probability | None = None
+    outcome: Literal["MANOEUVRE", "NO_MANOEUVRE", "ESCALATE"] | None = None
+    reasons: list[dict[str, str]] | None = None
     advisory: Literal[True] = True
 
 
@@ -396,6 +399,8 @@ class EventItem(BaseModel):
     latest_observed_risk_probability: Probability
     latest_observation_time_to_tca_hours: float
     latest_risk_elevated: bool
+    priority_rank: int | None = None
+    priority_score: Probability | None = None
 
 
 class EventPage(BaseModel):
@@ -490,6 +495,7 @@ class Dashboard(BaseModel):
     classifier: BenchmarkSummary | None
     active_48h_model_version: str | None = None
     benchmark_scope: str | None = None
+    leadtime_headline: str | None = None
 
 
 class LockedClassifierEvaluation(BaseModel):
@@ -584,3 +590,349 @@ class ErrorDetail(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
+
+
+class BootstrapMetric(BaseModel):
+    status: Literal["ok", "not_enough_data"]
+    message: str | None = None
+    estimate: FiniteFloat | None = None
+    ci_95: list[FiniteFloat] | None = None
+    sample_size: int
+    positive_count: int
+    low_positives_warning: bool
+    bootstrap_resamples: int
+    bootstrap_seed: int
+
+
+class EvaluationRunMetadata(BaseModel):
+    run_id: str
+    feature_key: str
+    split_name: str
+    model_version: str
+    dataset_sha256: str
+    created_at_utc: str
+    sample_size: int
+    positive_count: int
+    low_positives_warning: bool
+    bootstrap_resamples: int
+    bootstrap_seed: int
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+    dataset_caveats: list[str] = Field(
+        default_factory=lambda: [
+            "Final recorded CDM risk is a proxy label, not an observed collision.",
+            "ESA Kelvins sets over-represent high-risk events; relative baseline comparison on identical events is the primary claim.",
+        ]
+    )
+
+
+PolicyId = Literal["kelvins_esa", "nasa_cara", "custom"]
+PolicyTier = Literal["MANOEUVRE", "WATCH", "NO_MANOEUVRE"]
+
+
+class PolicyDefinition(BaseModel):
+    id: PolicyId
+    name: str
+    description: str
+    red_log10: FiniteFloat
+    red_pc: Probability
+    watch_log10: FiniteFloat | None = None
+    watch_pc: Probability | None = None
+    attention_log10: FiniteFloat | None = None
+    attention_pc: Probability | None = None
+    source_note: str
+    cost_ratio_default: Annotated[FiniteFloat, Field(gt=0, le=1e6)]
+    allow_custom_threshold: bool = False
+
+
+class PolicyListResponse(BaseModel):
+    policies: list[PolicyDefinition]
+    active_model_version: str
+
+
+class PolicyEvaluateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    policy_id: PolicyId = "kelvins_esa"
+    split: Literal["test"] = "test"
+    cost_ratio: Annotated[FiniteFloat, Field(gt=0, le=1e6)] = 20.0
+    red_log10: Annotated[FiniteFloat, Field(ge=-20.0, le=0.0)] | None = None
+    watch_log10: Annotated[FiniteFloat, Field(ge=-20.0, le=0.0)] | None = None
+
+
+class PolicyMetricSummary(BaseModel):
+    positives: int
+    recall: BootstrapMetric
+    missed_threats: int
+    missed_threats_ci_95: list[FiniteFloat] | None = None
+    unnecessary_manoeuvres: int
+    unnecessary_manoeuvres_ci_95: list[FiniteFloat] | None = None
+    pr_auc: BootstrapMetric
+    f2: BootstrapMetric
+    brier: BootstrapMetric
+
+
+class PolicyCurvePoint(BaseModel):
+    cost_ratio: float
+    threshold: Probability
+    baseline_missed: int
+    baseline_unnecessary: int
+    model_missed: int
+    model_unnecessary: int
+
+
+class PolicyEvaluateResponse(BaseModel):
+    run_id: str
+    created_at: str
+    cached: bool
+    policy_id: PolicyId
+    policy_name: str
+    split_name: Literal["test"] = "test"
+    model_version: str
+    data_hash: str
+    red_log10: FiniteFloat
+    watch_log10: FiniteFloat | None = None
+    cost_ratio: FiniteFloat
+    decision_threshold: Probability
+    n_events: int
+    n_positive: int
+    low_statistical_power: bool
+    status: Literal["ok", "insufficient_positives"]
+    estimation_mode: Literal["calibrated_classifier", "regression_based_estimate"]
+    estimation_label: str
+    source_note: str
+    baseline: PolicyMetricSummary
+    model: PolicyMetricSummary
+    curve: list[PolicyCurvePoint]
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+    dataset_caveats: list[str]
+
+
+class EscalationReason(BaseModel):
+    code: str
+    text: str
+
+
+SelectiveOutcome = Literal["MANOEUVRE", "NO_MANOEUVRE", "ESCALATE"]
+
+
+class EventPolicyDecisionResponse(BaseModel):
+    event_id: EventId
+    policy_id: PolicyId
+    policy_name: str
+    decision: Recommendation
+    binary_decision: Recommendation
+    outcome: SelectiveOutcome
+    tier: PolicyTier
+    trust: Probability
+    reasons: list[EscalationReason] = Field(default_factory=list)
+    p_high: Probability
+    p_watch: Probability | None = None
+    threshold_used: Probability
+    watch_threshold_used: Probability | None = None
+    confidence: Probability
+    red_log10: FiniteFloat
+    watch_log10: FiniteFloat | None = None
+    cost_ratio: FiniteFloat
+    estimation_mode: Literal["calibrated_classifier", "regression_based_estimate"]
+    estimation_label: str
+    source_note: str
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class WorkloadTargetRow(BaseModel):
+    target_recall: Probability
+    k_ours: BootstrapMetric
+    k_baseline: BootstrapMetric
+    workload_reduction: BootstrapMetric
+    alert_reduction: BootstrapMetric
+    ours_false_alerts: int
+    baseline_false_alerts: int
+
+
+class WorkloadSummaryResponse(BaseModel):
+    run_id: str
+    created_at: str
+    cached: bool
+    policy_id: PolicyId
+    model_version: str
+    data_hash: str
+    n_events: int
+    n_positive: int
+    low_statistical_power: bool
+    status: Literal["ok", "insufficient_positives"]
+    targets: list[WorkloadTargetRow]
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+    dataset_caveats: list[str]
+
+
+class WorkloadGainPoint(BaseModel):
+    review_fraction: Probability
+    ours_recall: Probability
+    baseline_recall: Probability
+    random_recall: Probability
+    events_reviewed: int
+
+
+class WorkloadGainCurveResponse(BaseModel):
+    run_id: str
+    created_at: str
+    policy_id: PolicyId
+    model_version: str
+    n_events: int
+    n_positive: int
+    low_statistical_power: bool
+    status: Literal["ok", "insufficient_positives"]
+    tie_handling: str
+    points: list[WorkloadGainPoint]
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class WorkloadSimulateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    policy_id: PolicyId = "kelvins_esa"
+    capacity_fraction: Annotated[FiniteFloat, Field(gt=0.0, le=1.0)] | None = None
+    capacity_events_per_day: Annotated[FiniteFloat, Field(gt=0.0, le=1e6)] | None = None
+    total_events_per_day: Annotated[FiniteFloat, Field(gt=0.0, le=1e6)] | None = None
+    minutes_per_event: Annotated[FiniteFloat, Field(gt=0.0, le=1440.0)] | None = None
+
+    @model_validator(mode="after")
+    def resolve_capacity(self):
+        if self.capacity_fraction is None:
+            if self.capacity_events_per_day is None or self.total_events_per_day is None:
+                raise ValueError("Provide capacity_fraction or both capacity_events_per_day and total_events_per_day.")
+            fraction = self.capacity_events_per_day / self.total_events_per_day
+            if not (0.0 < fraction <= 1.0):
+                raise ValueError("capacity_events_per_day / total_events_per_day must lie in (0, 1].")
+        return self
+
+
+class WorkloadSimulateResponse(BaseModel):
+    policy_id: PolicyId
+    model_version: str
+    capacity_fraction: Probability
+    events_reviewed: int
+    n_events: int
+    n_positive: int
+    status: Literal["ok", "insufficient_positives"]
+    ours_recall_achieved: Probability | None = None
+    baseline_recall_achieved: Probability | None = None
+    ours_dangerous_missed: int
+    baseline_dangerous_missed: int
+    hours_saved: FiniteFloat | None = None
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class SelectiveCurvePoint(BaseModel):
+    coverage: Probability
+    auto_decided: int
+    escalated: int
+    error_rate: Probability
+    missed_threat_rate: Probability
+
+
+class SelectiveAurcMetric(BaseModel):
+    estimate: FiniteFloat | None = None
+    ci_95: list[FiniteFloat] | None = None
+
+
+class SelectiveCurveResponse(BaseModel):
+    run_id: str
+    created_at: str
+    cached: bool
+    policy_id: PolicyId
+    model_version: str
+    n_events: int
+    n_positive: int
+    low_statistical_power: bool
+    status: Literal["ok", "insufficient_positives"]
+    ours_aurc: SelectiveAurcMetric
+    baseline_aurc: SelectiveAurcMetric
+    improvement_observed: bool
+    honesty_note: str
+    ours_curve: list[SelectiveCurvePoint]
+    baseline_curve: list[SelectiveCurvePoint]
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class SelectiveOperatingPointRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    policy_id: PolicyId = "kelvins_esa"
+    target_missed_rate: Annotated[FiniteFloat, Field(ge=0.0, le=1.0)] | None = None
+    max_escalation_rate: Annotated[FiniteFloat, Field(ge=0.0, le=1.0)] | None = None
+
+    @model_validator(mode="after")
+    def require_target(self):
+        if self.target_missed_rate is None and self.max_escalation_rate is None:
+            raise ValueError("Provide target_missed_rate or max_escalation_rate.")
+        return self
+
+
+class SelectiveOperatingPointResponse(BaseModel):
+    policy_id: PolicyId
+    model_version: str
+    trust_cutoff: Probability
+    validation_coverage: Probability
+    validation_escalation_rate: Probability
+    validation_error_rate: Probability
+    validation_missed_threat_rate: Probability
+    test_coverage: Probability
+    test_escalation_rate: Probability
+    test_error_rate: Probability
+    test_missed_threat_rate: Probability
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class LeadTimeCutoffMetric(BaseModel):
+    cutoff_days: int
+    n_events: int
+    n_positive: int
+    low_statistical_power: bool
+    ours_recall: BootstrapMetric
+    baseline_recall: BootstrapMetric
+    ours_missed_threats: int
+    ours_unnecessary: int
+    baseline_missed_threats: int
+    baseline_unnecessary: int
+    headline: str
+
+
+class LeadTimeRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    force: bool = False
+
+
+class LeadTimeSummaryResponse(BaseModel):
+    run_id: str
+    created_at: str
+    cached: bool
+    model_version: str
+    data_hash: str
+    cutoffs: list[int]
+    n_test_events: int
+    n_common_events: int
+    all_available: list[LeadTimeCutoffMetric]
+    common_subset: list[LeadTimeCutoffMetric]
+    earliest_stable_distribution: dict[str, int]
+    earliest_correct_distribution: dict[str, int]
+    honesty_note: str
+    advisory_notice: str = "Recommendation only. An operator approves every action."
+
+
+class LeadTimeEventPoint(BaseModel):
+    c: int
+    available: bool
+    decision: Recommendation | None = None
+    p_high: Probability | None = None
+    interval: list[FiniteFloat] | None = None
+    threshold: Probability | None = None
+
+
+class EventLeadTimeResponse(BaseModel):
+    event_id: str
+    cutoffs: list[LeadTimeEventPoint]
+    earliest_stable: int | None = None
+    flips: int
+    advisory_notice: str = "Recommendation only. An operator approves every action."

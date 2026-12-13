@@ -104,6 +104,17 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
                 "audit_status": "ready" if audit_ready else "unavailable"}
 
     application.include_router(router)
+    application.add_api_route("/api/policies", router.routes[-11].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/policies/evaluate", router.routes[-10].endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/decision", router.routes[-9].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/summary", router.routes[-8].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/gain-curve", router.routes[-7].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/simulate", router.routes[-6].endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/selective/curve", router.routes[-5].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/selective/operating-point", router.routes[-4].endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/leadtime/run", router.routes[-3].endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/leadtime/summary", router.routes[-2].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/leadtime", router.routes[-1].endpoint, methods=["GET"], include_in_schema=False)
     return application
 
 

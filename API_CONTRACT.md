@@ -29,6 +29,14 @@ The local base URL is `http://127.0.0.1:8000`. Interactive schemas are at `/docs
 | GET | `/api/v1/decisions/{audit_id}/operator` | Read the persisted operator decision |
 | GET | `/api/v1/audit` | Browse recorded advisories and operator decisions |
 | GET | `/api/v1/decisions/{audit_id}/assessment` | Download a printable HTML assessment |
+| GET | `/api/v1/policies` | List agency-style and custom policy presets |
+| POST | `/api/v1/policies/evaluate` | Evaluate policy on held-out test set (cached in SQLite `policy_evaluations`) |
+| GET | `/api/v1/events/{event_id}/decision` | Policy-aware event recommendation and tier (`MANOEUVRE`, `WATCH`, `NO_MANOEUVRE`) |
+| GET | `/api/v1/workload/summary` | Workload at target recall (90/95/99%) and alert reduction with bootstrap CIs |
+| GET | `/api/v1/workload/gain-curve` | Cumulative gain-curve coordinates for OrbitGuard, baseline, and random |
+| POST | `/api/v1/workload/simulate` | Simulate analyst review capacity in `(0, 1]` and missed dangerous events |
+| GET | `/api/v1/selective/curve` | Risk-coverage curve (Ours vs. persistence proxy) and AURC with 95% CIs |
+| POST | `/api/v1/selective/operating-point` | Validation-fitted trust cutoff for target missed-threat or max escalation rate |
 
 Risk ending in `_log10` is log base 10. Risk ending in `_probability` is on the 0–1 probability scale. `dangerous_event_probability` forecasts whether the final recorded CDM risk meets the research threshold. `recommendation_confidence` is the calibrated probability of the class corresponding to the recommended action, when calibration is available. A cost-sensitive recommendation can have confidence below 0.5. Time fields ending in `_hours` are measured in hours.
 
@@ -42,7 +50,7 @@ The 48-hour `explanation` uses `tree_shap_catboost` in raw log-odds units. `refe
 
 The locked evaluation is event-disjoint within the same ESA collection. Held-mission development results were mixed. The retained 48h regression has known tail-error limitations. Display the observed **82.42%** and nominal **90%** interval coverage together from `locked_classifier_evaluation.retained_interval_coverage` and `retained_interval_nominal_coverage`. Per-event intervals estimate uncertainty in continuous final recorded log₁₀ CDM risk. Their nominal coverage is a method target. Recommendations remain advisory and require simulated operator approval. [Deployment and rollback](docs/PHASE4D_DEPLOYMENT.md)
 
-Use separate UI labels for **calibrated dangerous-event probability**, **continuous risk interval** and **decision stability**. The probability estimates whether final recorded risk meets the danger threshold. The decision stability score gives the fraction of valid, distinct observation scenarios that preserve the original advisory, when at least three can be scored. Show unavailable stability as insufficient evidence. Review flags support sensitivity analysis and human triage. Display the Phase 4F development analysis and historical stability metrics with their cohort labels. [Phase 4F validation](PHASE4F_REPORT.md)
+Use separate UI labels for **calibrated dangerous-event probability**, **continuous risk interval** and **decision stability**. The probability estimates whether final recorded risk meets the danger threshold. The decision stability score gives the fraction of valid, distinct observation scenarios that preserve the original advisory, when at least three can be scored. Show unavailable stability as insufficient evidence. Review flags support sensitivity analysis and human triage. Display the Phase 4F development analysis and historical stability metrics with their cohort labels. [Stability validation report](docs/reports/stability-validation.md)
 
 ## Requests and responses
 
@@ -130,6 +138,22 @@ Failures use `{"error":{"code":"…","message":"…"}}`. Input validation also i
 | 503 | `MODEL_UNAVAILABLE`, `HORIZON_UNAVAILABLE`, `AUDIT_UNAVAILABLE`, `METRICS_UNAVAILABLE` | Display an unavailable state |
 
 `/health`, `/dashboard` and `/models` expose readiness even before artifacts are loaded.
+
+## Policy Presets
+
+`GET /api/v1/policies` reads `config/policies.yaml` (`kelvins_esa`, `nasa_cara`, `custom`). `POST /api/v1/policies/evaluate` runs held-out test evaluation with 1,000-resample event bootstrap 95% CIs and caches runs in `policy_evaluations` keyed by `(policy_id, model_version, data_hash, split_name, cost_ratio, red_log10, watch_log10)`. Policies with fewer than 30 test positives flag `low_statistical_power: true` (`status: "insufficient_positives"` at zero positives). `GET /api/v1/events/{event_id}/decision?policy={id}&cost_ratio={R}` returns `{decision, tier, p_high, p_watch, threshold_used, confidence, estimation_mode, source_note, advisory_notice}`, where `WATCH` counts as `NO_MANOEUVRE` in binary metrics and custom thresholds use the validation residual CDF regression estimate.
+
+## Workload Reduction
+
+`GET /api/v1/events` includes `priority_rank` (1-based rank ordered by calibrated $P(\text{high-risk})$) and `priority_score` for 48h held-out events. `GET /api/v1/workload/summary` and `/api/v1/workload/gain-curve` evaluate the test set under the selected policy with deterministic `(-score, event_id)` + tie-group averaging and persist seeded 1,000-resample bootstrap runs in `workload_runs`. `POST /api/v1/workload/simulate` rejects `capacity_fraction` outside `(0, 1]` with HTTP 422 and omits `hours_saved` (`null`) unless `minutes_per_event` is supplied.
+
+## Selective Decisions (`ESCALATE`)
+
+`GET /api/v1/events/{event_id}/decision` includes `outcome` (`MANOEUVRE`, `NO_MANOEUVRE`, `ESCALATE`), `binary_decision`, `trust` (`1 - P(error)`), and plain-English `reasons` (`[{code, text}]`), while `decision_audit` and `GET /api/v1/audit` record `trust`, `outcome`, and `reasons`. `GET /api/v1/selective/curve` caches held-out test risk-coverage curves and AURC with 95% CIs in `selective_runs`, and `POST /api/v1/selective/operating-point` fits the trust threshold strictly on cross-fitted validation events.
+
+## Earliest Trusted Decision Time (Cutoff Sweep)
+
+`POST /api/v1/leadtime/run` and `GET /api/v1/leadtime/summary` evaluate stacked LightGBM + calibrated XGBoost models across cutoffs `C = {6, 5, 4, 3, 2}` days at validation-matched false-alarm budget against the persistence baseline, persisting held-out test results and 1,000-resample event bootstrap 95% CIs across both all-available and common-subset cohorts in `leadtime_runs` (keyed by `model_version`, `data_hash`). `GET /api/v1/events/{event_id}/leadtime` returns `{event_id, cutoffs:[{c, available, decision, p_high, interval, threshold}], earliest_stable, flips, advisory_notice}`. `GET /api/v1/dashboard` returns `leadtime_headline` only when a stored `leadtime_runs` record exists (`null` otherwise).
 
 ## Local and LAN startup
 

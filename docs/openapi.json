@@ -2037,6 +2037,917 @@
           }
         }
       }
+    },
+    "/api/v1/policies": {
+      "get": {
+        "tags": [
+          "Policies"
+        ],
+        "summary": "List Policies Endpoint",
+        "operationId": "list_policies_endpoint_api_v1_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/policies/evaluate": {
+      "post": {
+        "tags": [
+          "Policies"
+        ],
+        "summary": "Evaluate Policy Endpoint",
+        "operationId": "evaluate_policy_endpoint_api_v1_policies_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyEvaluateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request size or upload row limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{event_id}/decision": {
+      "get": {
+        "tags": [
+          "Policies"
+        ],
+        "summary": "Event Policy Decision Endpoint",
+        "operationId": "event_policy_decision_endpoint_api_v1_events__event_id__decision_get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "kelvins_esa",
+                "nasa_cara",
+                "custom"
+              ],
+              "type": "string",
+              "default": "kelvins_esa",
+              "title": "Policy"
+            }
+          },
+          {
+            "name": "cost_ratio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 1000000.0,
+              "exclusiveMinimum": 0,
+              "default": 20.0,
+              "title": "Cost Ratio"
+            }
+          },
+          {
+            "name": "red_log10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 0.0,
+                  "minimum": -20.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Red Log10"
+            }
+          },
+          {
+            "name": "watch_log10",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 0.0,
+                  "minimum": -20.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Watch Log10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPolicyDecisionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workload/summary": {
+      "get": {
+        "tags": [
+          "Workload"
+        ],
+        "summary": "Workload Summary Endpoint",
+        "operationId": "workload_summary_endpoint_api_v1_workload_summary_get",
+        "parameters": [
+          {
+            "name": "policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "kelvins_esa",
+                "nasa_cara",
+                "custom"
+              ],
+              "type": "string",
+              "default": "kelvins_esa",
+              "title": "Policy"
+            }
+          },
+          {
+            "name": "targets",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "0.9,0.95,0.99",
+              "title": "Targets"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadSummaryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workload/gain-curve": {
+      "get": {
+        "tags": [
+          "Workload"
+        ],
+        "summary": "Workload Gain Curve Endpoint",
+        "operationId": "workload_gain_curve_endpoint_api_v1_workload_gain_curve_get",
+        "parameters": [
+          {
+            "name": "policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "kelvins_esa",
+                "nasa_cara",
+                "custom"
+              ],
+              "type": "string",
+              "default": "kelvins_esa",
+              "title": "Policy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadGainCurveResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workload/simulate": {
+      "post": {
+        "tags": [
+          "Workload"
+        ],
+        "summary": "Workload Simulate Endpoint",
+        "operationId": "workload_simulate_endpoint_api_v1_workload_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkloadSimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadSimulateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request size or upload row limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/selective/curve": {
+      "get": {
+        "tags": [
+          "Selective"
+        ],
+        "summary": "Selective Curve Endpoint",
+        "operationId": "selective_curve_endpoint_api_v1_selective_curve_get",
+        "parameters": [
+          {
+            "name": "policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "kelvins_esa",
+                "nasa_cara",
+                "custom"
+              ],
+              "type": "string",
+              "default": "kelvins_esa",
+              "title": "Policy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectiveCurveResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/selective/operating-point": {
+      "post": {
+        "tags": [
+          "Selective"
+        ],
+        "summary": "Selective Operating Point Endpoint",
+        "operationId": "selective_operating_point_endpoint_api_v1_selective_operating_point_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectiveOperatingPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectiveOperatingPointResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request size or upload row limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leadtime/run": {
+      "post": {
+        "tags": [
+          "LeadTime"
+        ],
+        "summary": "Leadtime Run Endpoint",
+        "operationId": "leadtime_run_endpoint_api_v1_leadtime_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LeadTimeRunRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadTimeSummaryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request size or upload row limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leadtime/summary": {
+      "get": {
+        "tags": [
+          "LeadTime"
+        ],
+        "summary": "Leadtime Summary Endpoint",
+        "operationId": "leadtime_summary_endpoint_api_v1_leadtime_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadTimeSummaryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{event_id}/leadtime": {
+      "get": {
+        "tags": [
+          "LeadTime"
+        ],
+        "summary": "Event Leadtime Endpoint",
+        "operationId": "event_leadtime_endpoint_api_v1_events__event_id__leadtime_get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventLeadTimeResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown held-out event or audit record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request or insufficient eligible history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Requested models, data or audit storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2194,6 +3105,52 @@
             "type": "array",
             "title": "Review Reasons"
           },
+          "trust": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANOEUVRE",
+                  "NO_MANOEUVRE",
+                  "ESCALATE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "reasons": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasons"
+          },
           "advisory": {
             "type": "boolean",
             "const": true,
@@ -2269,6 +3226,84 @@
           "pr_auc"
         ],
         "title": "BenchmarkSummary"
+      },
+      "BootstrapMetric": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_enough_data"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate"
+          },
+          "ci_95": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci 95"
+          },
+          "sample_size": {
+            "type": "integer",
+            "title": "Sample Size"
+          },
+          "positive_count": {
+            "type": "integer",
+            "title": "Positive Count"
+          },
+          "low_positives_warning": {
+            "type": "boolean",
+            "title": "Low Positives Warning"
+          },
+          "bootstrap_resamples": {
+            "type": "integer",
+            "title": "Bootstrap Resamples"
+          },
+          "bootstrap_seed": {
+            "type": "integer",
+            "title": "Bootstrap Seed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "sample_size",
+          "positive_count",
+          "low_positives_warning",
+          "bootstrap_resamples",
+          "bootstrap_seed"
+        ],
+        "title": "BootstrapMetric"
       },
       "CDMInput": {
         "properties": {
@@ -2996,6 +4031,17 @@
               }
             ],
             "title": "Benchmark Scope"
+          },
+          "leadtime_headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtime Headline"
           }
         },
         "type": "object",
@@ -3109,6 +4155,24 @@
         ],
         "title": "ErrorResponse"
       },
+      "EscalationReason": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "EscalationReason"
+      },
       "EventForecast": {
         "properties": {
           "event_id": {
@@ -3194,6 +4258,30 @@
           "latest_risk_elevated": {
             "type": "boolean",
             "title": "Latest Risk Elevated"
+          },
+          "priority_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Rank"
+          },
+          "priority_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Score"
           }
         },
         "type": "object",
@@ -3206,6 +4294,48 @@
           "latest_risk_elevated"
         ],
         "title": "EventItem"
+      },
+      "EventLeadTimeResponse": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "title": "Event Id"
+          },
+          "cutoffs": {
+            "items": {
+              "$ref": "#/components/schemas/LeadTimeEventPoint"
+            },
+            "type": "array",
+            "title": "Cutoffs"
+          },
+          "earliest_stable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Stable"
+          },
+          "flips": {
+            "type": "integer",
+            "title": "Flips"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "cutoffs",
+          "flips"
+        ],
+        "title": "EventLeadTimeResponse"
       },
       "EventPage": {
         "properties": {
@@ -3248,6 +4378,181 @@
           "items"
         ],
         "title": "EventPage"
+      },
+      "EventPolicyDecisionResponse": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "Event Id"
+          },
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "policy_name": {
+            "type": "string",
+            "title": "Policy Name"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Decision"
+          },
+          "binary_decision": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Binary Decision"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "NO_MANOEUVRE",
+              "ESCALATE"
+            ],
+            "title": "Outcome"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "MANOEUVRE",
+              "WATCH",
+              "NO_MANOEUVRE"
+            ],
+            "title": "Tier"
+          },
+          "trust": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Trust"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/EscalationReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "p_high": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "P High"
+          },
+          "p_watch": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Watch"
+          },
+          "threshold_used": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold Used"
+          },
+          "watch_threshold_used": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Threshold Used"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "red_log10": {
+            "type": "number",
+            "title": "Red Log10"
+          },
+          "watch_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Log10"
+          },
+          "cost_ratio": {
+            "type": "number",
+            "title": "Cost Ratio"
+          },
+          "estimation_mode": {
+            "type": "string",
+            "enum": [
+              "calibrated_classifier",
+              "regression_based_estimate"
+            ],
+            "title": "Estimation Mode"
+          },
+          "estimation_label": {
+            "type": "string",
+            "title": "Estimation Label"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "policy_id",
+          "policy_name",
+          "decision",
+          "binary_decision",
+          "outcome",
+          "tier",
+          "trust",
+          "p_high",
+          "threshold_used",
+          "confidence",
+          "red_log10",
+          "cost_ratio",
+          "estimation_mode",
+          "estimation_label",
+          "source_note"
+        ],
+        "title": "EventPolicyDecisionResponse"
       },
       "Explanation": {
         "properties": {
@@ -3700,6 +5005,245 @@
         "title": "InputProvenance"
       },
       "JsonValue": {},
+      "LeadTimeCutoffMetric": {
+        "properties": {
+          "cutoff_days": {
+            "type": "integer",
+            "title": "Cutoff Days"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "low_statistical_power": {
+            "type": "boolean",
+            "title": "Low Statistical Power"
+          },
+          "ours_recall": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "baseline_recall": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "ours_missed_threats": {
+            "type": "integer",
+            "title": "Ours Missed Threats"
+          },
+          "ours_unnecessary": {
+            "type": "integer",
+            "title": "Ours Unnecessary"
+          },
+          "baseline_missed_threats": {
+            "type": "integer",
+            "title": "Baseline Missed Threats"
+          },
+          "baseline_unnecessary": {
+            "type": "integer",
+            "title": "Baseline Unnecessary"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cutoff_days",
+          "n_events",
+          "n_positive",
+          "low_statistical_power",
+          "ours_recall",
+          "baseline_recall",
+          "ours_missed_threats",
+          "ours_unnecessary",
+          "baseline_missed_threats",
+          "baseline_unnecessary",
+          "headline"
+        ],
+        "title": "LeadTimeCutoffMetric"
+      },
+      "LeadTimeEventPoint": {
+        "properties": {
+          "c": {
+            "type": "integer",
+            "title": "C"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANOEUVRE",
+                  "NO_MANOEUVRE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "p_high": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P High"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "c",
+          "available"
+        ],
+        "title": "LeadTimeEventPoint"
+      },
+      "LeadTimeRunRequest": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeadTimeRunRequest"
+      },
+      "LeadTimeSummaryResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "data_hash": {
+            "type": "string",
+            "title": "Data Hash"
+          },
+          "cutoffs": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cutoffs"
+          },
+          "n_test_events": {
+            "type": "integer",
+            "title": "N Test Events"
+          },
+          "n_common_events": {
+            "type": "integer",
+            "title": "N Common Events"
+          },
+          "all_available": {
+            "items": {
+              "$ref": "#/components/schemas/LeadTimeCutoffMetric"
+            },
+            "type": "array",
+            "title": "All Available"
+          },
+          "common_subset": {
+            "items": {
+              "$ref": "#/components/schemas/LeadTimeCutoffMetric"
+            },
+            "type": "array",
+            "title": "Common Subset"
+          },
+          "earliest_stable_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Earliest Stable Distribution"
+          },
+          "earliest_correct_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Earliest Correct Distribution"
+          },
+          "honesty_note": {
+            "type": "string",
+            "title": "Honesty Note"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "cached",
+          "model_version",
+          "data_hash",
+          "cutoffs",
+          "n_test_events",
+          "n_common_events",
+          "all_available",
+          "common_subset",
+          "earliest_stable_distribution",
+          "earliest_correct_distribution",
+          "honesty_note"
+        ],
+        "title": "LeadTimeSummaryResponse"
+      },
       "LockedClassifierEvaluation": {
         "properties": {
           "cohort": {
@@ -4363,6 +5907,449 @@
           "target"
         ],
         "title": "Outcome"
+      },
+      "PolicyCurvePoint": {
+        "properties": {
+          "cost_ratio": {
+            "type": "number",
+            "title": "Cost Ratio"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold"
+          },
+          "baseline_missed": {
+            "type": "integer",
+            "title": "Baseline Missed"
+          },
+          "baseline_unnecessary": {
+            "type": "integer",
+            "title": "Baseline Unnecessary"
+          },
+          "model_missed": {
+            "type": "integer",
+            "title": "Model Missed"
+          },
+          "model_unnecessary": {
+            "type": "integer",
+            "title": "Model Unnecessary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost_ratio",
+          "threshold",
+          "baseline_missed",
+          "baseline_unnecessary",
+          "model_missed",
+          "model_unnecessary"
+        ],
+        "title": "PolicyCurvePoint"
+      },
+      "PolicyDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "red_log10": {
+            "type": "number",
+            "title": "Red Log10"
+          },
+          "red_pc": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Red Pc"
+          },
+          "watch_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Log10"
+          },
+          "watch_pc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Pc"
+          },
+          "attention_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention Log10"
+          },
+          "attention_pc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention Pc"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "cost_ratio_default": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cost Ratio Default"
+          },
+          "allow_custom_threshold": {
+            "type": "boolean",
+            "title": "Allow Custom Threshold",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "red_log10",
+          "red_pc",
+          "source_note",
+          "cost_ratio_default"
+        ],
+        "title": "PolicyDefinition"
+      },
+      "PolicyEvaluateRequest": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id",
+            "default": "kelvins_esa"
+          },
+          "split": {
+            "type": "string",
+            "const": "test",
+            "title": "Split",
+            "default": "test"
+          },
+          "cost_ratio": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cost Ratio",
+            "default": 20.0
+          },
+          "red_log10": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Red Log10"
+          },
+          "watch_log10": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Log10"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PolicyEvaluateRequest"
+      },
+      "PolicyEvaluateResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "policy_name": {
+            "type": "string",
+            "title": "Policy Name"
+          },
+          "split_name": {
+            "type": "string",
+            "const": "test",
+            "title": "Split Name",
+            "default": "test"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "data_hash": {
+            "type": "string",
+            "title": "Data Hash"
+          },
+          "red_log10": {
+            "type": "number",
+            "title": "Red Log10"
+          },
+          "watch_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Log10"
+          },
+          "cost_ratio": {
+            "type": "number",
+            "title": "Cost Ratio"
+          },
+          "decision_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Decision Threshold"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "low_statistical_power": {
+            "type": "boolean",
+            "title": "Low Statistical Power"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_positives"
+            ],
+            "title": "Status"
+          },
+          "estimation_mode": {
+            "type": "string",
+            "enum": [
+              "calibrated_classifier",
+              "regression_based_estimate"
+            ],
+            "title": "Estimation Mode"
+          },
+          "estimation_label": {
+            "type": "string",
+            "title": "Estimation Label"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/PolicyMetricSummary"
+          },
+          "model": {
+            "$ref": "#/components/schemas/PolicyMetricSummary"
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyCurvePoint"
+            },
+            "type": "array",
+            "title": "Curve"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          },
+          "dataset_caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dataset Caveats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "cached",
+          "policy_id",
+          "policy_name",
+          "model_version",
+          "data_hash",
+          "red_log10",
+          "cost_ratio",
+          "decision_threshold",
+          "n_events",
+          "n_positive",
+          "low_statistical_power",
+          "status",
+          "estimation_mode",
+          "estimation_label",
+          "source_note",
+          "baseline",
+          "model",
+          "curve",
+          "dataset_caveats"
+        ],
+        "title": "PolicyEvaluateResponse"
+      },
+      "PolicyListResponse": {
+        "properties": {
+          "policies": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyDefinition"
+            },
+            "type": "array",
+            "title": "Policies"
+          },
+          "active_model_version": {
+            "type": "string",
+            "title": "Active Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policies",
+          "active_model_version"
+        ],
+        "title": "PolicyListResponse"
+      },
+      "PolicyMetricSummary": {
+        "properties": {
+          "positives": {
+            "type": "integer",
+            "title": "Positives"
+          },
+          "recall": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "missed_threats": {
+            "type": "integer",
+            "title": "Missed Threats"
+          },
+          "missed_threats_ci_95": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missed Threats Ci 95"
+          },
+          "unnecessary_manoeuvres": {
+            "type": "integer",
+            "title": "Unnecessary Manoeuvres"
+          },
+          "unnecessary_manoeuvres_ci_95": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unnecessary Manoeuvres Ci 95"
+          },
+          "pr_auc": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "f2": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "brier": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "positives",
+          "recall",
+          "missed_threats",
+          "unnecessary_manoeuvres",
+          "pr_auc",
+          "f2",
+          "brier"
+        ],
+        "title": "PolicyMetricSummary"
       },
       "PredictRequest": {
         "properties": {
@@ -5076,6 +7063,311 @@
         ],
         "title": "RiskObservation"
       },
+      "SelectiveAurcMetric": {
+        "properties": {
+          "estimate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimate"
+          },
+          "ci_95": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci 95"
+          }
+        },
+        "type": "object",
+        "title": "SelectiveAurcMetric"
+      },
+      "SelectiveCurvePoint": {
+        "properties": {
+          "coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Coverage"
+          },
+          "auto_decided": {
+            "type": "integer",
+            "title": "Auto Decided"
+          },
+          "escalated": {
+            "type": "integer",
+            "title": "Escalated"
+          },
+          "error_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Error Rate"
+          },
+          "missed_threat_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Missed Threat Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage",
+          "auto_decided",
+          "escalated",
+          "error_rate",
+          "missed_threat_rate"
+        ],
+        "title": "SelectiveCurvePoint"
+      },
+      "SelectiveCurveResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "low_statistical_power": {
+            "type": "boolean",
+            "title": "Low Statistical Power"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_positives"
+            ],
+            "title": "Status"
+          },
+          "ours_aurc": {
+            "$ref": "#/components/schemas/SelectiveAurcMetric"
+          },
+          "baseline_aurc": {
+            "$ref": "#/components/schemas/SelectiveAurcMetric"
+          },
+          "improvement_observed": {
+            "type": "boolean",
+            "title": "Improvement Observed"
+          },
+          "honesty_note": {
+            "type": "string",
+            "title": "Honesty Note"
+          },
+          "ours_curve": {
+            "items": {
+              "$ref": "#/components/schemas/SelectiveCurvePoint"
+            },
+            "type": "array",
+            "title": "Ours Curve"
+          },
+          "baseline_curve": {
+            "items": {
+              "$ref": "#/components/schemas/SelectiveCurvePoint"
+            },
+            "type": "array",
+            "title": "Baseline Curve"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "cached",
+          "policy_id",
+          "model_version",
+          "n_events",
+          "n_positive",
+          "low_statistical_power",
+          "status",
+          "ours_aurc",
+          "baseline_aurc",
+          "improvement_observed",
+          "honesty_note",
+          "ours_curve",
+          "baseline_curve"
+        ],
+        "title": "SelectiveCurveResponse"
+      },
+      "SelectiveOperatingPointRequest": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id",
+            "default": "kelvins_esa"
+          },
+          "target_missed_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Missed Rate"
+          },
+          "max_escalation_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Escalation Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SelectiveOperatingPointRequest"
+      },
+      "SelectiveOperatingPointResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "trust_cutoff": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Trust Cutoff"
+          },
+          "validation_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Coverage"
+          },
+          "validation_escalation_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Escalation Rate"
+          },
+          "validation_error_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Error Rate"
+          },
+          "validation_missed_threat_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Validation Missed Threat Rate"
+          },
+          "test_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Test Coverage"
+          },
+          "test_escalation_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Test Escalation Rate"
+          },
+          "test_error_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Test Error Rate"
+          },
+          "test_missed_threat_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Test Missed Threat Rate"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "model_version",
+          "trust_cutoff",
+          "validation_coverage",
+          "validation_escalation_rate",
+          "validation_error_rate",
+          "validation_missed_threat_rate",
+          "test_coverage",
+          "test_escalation_rate",
+          "test_error_rate",
+          "test_missed_threat_rate"
+        ],
+        "title": "SelectiveOperatingPointResponse"
+      },
       "Simulation": {
         "properties": {
           "partition": {
@@ -5650,6 +7942,426 @@
           "review_reasons"
         ],
         "title": "StabilitySummary"
+      },
+      "WorkloadGainCurveResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "low_statistical_power": {
+            "type": "boolean",
+            "title": "Low Statistical Power"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_positives"
+            ],
+            "title": "Status"
+          },
+          "tie_handling": {
+            "type": "string",
+            "title": "Tie Handling"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadGainPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "policy_id",
+          "model_version",
+          "n_events",
+          "n_positive",
+          "low_statistical_power",
+          "status",
+          "tie_handling",
+          "points"
+        ],
+        "title": "WorkloadGainCurveResponse"
+      },
+      "WorkloadGainPoint": {
+        "properties": {
+          "review_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Review Fraction"
+          },
+          "ours_recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Ours Recall"
+          },
+          "baseline_recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Baseline Recall"
+          },
+          "random_recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Random Recall"
+          },
+          "events_reviewed": {
+            "type": "integer",
+            "title": "Events Reviewed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_fraction",
+          "ours_recall",
+          "baseline_recall",
+          "random_recall",
+          "events_reviewed"
+        ],
+        "title": "WorkloadGainPoint"
+      },
+      "WorkloadSimulateRequest": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id",
+            "default": "kelvins_esa"
+          },
+          "capacity_fraction": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Fraction"
+          },
+          "capacity_events_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity Events Per Day"
+          },
+          "total_events_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Events Per Day"
+          },
+          "minutes_per_event": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1440.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Per Event"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WorkloadSimulateRequest"
+      },
+      "WorkloadSimulateResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "capacity_fraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Capacity Fraction"
+          },
+          "events_reviewed": {
+            "type": "integer",
+            "title": "Events Reviewed"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_positives"
+            ],
+            "title": "Status"
+          },
+          "ours_recall_achieved": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ours Recall Achieved"
+          },
+          "baseline_recall_achieved": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Recall Achieved"
+          },
+          "ours_dangerous_missed": {
+            "type": "integer",
+            "title": "Ours Dangerous Missed"
+          },
+          "baseline_dangerous_missed": {
+            "type": "integer",
+            "title": "Baseline Dangerous Missed"
+          },
+          "hours_saved": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Saved"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy_id",
+          "model_version",
+          "capacity_fraction",
+          "events_reviewed",
+          "n_events",
+          "n_positive",
+          "status",
+          "ours_dangerous_missed",
+          "baseline_dangerous_missed"
+        ],
+        "title": "WorkloadSimulateResponse"
+      },
+      "WorkloadSummaryResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "policy_id": {
+            "type": "string",
+            "enum": [
+              "kelvins_esa",
+              "nasa_cara",
+              "custom"
+            ],
+            "title": "Policy Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "data_hash": {
+            "type": "string",
+            "title": "Data Hash"
+          },
+          "n_events": {
+            "type": "integer",
+            "title": "N Events"
+          },
+          "n_positive": {
+            "type": "integer",
+            "title": "N Positive"
+          },
+          "low_statistical_power": {
+            "type": "boolean",
+            "title": "Low Statistical Power"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_positives"
+            ],
+            "title": "Status"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadTargetRow"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "advisory_notice": {
+            "type": "string",
+            "title": "Advisory Notice",
+            "default": "Recommendation only. An operator approves every action."
+          },
+          "dataset_caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dataset Caveats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "cached",
+          "policy_id",
+          "model_version",
+          "data_hash",
+          "n_events",
+          "n_positive",
+          "low_statistical_power",
+          "status",
+          "targets",
+          "dataset_caveats"
+        ],
+        "title": "WorkloadSummaryResponse"
+      },
+      "WorkloadTargetRow": {
+        "properties": {
+          "target_recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Target Recall"
+          },
+          "k_ours": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "k_baseline": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "workload_reduction": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "alert_reduction": {
+            "$ref": "#/components/schemas/BootstrapMetric"
+          },
+          "ours_false_alerts": {
+            "type": "integer",
+            "title": "Ours False Alerts"
+          },
+          "baseline_false_alerts": {
+            "type": "integer",
+            "title": "Baseline False Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_recall",
+          "k_ours",
+          "k_baseline",
+          "workload_reduction",
+          "alert_reduction",
+          "ours_false_alerts",
+          "baseline_false_alerts"
+        ],
+        "title": "WorkloadTargetRow"
       }
     }
   }

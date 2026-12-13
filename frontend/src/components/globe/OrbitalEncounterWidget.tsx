@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp, Layers, Orbit } from "lucide-react";
 import type { EventDetailResponse, EventSummary } from "../../types/api";
 import { isWebGLSupported } from "../../utils/webgl";
-import { OrbitalGlobe3D } from "./OrbitalGlobe3D";
+import { OrbitCanvas } from "./OrbitCanvas";
 
 interface OrbitalEncounterWidgetProps {
   selectedEvent: EventSummary | null;
@@ -61,7 +61,7 @@ export function OrbitalEncounterWidget({
 
       {expanded && (
         <div className="mt-3">
-          <OrbitalGlobe3D
+          <OrbitCanvas
             mode="encounter"
             selectedEvent={selectedEvent}
             selectedDetail={selectedDetail}

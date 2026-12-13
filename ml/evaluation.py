@@ -1,5 +1,6 @@
 """Frozen benchmark metrics and validation-only decision analysis."""
 
+from collections.abc import Callable
 from math import sqrt
 
 import numpy as np
@@ -9,6 +10,9 @@ from sklearn.metrics import (
 
 MISS_COST = 20.0
 UNNECESSARY_COST = 1.0
+DEFAULT_BOOTSTRAP_RESAMPLES = 1000
+DEFAULT_BOOTSTRAP_SEED = 42
+LOW_POSITIVES_THRESHOLD = 30
 
 
 def wilson(successes: int, count: int) -> list[float] | None:
@@ -133,3 +137,57 @@ def interval_metrics(y: np.ndarray, low: np.ndarray, high: np.ndarray, coverage:
             "empirical_coverage": count / len(y), "coverage_95_ci": wilson(count, len(y)),
             "mean_width_log10": float(np.mean(high - low)),
             "median_width_log10": float(np.median(high - low))}
+
+
+def bootstrap_metric_ci(
+    y: np.ndarray,
+    metric_fn: Callable[[np.ndarray], float | None],
+    *,
+    n_resamples: int = DEFAULT_BOOTSTRAP_RESAMPLES,
+    seed: int = DEFAULT_BOOTSTRAP_SEED,
+    min_events: int = 1,
+    min_positives: int = 1,
+) -> dict:
+    """Compute a seeded non-parametric bootstrap 95% CI over event indices."""
+    if n_resamples < DEFAULT_BOOTSTRAP_RESAMPLES:
+        raise ValueError(f"At least {DEFAULT_BOOTSTRAP_RESAMPLES} bootstrap resamples are required.")
+    y_bool = np.asarray(y, dtype=bool)
+    n_events = len(y_bool)
+    positive_count = int(np.count_nonzero(y_bool))
+    low_positives_warning = positive_count < LOW_POSITIVES_THRESHOLD
+    base_result = {
+        "sample_size": n_events,
+        "positive_count": positive_count,
+        "low_positives_warning": low_positives_warning,
+        "bootstrap_resamples": n_resamples,
+        "bootstrap_seed": seed,
+    }
+    if n_events < min_events or positive_count < min_positives:
+        return {**base_result, "status": "not_enough_data", "message": "Not enough data",
+                "estimate": None, "ci_95": None}
+
+    all_indices = np.arange(n_events)
+    estimate = metric_fn(all_indices)
+    if estimate is None or not np.isfinite(estimate):
+        return {**base_result, "status": "not_enough_data", "message": "Not enough data",
+                "estimate": None, "ci_95": None}
+
+    rng = np.random.default_rng(seed)
+    samples: list[float] = []
+    for _ in range(n_resamples):
+        drawn = rng.integers(0, n_events, size=n_events)
+        value = metric_fn(drawn)
+        if value is not None and np.isfinite(value):
+            samples.append(float(value))
+    if not samples:
+        return {**base_result, "status": "not_enough_data", "message": "Not enough data",
+                "estimate": None, "ci_95": None}
+
+    lo, hi = np.quantile(samples, [0.025, 0.975])
+    return {
+        **base_result,
+        "status": "ok",
+        "message": None,
+        "estimate": float(estimate),
+        "ci_95": [float(lo), float(hi)],
+    }

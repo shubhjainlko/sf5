@@ -1,0 +1,30 @@
+policies:
+  - id: kelvins_esa
+    name: "Kelvins / ESA Convention"
+    description: "High-risk conjunction threshold at final log10(Pc) >= -6.0 (1e-6)."
+    red_log10: -6.0
+    watch_log10: null
+    attention_log10: null
+    source_note: "ESA Kelvins Collision Avoidance Challenge convention; high-risk defined as final recorded CDM risk >= -6.0 log10."
+    cost_ratio_default: 20.0
+    allow_custom_threshold: false
+
+  - id: nasa_cara
+    name: "NASA CARA-Style"
+    description: "Red manoeuvre threshold at Pc >= 1e-4 (-4.0); Watch/Plan tier at Pc >= 7e-5 (-4.155)."
+    red_log10: -4.0
+    watch_log10: -4.154901959985743
+    attention_log10: -7.0
+    source_note: "NASA CARA-style, as publicly documented; thresholds can be mission-specific. Does not reproduce NASA's operational process."
+    cost_ratio_default: 20.0
+    allow_custom_threshold: false
+
+  - id: custom
+    name: "Custom Threshold"
+    description: "Operator-specified red threshold and optional watch threshold using validation residual CDF."
+    red_log10: -5.5
+    watch_log10: null
+    attention_log10: null
+    source_note: "Operator-defined threshold; probabilities use regression-based validation residual CDF estimate."
+    cost_ratio_default: 20.0
+    allow_custom_threshold: true

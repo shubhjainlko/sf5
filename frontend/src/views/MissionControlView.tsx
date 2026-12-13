@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Activity, AlertTriangle, ArrowRight, Clock, Orbit, ShieldAlert } from "lucide-react";
 import type { EventDetailResponse, EventQueueFilter, EventSummary } from "../types/api";
-import { OrbitalGlobe3D } from "../components/globe/OrbitalGlobe3D";
+import { OrbitCanvas } from "../components/globe/OrbitCanvas";
 import { KpiCard } from "../components/analytics/KpiCard";
 import { EventTimeline } from "../components/analytics/EventTimeline";
 
@@ -154,7 +154,7 @@ export function MissionControlView({
         {viewerExpanded && (
           <aside className="xl:col-span-4" aria-label="Orbital Encounter Side Panel">
             <div className="xl:sticky xl:top-20">
-              <OrbitalGlobe3D
+              <OrbitCanvas
                 mode="encounter"
                 selectedEvent={activeSummary}
                 selectedDetail={detail}

@@ -270,7 +270,7 @@ export function DebrisField({
     const elapsedDays = SCENE_CONFIG.T0_DAYS - curT;
     const eventSeed = hashEventSeed(curEventId);
 
-    // 1. Hero fragment position & deterministic tumble purely as function of tDays
+    // Pure pose & deterministic tumble derived from tDays without integrator drift
     const hPos = heroDebrisOrbitPosition(
       latestCdmRef.current,
       curT,
@@ -289,7 +289,7 @@ export function DebrisField({
       );
     }
 
-    // 2. Red pulsing ring sprite enabled cleanly ONLY when latest visible CDM has risk_log10 >= -6
+    // Pulse hazard ring only when the latest visible CDM meets the -6 log10 risk threshold
     const sprite = riskSpriteRef.current;
     const op = opacityRef.current;
     if (sprite) {
@@ -308,7 +308,7 @@ export function DebrisField({
       }
     }
 
-    // 3. Background fragments updated in ONE single loop using ONE reused Matrix4 / Vector3 / Euler
+    // Reuse scratch math objects inside useFrame to avoid per-frame GC allocations
     const meshes = [instMesh0Ref.current, instMesh1Ref.current, instMesh2Ref.current];
     const seeds = bgSeedsRef.current;
     const mat = tmpMatRef.current;
@@ -352,7 +352,7 @@ export function DebrisField({
       }
     }
 
-    // 4. Dashed connector line: satPosition -> heroPos updated in-place without reallocating geometry
+    // Update connector endpoints in-place to avoid recreating BufferGeometry each frame
     const lineObj = connectorRef.current;
     if (lineObj) {
       const satPos = satPositionRef.current;

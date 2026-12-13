@@ -43,7 +43,7 @@ import type {
   EventSummary,
   HealthResponse,
 } from "./types/api";
-import { LandingView } from "./views/LandingView";
+import { LandingPage } from "./pages/LandingPage";
 import { LoginView } from "./views/LoginView";
 import { MissionControlView } from "./views/MissionControlView";
 import { MissionReplayView } from "./views/MissionReplayView";
@@ -621,7 +621,7 @@ export function App() {
       <Route
         path="/"
         element={
-          <LandingView
+          <LandingPage
             evaluation={evaluationReport}
             health={health}
             totalEvents={totalEvents}

@@ -74,7 +74,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     const ccAxe = await new AxeBuilder({ page }).analyze();
     expect(ccAxe.violations.filter((v) => v.impact === "critical")).toEqual([]);
 
-    // 4. Bug A.1: Trade-off Operating Curve for event 6124 must NOT be empty grid
+    // Trade-off curve for low-risk event 6124 renders curve path and current operating marker
     await page.goto("/dashboard/tradeoff", { waitUntil: "networkidle" });
     await page.getByLabel("Switch active conjunction event").selectOption("6124");
     const tradeoffSvg = page.getByRole("img", { name: /operating trade-off curve/i });
@@ -83,21 +83,21 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     expect(pathD?.length ?? 0).toBeGreaterThan(10);
     await expect(tradeoffSvg.getByText(/Current \(/i)).toBeVisible();
 
-    // 5. Bug A.2: Evaluation view adaptive X-axis & explicit Y-axis title ("Missed threats (%)")
+    // Evaluation view uses adaptive X-axis scale and labeled Y-axis
     await page.goto("/dashboard/evaluation", { waitUntil: "networkidle" });
     const evalSvg = page.getByRole("img", { name: /Evaluation chart comparing missed threats/i });
     await expect(evalSvg).toBeVisible();
     await expect(evalSvg.getByText("Missed threats (%)")).toBeVisible();
     await expect(page.getByText(/Data Provenance & Benchmark Scope/i)).toBeVisible();
 
-    // 6. Bug A.5: Replay never hangs in broken blank Establishing state; 2D Schematic toggle works
+    // Replay settles from Establishing state and supports 2D fallback toggle
     await page.goto("/dashboard/replay", { waitUntil: "networkidle" });
     await expect(page.getByTestId("replay-stage-container")).toBeVisible();
     await expect(page.getByTestId("replay-shot-badge")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("replay-2d-toggle").click();
     await expect(page.getByTestId("replay-2d-fallback")).toBeVisible();
 
-    // 7. Bug A.3 & G: Audit Log deduplication, hash verify, CSV/JSON controls & Settings separation
+    // Audit Log export/verification and Settings page controls
     await page.goto("/dashboard/audit", { waitUntil: "networkidle" });
     await expect(page.getByTestId("audit-export-csv")).toBeVisible();
     await page.getByRole("button", { name: "Verify hash" }).first().click();

@@ -11,9 +11,13 @@ from app.assessment import render_assessment
 from app.errors import ServiceError
 from app.ingest import CSV_CONTENT_TYPES, CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, CSVUpload, parse_csv
 from app.schemas import (
-    AuditHistory, CSVPreview, Dashboard, DataQuality, ErrorResponse, EventForecast, EventHistory, EventId, EventPage,
-    Explanation, ForecastRequest, Metrics, Models, OperatorDecision, OperatorDecisionRequest, Outcome, PredictRequest, Prediction,
-    Reliability, Replay, RiskFilter, Simulation, SimulationRequest, StabilityMetrics, StabilityReport, StabilityRequest,
+    AuditHistory, CSVPreview, Dashboard, DataQuality, ErrorResponse, EventForecast, EventHistory, EventId, EventLeadTimeResponse, EventPage,
+    EventPolicyDecisionResponse, Explanation, ForecastRequest, LeadTimeRunRequest, LeadTimeSummaryResponse, Metrics, Models, OperatorDecision, OperatorDecisionRequest,
+    Outcome, PolicyEvaluateRequest, PolicyEvaluateResponse, PolicyId, PolicyListResponse, PredictRequest, Prediction,
+    Reliability, Replay, RiskFilter, SelectiveCurveResponse, SelectiveOperatingPointRequest,
+    SelectiveOperatingPointResponse, Simulation, SimulationRequest, StabilityMetrics, StabilityReport,
+    StabilityRequest, WorkloadGainCurveResponse, WorkloadSimulateRequest, WorkloadSimulateResponse,
+    WorkloadSummaryResponse,
 )
 from app.service import OrbitGuard
 from ml.inference import WARNINGS
@@ -61,7 +65,8 @@ def dashboard(backend: Backend):
             "baseline": benchmark["baseline"] if benchmark else None,
             "classifier": benchmark["classifier"] if benchmark else None,
             "active_48h_model_version": backend.model(48)["version"] if available else None,
-            "benchmark_scope": "Frozen Phase 1 internal holdout for the original model set" if benchmark else None}
+            "benchmark_scope": "Frozen Phase 1 internal holdout for the original model set" if benchmark else None,
+            "leadtime_headline": backend.leadtime_headline_text()}
 
 
 @router.get("/events", response_model=EventPage, tags=["Catalog"])
@@ -231,3 +236,95 @@ def record_operator_decision(audit_id: AuditId, payload: OperatorDecisionRequest
 @router.get("/decisions/{audit_id}/operator", response_model=OperatorDecision, tags=["Operator Audit"])
 def get_operator_decision(audit_id: AuditId, backend: Backend):
     return backend.operator_decision(audit_id)
+
+
+@router.get("/policies", response_model=PolicyListResponse, tags=["Policies"])
+def list_policies_endpoint(backend: Backend):
+    return backend.policies_list()
+
+
+@router.post("/policies/evaluate", response_model=PolicyEvaluateResponse, tags=["Policies"], responses=TOO_LARGE)
+def evaluate_policy_endpoint(payload: PolicyEvaluateRequest, backend: Backend):
+    return backend.evaluate_policy(
+        policy_id=payload.policy_id,
+        split=payload.split,
+        cost_ratio=payload.cost_ratio,
+        red_log10=payload.red_log10,
+        watch_log10=payload.watch_log10,
+    )
+
+
+@router.get("/events/{event_id}/decision", response_model=EventPolicyDecisionResponse, tags=["Policies"])
+def event_policy_decision_endpoint(
+    backend: Backend,
+    event_id: EventId,
+    policy: PolicyId = "kelvins_esa",
+    cost_ratio: Annotated[float, Query(gt=0, le=1e6)] = 20.0,
+    red_log10: Annotated[float | None, Query(ge=-20.0, le=0.0)] = None,
+    watch_log10: Annotated[float | None, Query(ge=-20.0, le=0.0)] = None,
+):
+    return backend.event_policy_decision(
+        event_id=event_id,
+        policy_id=policy,
+        cost_ratio=cost_ratio,
+        red_log10=red_log10,
+        watch_log10=watch_log10,
+    )
+
+
+@router.get("/workload/summary", response_model=WorkloadSummaryResponse, tags=["Workload"])
+def workload_summary_endpoint(
+    backend: Backend,
+    policy: PolicyId = "kelvins_esa",
+    targets: Annotated[str, Query(max_length=60)] = "0.9,0.95,0.99",
+):
+    try:
+        parsed_targets = [float(item.strip()) for item in targets.split(",") if item.strip()]
+    except ValueError as error:
+        raise ServiceError(422, "INVALID_TARGETS", "targets must be comma-separated floats in (0, 1].") from error
+    return backend.workload_summary(policy_id=policy, targets=parsed_targets)
+
+
+@router.get("/workload/gain-curve", response_model=WorkloadGainCurveResponse, tags=["Workload"])
+def workload_gain_curve_endpoint(backend: Backend, policy: PolicyId = "kelvins_esa"):
+    return backend.workload_gain_curve(policy_id=policy)
+
+
+@router.post("/workload/simulate", response_model=WorkloadSimulateResponse, tags=["Workload"], responses=TOO_LARGE)
+def workload_simulate_endpoint(payload: WorkloadSimulateRequest, backend: Backend):
+    return backend.workload_simulate(
+        policy_id=payload.policy_id,
+        capacity_fraction=payload.capacity_fraction,
+        capacity_events_per_day=payload.capacity_events_per_day,
+        total_events_per_day=payload.total_events_per_day,
+        minutes_per_event=payload.minutes_per_event,
+    )
+
+
+@router.get("/selective/curve", response_model=SelectiveCurveResponse, tags=["Selective"])
+def selective_curve_endpoint(backend: Backend, policy: PolicyId = "kelvins_esa"):
+    return backend.selective_curve(policy_id=policy)
+
+
+@router.post("/selective/operating-point", response_model=SelectiveOperatingPointResponse, tags=["Selective"], responses=TOO_LARGE)
+def selective_operating_point_endpoint(payload: SelectiveOperatingPointRequest, backend: Backend):
+    return backend.selective_operating_point(
+        policy_id=payload.policy_id,
+        target_missed_rate=payload.target_missed_rate,
+        max_escalation_rate=payload.max_escalation_rate,
+    )
+
+
+@router.post("/leadtime/run", response_model=LeadTimeSummaryResponse, tags=["LeadTime"], responses=TOO_LARGE)
+def leadtime_run_endpoint(backend: Backend, payload: LeadTimeRunRequest | None = None):
+    return backend.leadtime_run(force=bool(payload.force) if payload is not None else False)
+
+
+@router.get("/leadtime/summary", response_model=LeadTimeSummaryResponse, tags=["LeadTime"])
+def leadtime_summary_endpoint(backend: Backend):
+    return backend.leadtime_summary()
+
+
+@router.get("/events/{event_id}/leadtime", response_model=EventLeadTimeResponse, tags=["LeadTime"])
+def event_leadtime_endpoint(backend: Backend, event_id: EventId):
+    return backend.event_leadtime(event_id)

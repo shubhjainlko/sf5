@@ -15,9 +15,37 @@ from app.model_release import load_classifier_release
 from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
 from ml.evaluation import choose_threshold, decisions
-from ml.features import HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, probability
-from ml.inference import Explainer, predict
+from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, extract_features, probability
+from ml.inference import Explainer, forecast_frame, predict
+from ml.leadtime import (
+    LEADTIME_ARTIFACT_PATH,
+    evaluate_leadtime_on_test,
+    predict_event_leadtime,
+)
+from ml.policies import (
+    POLICY_MODELS_DIR,
+    dataset_hash,
+    evaluate_policy_on_test,
+    load_policies,
+    predict_policy_for_event,
+    resolve_policy,
+)
 from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, QUALITY_CODES, assess
+from ml.selective import (
+    SELECTIVE_ARTIFACT_PATH,
+    compute_uncertainty_signals,
+    evaluate_selective_on_test,
+    fit_operating_point_on_validation,
+    predict_trust_from_signals,
+    risk_coverage_curve,
+)
+from ml.workload import (
+    DEFAULT_TARGETS,
+    bootstrap_workload,
+    extract_test_scores_for_policy,
+    gain_curve,
+    simulate_capacity,
+)
 
 LOGGER = logging.getLogger(__name__)
 UNCERTAINTY_CODES = frozenset({"WIDE_PREDICTION_INTERVAL", "INTERVAL_CROSSES_RISK_THRESHOLD"})
@@ -34,6 +62,27 @@ class OrbitGuard:
         self.audit = None
         self.explainers = {}
         self.index = {}
+        self._workload_scores_cache = {}
+        self.leadtime_artifact = None
+        if LEADTIME_ARTIFACT_PATH.is_file():
+            try:
+                self.leadtime_artifact = joblib.load(LEADTIME_ARTIFACT_PATH)
+            except Exception:
+                LOGGER.exception("Failed loading leadtime artifact")
+        self.selective_predictor = None
+        self.default_trust_cutoff = 0.50
+        if SELECTIVE_ARTIFACT_PATH.is_file():
+            try:
+                self.selective_predictor = joblib.load(SELECTIVE_ARTIFACT_PATH)
+                op = fit_operating_point_on_validation(
+                    val_trust=self.selective_predictor["oof_trust"],
+                    val_errors=self.selective_predictor["oof_errors"],
+                    val_missed=self.selective_predictor["oof_missed"],
+                    max_escalation_rate=0.20,
+                )
+                self.default_trust_cutoff = float(op["trust_cutoff"])
+            except Exception:
+                LOGGER.exception("Failed loading selective error predictor")
         self.stability_metrics = None
         self.locked_classifier_metrics = None
         self.classifier_release_status = "legacy" if classifier_release is None else "fallback"
@@ -99,9 +148,12 @@ class OrbitGuard:
         return rows
 
     def event_index(self, horizon: int) -> dict[str, dict]:
-        threshold = self.model(horizon)["risk_threshold"]
+        model = self.model(horizon)
+        threshold = model["risk_threshold"]
         catalog = self.ready()["catalog"]
-        index = {}
+        index: dict[str, dict] = {}
+        feature_rows: list[dict[str, float]] = []
+        valid_ids: list[str] = []
         for event_id, rows in catalog.items():
             days = rows[TIME].to_numpy(dtype=float)
             risks = rows[RISK].to_numpy(dtype=float)
@@ -109,11 +161,32 @@ class OrbitGuard:
             valid = np.flatnonzero(eligible & np.isfinite(risks) & (risks <= 0))
             if len(valid):
                 latest = valid[-1]
-                index[event_id] = {"event_id": event_id, "eligible_cdm_count": int(eligible.sum()),
-                                   "latest_observed_risk_log10": float(risks[latest]),
-                                   "latest_observed_risk_probability": probability(risks[latest]),
-                                   "latest_observation_time_to_tca_hours": float(days[latest] * 24),
-                                   "latest_risk_elevated": bool(risks[latest] >= threshold)}
+                index[event_id] = {
+                    "event_id": event_id,
+                    "eligible_cdm_count": int(eligible.sum()),
+                    "latest_observed_risk_log10": float(risks[latest]),
+                    "latest_observed_risk_probability": probability(risks[latest]),
+                    "latest_observation_time_to_tca_hours": float(days[latest] * 24),
+                    "latest_risk_elevated": bool(risks[latest] >= threshold),
+                    "priority_rank": None,
+                    "priority_score": None,
+                }
+                if horizon == 48:
+                    try:
+                        feature_rows.append(extract_features(rows, horizon, threshold).values)
+                        valid_ids.append(event_id)
+                    except InsufficientHistory:
+                        pass
+        if horizon == 48 and valid_ids:
+            frame = pd.DataFrame(feature_rows, columns=model["features"], dtype=float)
+            scores = forecast_frame(model, frame).score
+            ranked = sorted(
+                zip(valid_ids, scores),
+                key=lambda item: (-float(item[1]), item[0]),
+            )
+            for rank_idx, (eid, score_val) in enumerate(ranked, start=1):
+                index[eid]["priority_rank"] = rank_idx
+                index[eid]["priority_score"] = float(score_val)
         return index
 
     def events(self, horizon: int, q: str, risk: str, offset: int, limit: int) -> dict:
@@ -212,8 +285,18 @@ class OrbitGuard:
             "observation_stability": summary["observation_stability"],
             "recommendation_confidence": prediction["recommendation_confidence"],
         }
+        trust, outcome, esc_reasons = self._assess_selective(
+            rows=self.rows(event_id) if rows is None else rows,
+            horizon=horizon,
+            p_high=float(prediction["dangerous_event_probability"]),
+            decision_threshold=float(prediction["decision_threshold"]),
+            risk_threshold=float(prediction["physical_risk_threshold_log10"]),
+            prediction=prediction,
+            stability_score=summary["observation_stability"],
+        )
         return {**prediction, "stability": summary, "data_quality_warnings": flags,
-                "human_review_required": bool(flags), "review": review}
+                "human_review_required": bool(flags), "review": review,
+                "trust": trust, "outcome": outcome, "reasons": esc_reasons}
 
     def prediction(self, event_id: str, horizon: int, explain: bool = True,
                    rows: pd.DataFrame | None = None) -> dict:
@@ -337,3 +420,447 @@ class OrbitGuard:
             "points": [{"threshold": value, **decisions(y, scores >= value, miss, unnecessary)} for value in values],
             "validation_source": model.get("validation_source"),
         }
+
+    def _policy_artifact(self, policy_id: str) -> dict | None:
+        path = POLICY_MODELS_DIR / f"clf_{policy_id}.joblib"
+        if not path.is_file():
+            return None
+        try:
+            artifact = joblib.load(path)
+        except Exception:
+            LOGGER.warning("Failed loading policy artifact %s; falling back to validation residuals", path)
+            return None
+        model_48 = self.bundle["models"][48] if self.bundle else {}
+        valid_versions = {model_48.get("version"), model_48.get("regression_model_version")} - {None}
+        if artifact.get("model_version") not in valid_versions:
+            return None
+        return artifact
+
+    def policies_list(self) -> dict:
+        return {
+            "policies": load_policies(),
+            "active_model_version": self.model(48)["version"] if self.bundle else "unavailable",
+        }
+
+    def evaluate_policy(
+        self,
+        *,
+        policy_id: str,
+        split: str,
+        cost_ratio: float,
+        red_log10: float | None = None,
+        watch_log10: float | None = None,
+    ) -> dict:
+        if split != "test":
+            raise ServiceError(422, "INVALID_SPLIT", "Only held-out test split evaluation is supported.")
+        try:
+            policy = resolve_policy(policy_id, red_log10=red_log10, watch_log10=watch_log10)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+        model = self.model(48)
+        model_version = str(model["version"])
+        data_sha = str(self.ready().get("audit", {}).get("sha256") or dataset_hash())
+        audit = self.audit_store()
+        cached = audit.get_cached_policy_evaluation(
+            policy_id=policy["id"],
+            model_version=model_version,
+            data_hash=data_sha,
+            split_name=split,
+            cost_ratio=cost_ratio,
+            red_log10=policy["red_log10"],
+            watch_log10=policy["watch_log10"],
+        )
+        if cached is not None:
+            return cached
+
+        result = evaluate_policy_on_test(
+            bundle=self.ready(),
+            policy=policy,
+            policy_artifact=self._policy_artifact(policy["id"]),
+            cost_ratio=cost_ratio,
+            model_version=model_version,
+            data_hash=data_sha,
+        )
+        return audit.record_policy_evaluation(
+            policy_id=policy["id"],
+            model_version=model_version,
+            data_hash=data_sha,
+            split_name=split,
+            cost_ratio=cost_ratio,
+            red_log10=policy["red_log10"],
+            watch_log10=policy["watch_log10"],
+            n_events=result["n_events"],
+            n_positive=result["n_positive"],
+            metrics=result,
+        )
+
+    def event_policy_decision(
+        self,
+        *,
+        event_id: str,
+        policy_id: str,
+        cost_ratio: float,
+        red_log10: float | None = None,
+        watch_log10: float | None = None,
+    ) -> dict:
+        try:
+            policy = resolve_policy(policy_id, red_log10=red_log10, watch_log10=watch_log10)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+        model = self.model(48)
+        rows = self.rows(event_id)
+        try:
+            res = predict_policy_for_event(
+                event_id=event_id,
+                rows=rows,
+                base_48=model,
+                policy=policy,
+                policy_artifact=self._policy_artifact(policy["id"]),
+                cost_ratio=cost_ratio,
+            )
+            base_pred = self.catalog_prediction(event_id, 48, False)
+            stab = self.catalog_stability(event_id, 48)
+            trust, outcome, esc_reasons = self._assess_selective(
+                rows=rows,
+                horizon=48,
+                p_high=float(res["p_high"]),
+                decision_threshold=float(res["threshold_used"]),
+                risk_threshold=float(res["red_log10"]),
+                prediction=base_pred,
+                stability_score=stab.get("observation_stability"),
+                binary_override=res["decision"],
+            )
+            return {
+                **res,
+                "binary_decision": res["decision"],
+                "outcome": outcome,
+                "trust": trust,
+                "reasons": esc_reasons,
+            }
+        except InsufficientHistory as error:
+            raise ServiceError(422, "INSUFFICIENT_HISTORY", str(error)) from error
+
+    def _assess_selective(
+        self,
+        *,
+        rows: pd.DataFrame,
+        horizon: int,
+        p_high: float,
+        decision_threshold: float,
+        risk_threshold: float,
+        prediction: dict,
+        stability_score: float | None,
+        binary_override: str | None = None,
+    ) -> tuple[float, str, list[dict[str, str]]]:
+        extracted = extract_features(rows, horizon, DEFAULT_RISK_THRESHOLD)
+        vals = extracted.values
+        interval = prediction["prediction_interval"]
+        sigmas = [
+            vals.get(k, np.nan)
+            for k in (
+                "t_sigma_r_latest",
+                "t_sigma_t_latest",
+                "t_sigma_n_latest",
+                "c_sigma_r_latest",
+                "c_sigma_t_latest",
+                "c_sigma_n_latest",
+            )
+        ]
+        signals, reasons = compute_uncertainty_signals(
+            p_high=p_high,
+            decision_threshold=decision_threshold,
+            risk_threshold_log10=risk_threshold,
+            lower_log10=float(interval["lower_log10"]),
+            upper_log10=float(interval["upper_log10"]),
+            direct_log10=float(prediction["predicted_final_risk_log10"]),
+            residual_log10=float(prediction["predicted_final_risk_log10"]),
+            selected_reg_log10=float(prediction["predicted_final_risk_log10"]),
+            stability_score=stability_score,
+            cdm_count=int(vals["cdm_count"]),
+            sigma_values=sigmas,
+        )
+        trust = predict_trust_from_signals(self.selective_predictor, signals)
+        binary_dec = binary_override or str(prediction["recommendation"])
+        if trust < self.default_trust_cutoff:
+            outcome = "ESCALATE"
+            if not reasons:
+                reasons.append({"code": "LOW_TRUST_SCORE", "text": "Overall decision trust below validation cutoff"})
+        else:
+            outcome = binary_dec
+        return trust, outcome, reasons
+
+    def selective_curve(self, *, policy_id: str = "kelvins_esa") -> dict:
+        try:
+            policy = resolve_policy(policy_id)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+        model = self.model(48)
+        model_version = str(model["version"])
+        data_sha = str(self.ready().get("audit", {}).get("sha256") or dataset_hash())
+        audit = self.audit_store()
+        cached = audit.get_cached_selective_run(
+            policy_id=policy["id"], model_version=model_version, data_hash=data_sha
+        )
+        if cached is not None:
+            return cached
+
+        res = evaluate_selective_on_test(
+            bundle=self.ready(),
+            predictor_artifact=self.selective_predictor or {},
+            policy=policy,
+            policy_artifact=self._policy_artifact(policy["id"]),
+            cost_ratio=policy["cost_ratio_default"],
+        )
+        honesty_note = (
+            "OrbitGuard trust achieves lower AURC than persistence proxy on this held-out split."
+            if res["improvement_observed"]
+            else "No improvement observed on this split vs persistence proxy."
+        )
+        payload = {
+            "policy_id": policy["id"],
+            "model_version": model_version,
+            "n_events": res["n_events"],
+            "n_positive": res["n_positive"],
+            "low_statistical_power": res["low_statistical_power"],
+            "status": res["status"],
+            "ours_aurc": res["ours_aurc"],
+            "baseline_aurc": res["baseline_aurc"],
+            "improvement_observed": res["improvement_observed"],
+            "honesty_note": honesty_note,
+            "ours_curve": res["ours_curve"],
+            "baseline_curve": res["baseline_curve"],
+            "advisory_notice": "Recommendation only. An operator approves every action.",
+        }
+        return audit.record_selective_run(
+            policy_id=policy["id"], model_version=model_version, data_hash=data_sha, payload=payload
+        )
+
+    def selective_operating_point(
+        self,
+        *,
+        policy_id: str = "kelvins_esa",
+        target_missed_rate: float | None = None,
+        max_escalation_rate: float | None = None,
+    ) -> dict:
+        if self.selective_predictor is None:
+            raise ServiceError(503, "METRICS_UNAVAILABLE", "Selective error predictor artifact is unavailable.")
+        try:
+            policy = resolve_policy(policy_id)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+
+        op = fit_operating_point_on_validation(
+            val_trust=self.selective_predictor["oof_trust"],
+            val_errors=self.selective_predictor["oof_errors"],
+            val_missed=self.selective_predictor["oof_missed"],
+            target_missed_rate=target_missed_rate,
+            max_escalation_rate=max_escalation_rate,
+        )
+        res = evaluate_selective_on_test(
+            bundle=self.ready(),
+            predictor_artifact=self.selective_predictor,
+            policy=policy,
+            policy_artifact=self._policy_artifact(policy["id"]),
+            cost_ratio=policy["cost_ratio_default"],
+        )
+        t_o = res["trust_ours"]
+        e_o = res["errors_ours"]
+        m_o = res["missed_ours"]
+        auto_mask = t_o >= op["trust_cutoff"]
+        if not auto_mask.any():
+            best_idx = int(np.argmax(t_o))
+            auto_mask[best_idx] = True
+        test_cov = float(auto_mask.mean())
+        return {
+            "policy_id": policy["id"],
+            "model_version": str(self.model(48)["version"]),
+            **op,
+            "test_coverage": test_cov,
+            "test_escalation_rate": float(1.0 - test_cov),
+            "test_error_rate": float(e_o[auto_mask].mean()),
+            "test_missed_threat_rate": float(m_o[auto_mask].mean()),
+            "advisory_notice": "Recommendation only. An operator approves every action.",
+        }
+
+    def workload_summary(self, *, policy_id: str = "kelvins_esa", targets: list[float] | None = None) -> dict:
+        try:
+            policy = resolve_policy(policy_id)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+        resolved_targets = [float(t) for t in (targets or DEFAULT_TARGETS)]
+        if any(not (0.0 < t <= 1.0) for t in resolved_targets):
+            raise ServiceError(422, "INVALID_TARGET", "All target recall values must lie in (0, 1].")
+        targets_key = ",".join(f"{t:.4f}" for t in resolved_targets)
+        model = self.model(48)
+        model_version = str(model["version"])
+        data_sha = str(self.ready().get("audit", {}).get("sha256") or dataset_hash())
+        audit = self.audit_store()
+        cached = audit.get_cached_workload_run(
+            policy_id=policy["id"],
+            model_version=model_version,
+            data_hash=data_sha,
+            targets_key=targets_key,
+        )
+        if cached is not None:
+            return cached
+
+        event_ids, scores_ours, scores_baseline, y_true = extract_test_scores_for_policy(
+            bundle=self.ready(),
+            policy=policy,
+            policy_artifact=self._policy_artifact(policy["id"]),
+        )
+        boot = bootstrap_workload(scores_ours, scores_baseline, y_true, resolved_targets, event_ids=event_ids)
+        payload = {
+            "policy_id": policy["id"],
+            "model_version": model_version,
+            "data_hash": data_sha,
+            "n_events": boot["n_events"],
+            "n_positive": boot["n_positive"],
+            "low_statistical_power": boot["low_statistical_power"],
+            "status": boot["status"],
+            "targets": boot["targets"],
+            "advisory_notice": "Recommendation only. An operator approves every action.",
+            "dataset_caveats": [
+                "Final recorded CDM risk is a proxy label, not an observed collision.",
+                "Relative comparison on identical held-out events.",
+            ],
+        }
+        return audit.record_workload_run(
+            policy_id=policy["id"],
+            model_version=model_version,
+            data_hash=data_sha,
+            targets_key=targets_key,
+            n_events=boot["n_events"],
+            n_positive=boot["n_positive"],
+            payload=payload,
+        )
+
+    def _workload_scores(self, policy_id: str) -> tuple:
+        model_version = str(self.model(48)["version"])
+        key = f"{policy_id}:{model_version}"
+        if key not in self._workload_scores_cache:
+            policy = resolve_policy(policy_id)
+            self._workload_scores_cache[key] = extract_test_scores_for_policy(
+                bundle=self.ready(),
+                policy=policy,
+                policy_artifact=self._policy_artifact(policy["id"]),
+            )
+        return self._workload_scores_cache[key]
+
+    def workload_gain_curve(self, *, policy_id: str = "kelvins_esa") -> dict:
+        summary = self.workload_summary(policy_id=policy_id)
+        policy = resolve_policy(policy_id)
+        event_ids, scores_ours, scores_baseline, y_true = self._workload_scores(policy["id"])
+        ours_pts = gain_curve(scores_ours, y_true, event_ids)
+        base_pts = gain_curve(scores_baseline, y_true, event_ids)
+        points = [
+            {
+                "review_fraction": o["review_fraction"],
+                "ours_recall": o["recall"],
+                "baseline_recall": b["recall"],
+                "random_recall": o["random_recall"],
+                "events_reviewed": int(o["events_reviewed"]),
+            }
+            for o, b in zip(ours_pts, base_pts)
+        ]
+        return {
+            "run_id": summary["run_id"],
+            "created_at": summary["created_at"],
+            "policy_id": policy["id"],
+            "model_version": summary["model_version"],
+            "n_events": summary["n_events"],
+            "n_positive": summary["n_positive"],
+            "low_statistical_power": summary["low_statistical_power"],
+            "status": summary["status"],
+            "tie_handling": "Sorted deterministically by (-score, event_id) with linear averaging across identical-score tie groups.",
+            "points": points,
+            "advisory_notice": "Recommendation only. An operator approves every action.",
+        }
+
+    def workload_simulate(
+        self,
+        *,
+        policy_id: str,
+        capacity_fraction: float | None,
+        capacity_events_per_day: float | None,
+        total_events_per_day: float | None,
+        minutes_per_event: float | None,
+    ) -> dict:
+        try:
+            policy = resolve_policy(policy_id)
+        except ValueError as error:
+            raise ServiceError(422, "INVALID_POLICY", str(error)) from error
+        resolved_fraction = (
+            float(capacity_fraction)
+            if capacity_fraction is not None
+            else float(capacity_events_per_day / total_events_per_day)  # validated in schema
+        )
+        model = self.model(48)
+        event_ids, scores_ours, scores_baseline, y_true = self._workload_scores(policy["id"])
+        sim = simulate_capacity(
+            scores_ours=scores_ours,
+            scores_baseline=scores_baseline,
+            labels=y_true,
+            capacity_fraction=resolved_fraction,
+            minutes_per_event=minutes_per_event,
+            event_ids=event_ids,
+        )
+        return {
+            "policy_id": policy["id"],
+            "model_version": str(model["version"]),
+            **sim,
+            "advisory_notice": "Recommendation only. An operator approves every action.",
+        }
+
+    def leadtime_headline_text(self) -> str | None:
+        if self.audit is None:
+            return None
+        latest = self.audit.latest_leadtime_run()
+        if not latest:
+            return None
+        rows = latest.get("all_available") or []
+        preferred = next((r for r in rows if r.get("cutoff_days") == 4 and (r.get("n_positive") or 0) >= 30), None)
+        if preferred is None:
+            preferred = next((r for r in rows if r.get("cutoff_days") == 3), None) or (rows[0] if rows else None)
+        if preferred is None:
+            return None
+        rec = (preferred.get("ours_recall") or {}).get("estimate")
+        if rec is None:
+            return None
+        return f"{float(rec) * 100.0:.1f}% at T-{int(preferred['cutoff_days'])}d"
+
+    def leadtime_run(self, *, force: bool = False) -> dict:
+        if self.leadtime_artifact is None:
+            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
+        bundle = self.ready()
+        model_version = str(self.model(48)["version"])
+        data_sha = str(bundle.get("audit", {}).get("sha256") or dataset_hash())
+        audit = self.audit_store()
+        if not force:
+            cached = audit.get_cached_leadtime_run(model_version=model_version, data_hash=data_sha)
+            if cached is not None:
+                return cached
+        payload = evaluate_leadtime_on_test(
+            artifact=self.leadtime_artifact,
+            bundle=bundle,
+            model_version=model_version,
+            data_hash=data_sha,
+        )
+        return audit.record_leadtime_run(
+            model_version=model_version,
+            data_hash=data_sha,
+            payload=payload,
+        )
+
+    def leadtime_summary(self) -> dict:
+        return self.leadtime_run(force=False)
+
+    def event_leadtime(self, event_id: str) -> dict:
+        if self.leadtime_artifact is None:
+            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
+        rows = self.rows(event_id)
+        return predict_event_leadtime(
+            event_id=event_id,
+            rows=rows,
+            artifact=self.leadtime_artifact,
+        )
