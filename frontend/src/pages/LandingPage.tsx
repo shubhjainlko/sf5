@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { OrbitGuardBrand } from "../components/common/OrbitGuardBrand";
+import { EarthBackdrop } from "../components/EarthBackdrop";
 import type { EvaluationReportResponse, HealthResponse } from "../types/api";
 import { useLiteMode } from "../context/LiteModeContext";
 import { getScrollRevealVariants } from "../motion";
@@ -260,15 +261,17 @@ export function LandingPage({
       </header>
 
       <main>
-        {/* Split Hero Section: Editorial Value Prop + Live Mini-Console Preview */}
+        {/* Deep-space dark hero showcase panel (remains high-contrast dark in both themes) */}
         <section
           id="overview"
-          className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:py-16"
+          className="relative overflow-hidden border-b border-slate-300/60 bg-[#070C16] text-slate-100 dark:border-white/10"
         >
+          <EarthBackdrop src="/earth-orbit-bg.gif" />
+          <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:py-18">
           <div className="flex flex-col items-start lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#0284C7]/35 bg-white/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#0284C7] shadow-sm dark:border-[#5CC2F2]/30 dark:bg-[#0B1324]/85 dark:text-[#5CC2F2]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#5CC2F2]/35 bg-[#0B1324]/85 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#5CC2F2] shadow-sm">
               <span
-                className={`h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#5CC2F2] ${
+                className={`h-2 w-2 rounded-full bg-[#5CC2F2] ${
                   motionReduced ? "" : "animate-pulse"
                 }`}
                 aria-hidden="true"
@@ -276,21 +279,21 @@ export function LandingPage({
               <span>StarForge SW-5 · T-48h Conjunction Triage</span>
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-bold leading-[1.06] tracking-tight text-slate-950 dark:text-white sm:text-5xl">
+            <h1 className="mt-5 font-display text-4xl font-bold leading-[1.06] tracking-tight text-white sm:text-5xl">
               See every conjunction{" "}
-              <span className="bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#F2A93B] bg-clip-text text-transparent dark:from-[#5CC2F2] dark:via-[#22D3EE] dark:to-[#F2A93B]">
+              <span className="bg-gradient-to-r from-[#5CC2F2] via-[#22D3EE] to-[#F2A93B] bg-clip-text text-transparent">
                 before it becomes a collision.
               </span>
             </h1>
 
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-300">
               Freeze radar CDMs 48 hours early. Calibrated collision risk, verified under human sign-off.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <Link
                 to="/dashboard"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0284C7] px-6 text-sm font-semibold text-white shadow-[0_8px_28px_rgba(2,132,199,0.32)] transition hover:bg-[#0369A1] dark:bg-[#5CC2F2] dark:text-slate-950 dark:shadow-[0_0_28px_rgba(92,194,242,0.32)] dark:hover:bg-[#7DD3FC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#5CC2F2] px-6 text-sm font-semibold text-slate-950 shadow-[0_0_28px_rgba(92,194,242,0.32)] transition hover:bg-[#7DD3FC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
               >
                 <span>Open Mission Control</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -303,54 +306,54 @@ export function LandingPage({
                   setTourStep(0);
                   setTourOpen(true);
                 }}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-slate-300 bg-white/85 px-5 text-sm font-semibold text-slate-800 transition hover:border-[#0284C7] dark:border-white/15 dark:bg-[#0B1324]/85 dark:text-slate-100 dark:hover:border-[#5CC2F2]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/15 bg-[#0B1324]/85 px-5 text-sm font-semibold text-slate-100 transition hover:border-[#5CC2F2]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
               >
-                <PlayCircle className="h-4 w-4 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
+                <PlayCircle className="h-4 w-4 text-[#F2A93B]" aria-hidden="true" />
                 <span>Run Live Pitch Demo</span>
               </button>
             </div>
 
-            {/* 4-Column Trust Signals Strip (+ optional 5th stored leadtime KPI) */}
+            {/* Trust Signals Strip */}
             <div
-              className={`mt-9 grid w-full grid-cols-2 gap-3 border-t border-slate-300/70 pt-6 dark:border-white/10 ${
+              className={`mt-9 grid w-full grid-cols-2 gap-3 border-t border-white/10 pt-6 ${
                 leadtimeHeadline ? "sm:grid-cols-5" : "sm:grid-cols-4"
               }`}
             >
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-slate-950 dark:text-white">
+              <div className="rounded-xl border border-white/10 bg-[#0B1324]/80 px-3.5 py-3">
+                <div className="font-mono text-lg font-bold tabular-nums text-white">
                   T-48h
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <div className="mt-0.5 text-xs font-medium text-slate-300">
                   Zero-Leakage Firewall
                 </div>
               </div>
 
               <div
                 data-testid="landing-archive-stat"
-                className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75"
+                className="rounded-xl border border-white/10 bg-[#0B1324]/80 px-3.5 py-3"
               >
-                <div className="font-mono text-lg font-bold tabular-nums text-[#0284C7] dark:text-[#5CC2F2]">
+                <div className="font-mono text-lg font-bold tabular-nums text-[#5CC2F2]">
                   {archiveMetricValue}
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <div className="mt-0.5 text-xs font-medium text-slate-300">
                   Held-out events
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-[#0F766E] dark:text-[#2BB3A8]">
+              <div className="rounded-xl border border-white/10 bg-[#0B1324]/80 px-3.5 py-3">
+                <div className="font-mono text-lg font-bold tabular-nums text-[#2BB3A8]">
                   {recallValue}
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <div className="mt-0.5 text-xs font-medium text-slate-300">
                   {recallCiSub}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-[#B45309] dark:text-[#F2A93B]">
+              <div className="rounded-xl border border-white/10 bg-[#0B1324]/80 px-3.5 py-3">
+                <div className="font-mono text-lg font-bold tabular-nums text-[#F2A93B]">
                   {resampleCount}
                 </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <div className="mt-0.5 text-xs font-medium text-slate-300">
                   Bootstrap resamples
                 </div>
               </div>
@@ -358,12 +361,12 @@ export function LandingPage({
               {leadtimeHeadline && (
                 <div
                   data-testid="landing-leadtime-stat"
-                  className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75"
+                  className="rounded-xl border border-white/10 bg-[#0B1324]/80 px-3.5 py-3"
                 >
-                  <div className="font-mono text-lg font-bold tabular-nums text-[#0284C7] dark:text-[#22D3EE]">
+                  <div className="font-mono text-lg font-bold tabular-nums text-[#22D3EE]">
                     {leadtimeHeadline}
                   </div>
-                  <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <div className="mt-0.5 text-xs font-medium text-slate-300">
                     Early threat recall
                   </div>
                 </div>
@@ -401,6 +404,7 @@ export function LandingPage({
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </section>
 

@@ -86,6 +86,8 @@ describe("LandingPage", () => {
       name: /OrbitGuard AI — AI-Powered Space Collision Risk Intelligence/i,
     });
     expect(heroImg.getAttribute("src")).toBe("/orbitguard-hero.jpg");
+    const backdropImg = document.querySelector('img[src="/earth-orbit-bg.gif"]');
+    expect(backdropImg).toBeTruthy();
     expect(screen.queryByText(/Live Triage Console Preview/i)).toBeNull();
   });
 
