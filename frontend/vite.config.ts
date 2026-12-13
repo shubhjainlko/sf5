@@ -33,19 +33,33 @@ function preloadSpaceGrotesk(): Plugin {
 export default defineConfig({
   plugins: [react(), preloadSpaceGrotesk()],
   build: {
+    chunkSizeWarningLimit: 700, // Three.js alone is ~600 kB minified
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const normalized = id.replace(/\\/g, "/");
           if (
-            id.includes("node_modules/three") ||
-            id.includes("node_modules\\three") ||
-            id.includes("@react-three") ||
-            id.includes("postprocessing")
+            normalized.includes("node_modules/three") ||
+            normalized.includes("@react-three") ||
+            normalized.includes("postprocessing")
           ) {
             return "vendor-three";
           }
-          if (id.includes("@tanstack")) {
+          if (
+            normalized.includes("node_modules/recharts") ||
+            normalized.includes("node_modules/d3-")
+          ) {
+            return "vendor-charts";
+          }
+          if (normalized.includes("@tanstack")) {
             return "vendor-tanstack";
+          }
+          if (
+            normalized.includes("node_modules/react/") ||
+            normalized.includes("node_modules/react-dom/") ||
+            normalized.includes("node_modules/scheduler/")
+          ) {
+            return "vendor-react";
           }
           return undefined;
         },
