@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Database,
   FileCheck2,
   Lock,
   Menu,
+  Orbit,
   PlayCircle,
   Radar,
+  ShieldCheck,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -112,6 +115,7 @@ export function LandingPage({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
+  const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
 
   const liveEventCount =
     evaluation?.test_event_count ??
@@ -150,13 +154,20 @@ export function LandingPage({
     navigate(`/dashboard/events/${encodeURIComponent(resolvedPitchEventId)}`);
   }
 
+  function handleHeroPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (motionReduced || event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    setHeroOffset({ x: x * 8, y: y * 6 });
+  }
+
   return (
-    <div className="bg-starfield min-h-screen bg-[#F4F7FB] text-slate-900 dark:bg-[#050914] dark:text-slate-100">
-      {/* Floating Glassmorphic Pill Navbar */}
+    <div className="landing-page bg-starfield min-h-screen text-ink">
       <header className="sticky top-3 z-50 px-3 sm:top-4 sm:px-6">
         <nav
           aria-label="Primary Navigation"
-          className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-slate-300/70 bg-white/85 px-4 py-2 shadow-[0_14px_40px_rgba(15,23,42,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-[#0B1324]/85 dark:shadow-[0_18px_48px_rgba(2,6,23,0.55)]"
+          className="landing-nav mx-auto flex max-w-7xl items-center justify-between rounded-full border px-4 py-2"
         >
           <Link
             to="/"
@@ -165,7 +176,7 @@ export function LandingPage({
             <OrbitGuardBrand variant="lockup" size="md" label="ORBITGUARD AI" />
           </Link>
 
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-1 xl:flex">
             <a
               href="#overview"
               className="flex min-h-[44px] items-center rounded-full px-3 text-sm font-medium text-secondary transition hover:text-ink"
@@ -208,7 +219,7 @@ export function LandingPage({
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
-              className="flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-full border border-subtle bg-surface/80 text-ink md:hidden"
+              className="flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-full border border-subtle bg-surface/80 text-ink xl:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -220,7 +231,7 @@ export function LandingPage({
         </nav>
 
         {mobileMenuOpen && (
-          <div className="mx-auto mt-2 max-w-6xl rounded-2xl border border-subtle bg-surface/95 p-3 shadow-2xl backdrop-blur-md md:hidden">
+          <div className="mx-auto mt-2 max-w-6xl rounded-2xl border border-subtle bg-surface/95 p-3 shadow-2xl backdrop-blur-md xl:hidden">
             <div className="flex flex-col gap-1">
               <a
                 href="#overview"
@@ -260,38 +271,48 @@ export function LandingPage({
         {/* Split Hero Section: Editorial Value Prop + Live Mini-Console Preview */}
         <section
           id="overview"
-          className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-12 pt-8 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:py-16"
+          className="landing-hero mx-auto grid min-h-[calc(100svh-5.5rem)] max-w-[1680px] items-center gap-9 px-4 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:px-12 lg:py-12"
         >
-          <div className="flex flex-col items-start lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#0284C7]/35 bg-white/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#0284C7] shadow-sm dark:border-[#5CC2F2]/30 dark:bg-[#0B1324]/85 dark:text-[#5CC2F2]">
+          <div className="landing-hero-copy relative z-10 flex flex-col items-start lg:col-span-1">
+            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200 shadow-sm backdrop-blur-md">
               <span
                 className={`h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#5CC2F2] ${
                   motionReduced ? "" : "animate-pulse"
                 }`}
                 aria-hidden="true"
               />
-              <span>StarForge SW-5 · T-48h Conjunction Triage</span>
+              <span>AI-powered space safety intelligence</span>
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-bold leading-[1.06] tracking-tight text-slate-950 dark:text-white sm:text-5xl">
-              See every conjunction{" "}
-              <span className="bg-gradient-to-r from-[#0284C7] via-[#38BDF8] to-[#F2A93B] bg-clip-text text-transparent dark:from-[#5CC2F2] dark:via-[#22D3EE] dark:to-[#F2A93B]">
-                before it becomes a collision.
-              </span>
+            <h1 className="landing-hero-title mt-7 max-w-[11ch] font-display font-semibold text-white">
+              Predict Early.
+              <br />
+              Decide Wisely.
+              <br />
+              <span className="hero-accent">Protect Space.</span>
             </h1>
 
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              Freeze radar CDMs 48 hours early. Calibrated collision risk, verified under human sign-off.
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              Advanced satellite collision risk prediction powered by machine learning and authentic
+              ESA conjunction data. Every recommendation stays under human review.
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 to="/dashboard"
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0284C7] px-6 text-sm font-semibold text-white shadow-[0_8px_28px_rgba(2,132,199,0.32)] transition hover:bg-[#0369A1] dark:bg-[#5CC2F2] dark:text-slate-950 dark:shadow-[0_0_28px_rgba(92,194,242,0.32)] dark:hover:bg-[#7DD3FC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
+                className="landing-primary-cta group relative inline-flex min-h-[50px] items-center gap-2 overflow-hidden rounded-full bg-cyan-300 px-6 text-sm font-bold text-slate-950 shadow-[0_0_34px_rgba(34,211,238,0.24)] transition hover:bg-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
               >
-                <span>Open Mission Control</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span>Launch Mission Control</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
+
+              <a
+                href="#pipeline"
+                className="inline-flex min-h-[50px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-5 text-sm font-semibold text-white transition hover:border-cyan-200/50 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+              >
+                <span>Explore Technology</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
 
               <button
                 type="button"
@@ -300,97 +321,46 @@ export function LandingPage({
                   setTourStep(0);
                   setTourOpen(true);
                 }}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-slate-300 bg-white/85 px-5 text-sm font-semibold text-slate-800 transition hover:border-[#0284C7] dark:border-white/15 dark:bg-[#0B1324]/85 dark:text-slate-100 dark:hover:border-[#5CC2F2]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F2A93B]"
+                className="inline-flex min-h-[50px] items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-300 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
               >
-                <PlayCircle className="h-4 w-4 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
-                <span>Run Live Pitch Demo</span>
+                <PlayCircle className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+                <span>Guided demo</span>
               </button>
             </div>
 
-            {/* 4-Column Trust Signals Strip (+ optional 5th stored leadtime KPI) */}
-            <div
-              className={`mt-9 grid w-full grid-cols-2 gap-3 border-t border-slate-300/70 pt-6 dark:border-white/10 ${
-                leadtimeHeadline ? "sm:grid-cols-5" : "sm:grid-cols-4"
-              }`}
-            >
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-slate-950 dark:text-white">
-                  T-48h
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  Zero-Leakage Firewall
-                </div>
-              </div>
-
-              <div
-                data-testid="landing-archive-stat"
-                className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75"
-              >
-                <div className="font-mono text-lg font-bold tabular-nums text-[#0284C7] dark:text-[#5CC2F2]">
-                  {archiveMetricValue}
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  Held-out events
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-[#0F766E] dark:text-[#2BB3A8]">
-                  {recallValue}
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  {recallCiSub}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75">
-                <div className="font-mono text-lg font-bold tabular-nums text-[#B45309] dark:text-[#F2A93B]">
-                  {resampleCount}
-                </div>
-                <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                  Bootstrap resamples
-                </div>
-              </div>
-
-              {leadtimeHeadline && (
-                <div
-                  data-testid="landing-leadtime-stat"
-                  className="rounded-xl border border-slate-200/80 bg-white/80 px-3.5 py-3 dark:border-white/10 dark:bg-[#0B1324]/75"
-                >
-                  <div className="font-mono text-lg font-bold tabular-nums text-[#0284C7] dark:text-[#22D3EE]">
-                    {leadtimeHeadline}
-                  </div>
-                  <div className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    Early threat recall
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
 
-          {/* Right Column: Cinematic OrbitGuard AI Showcase Visual */}
-          <div className="lg:col-span-6">
-            <div className="relative">
+          <div className="relative z-0 lg:col-span-1">
+            <div
+              className="relative"
+              onPointerMove={handleHeroPointerMove}
+              onPointerLeave={() => setHeroOffset({ x: 0, y: 0 })}
+            >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-tr from-[#22D3EE]/20 via-transparent to-[#F2A93B]/15 blur-2xl"
+                className="pointer-events-none absolute -inset-10 rounded-[2rem] bg-gradient-to-tr from-cyan-300/20 via-transparent to-indigo-400/15 blur-3xl"
               />
               <div
                 data-testid="landing-hero-visual"
-                className="relative overflow-hidden rounded-3xl border border-slate-300/80 bg-[#05080F] shadow-[0_24px_80px_rgba(2,6,23,0.45)] dark:border-white/15"
+                className={`landing-hero-art group relative overflow-hidden rounded-[1.35rem] ${
+                  motionReduced ? "" : "hero-art-drift"
+                }`}
               >
                 <img
                   src="/orbitguard-hero.jpg"
                   alt="OrbitGuard AI — AI-Powered Space Collision Risk Intelligence"
                   className="block aspect-[16/10] w-full object-cover"
+                  style={{
+                    transform: `translate3d(${heroOffset.x}px, ${heroOffset.y}px, 0) scale(1.035)`,
+                  }}
                 />
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#070C16]/90 px-5 py-3 text-xs">
-                  <span className="font-mono font-medium uppercase tracking-wider text-slate-300">
-                    T-48h Decision Intelligence
+                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 px-5 pb-5 pt-12 text-xs sm:px-6 sm:pb-6">
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300">
+                    Neural Knights · StarForge SW-5
                   </span>
                   <Link
                     to={`/dashboard/events/${encodeURIComponent(resolvedPitchEventId)}`}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#5CC2F2] transition hover:text-white"
+                    className="inline-flex items-center gap-1.5 font-semibold text-cyan-200 transition hover:text-white"
                   >
                     <span>Open Live Queue</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -401,8 +371,46 @@ export function LandingPage({
           </div>
         </section>
 
+        <section
+          aria-label="Model and data evidence"
+          className="landing-metrics-strip mx-auto grid max-w-[1680px] grid-cols-2 gap-3 px-4 pb-8 sm:grid-cols-4 sm:px-8 lg:grid-cols-5 lg:px-12"
+        >
+          <div className="landing-metric rounded-xl border px-4 py-3.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-white">T-48h</div>
+            <div className="mt-0.5 text-xs font-medium text-slate-400">Zero-leakage firewall</div>
+          </div>
+          <div
+            data-testid="landing-archive-stat"
+            className="landing-metric rounded-xl border px-4 py-3.5"
+          >
+            <div className="font-mono text-lg font-bold tabular-nums text-cyan-200">
+              {archiveMetricValue}
+            </div>
+            <div className="mt-0.5 text-xs font-medium text-slate-400">Held-out events</div>
+          </div>
+          <div className="landing-metric rounded-xl border px-4 py-3.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-emerald-300">{recallValue}</div>
+            <div className="mt-0.5 text-xs font-medium text-slate-400">{recallCiSub}</div>
+          </div>
+          <div className="landing-metric rounded-xl border px-4 py-3.5">
+            <div className="font-mono text-lg font-bold tabular-nums text-amber-300">{resampleCount}</div>
+            <div className="mt-0.5 text-xs font-medium text-slate-400">Bootstrap resamples</div>
+          </div>
+          {leadtimeHeadline && (
+            <div
+              data-testid="landing-leadtime-stat"
+              className="landing-metric rounded-xl border px-4 py-3.5"
+            >
+              <div className="font-mono text-lg font-bold tabular-nums text-cyan-200">
+                {leadtimeHeadline}
+              </div>
+              <div className="mt-0.5 text-xs font-medium text-slate-400">Early threat recall</div>
+            </div>
+          )}
+        </section>
+
         {/* How it works — 4-Step Pipeline */}
-        <section id="pipeline" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
+        <section id="pipeline" className="landing-section mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
           <div className="mb-9 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#0284C7] dark:text-[#5CC2F2]">
               How It Works
@@ -422,7 +430,7 @@ export function LandingPage({
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true, amount: 0.2 }}
-                  className="group rounded-2xl border border-slate-200 bg-white/90 p-6 shadow-sm backdrop-blur-md transition hover:border-[#0284C7]/50 dark:border-white/10 dark:bg-[#0C1424]/85 dark:hover:border-[#5CC2F2]/45"
+                  className="landing-section-card group rounded-2xl border p-6 backdrop-blur-md"
                 >
                   <div className="mb-5 flex items-center justify-between">
                     <span className="font-mono text-xs font-semibold tracking-widest text-slate-600 dark:text-slate-300">
@@ -444,16 +452,122 @@ export function LandingPage({
           </div>
         </section>
 
+        <section id="mission" className="landing-section mx-auto max-w-7xl px-4 pb-20 sm:px-8 lg:pb-28">
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div className="max-w-xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                Mission brief
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+                A clearer decision window for every close approach.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-secondary sm:text-base">
+                OrbitGuard evaluates cutoff-eligible conjunction histories, forecasts final
+                recorded CDM risk, and gives operators time to review the evidence before acting.
+                It is decision support, not an autonomous spacecraft command system.
+              </p>
+              <Link
+                to="/dashboard/evaluation"
+                className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-cyan-300 transition hover:text-white"
+              >
+                <span>Review evaluation evidence</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link
+                to="/dashboard/leadtime"
+                className="landing-section-card rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    Four prediction horizons
+                  </span>
+                  <Orbit className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+                </div>
+                <div className="mt-5 grid grid-cols-4 gap-2 font-mono text-sm font-semibold tabular-nums text-ink">
+                  {[48, 72, 96, 120].map((hours) => (
+                    <span
+                      key={hours}
+                      className="rounded-lg border border-subtle bg-elevated/70 px-2 py-2 text-center"
+                    >
+                      {hours}h
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-secondary">
+                  Explore the lead-time sweep and its measured cutoffs.
+                </p>
+              </Link>
+
+              <Link
+                to="/dashboard/events/11953"
+                className="landing-section-card rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    Explainable predictions
+                  </span>
+                  <SlidersHorizontal className="h-4 w-4 text-indigo-300" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                  Risk with context
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-secondary">
+                  Inspect model drivers, uncertainty and policy thresholds alongside each advisory.
+                </p>
+              </Link>
+
+              <Link
+                to="/dashboard/stability"
+                className="landing-section-card rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    Decision Stability Lab
+                  </span>
+                  <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                  Probe fragile calls
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-secondary">
+                  Compare advisory changes under controlled perturbation and review scenarios.
+                </p>
+              </Link>
+
+              <Link
+                to="/dashboard/evaluation"
+                className="landing-section-card rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
+                    Provenance &amp; oversight
+                  </span>
+                  <Database className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-semibold text-ink">
+                  Evidence before action
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-secondary">
+                  ESA Kelvins CDM data, held-out evaluation and mandatory operator approval.
+                </p>
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Closing Gradient CTA Banner */}
-        <section id="stability" className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white/90 px-6 py-14 text-center shadow-lg dark:border-white/10 dark:bg-[#0B1324]/90 sm:px-12">
+        <section id="stability" className="landing-section mx-auto max-w-7xl px-4 pb-24 pt-4 sm:px-8">
+          <div className="landing-section-card landing-final-cta relative overflow-hidden rounded-3xl border px-6 py-14 text-center sm:px-12">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[440px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#5CC2F2]/20 via-[#8B8CF8]/18 to-[#F2A93B]/18 blur-3xl"
             />
             <h2 className="relative mx-auto max-w-3xl font-display text-3xl font-bold tracking-tight sm:text-5xl">
-              <span className="bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#D97706] bg-clip-text text-transparent dark:from-[#5CC2F2] dark:via-[#8B8CF8] dark:to-[#F2A93B]">
-                Predict Early. Decide Intelligently. Preserve Satellites.
+              <span className="landing-final-headline">
+              Predict Early. Decide Wisely. Protect Space.
               </span>
             </h2>
             <p className="relative mx-auto mt-4 max-w-xl text-sm text-slate-600 dark:text-slate-300 sm:text-base">

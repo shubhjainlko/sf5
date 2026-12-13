@@ -41,7 +41,7 @@ export function MissionControlView({
   onBulkApproveSafe,
 }: MissionControlViewProps) {
   const [viewerExpanded, setViewerExpanded] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1440 : false
+    typeof window !== "undefined" ? window.innerWidth >= 1366 : false
   );
   const activeSummary =
     events.find((ev) => ev.event_id === selectedEventId) ??
@@ -51,7 +51,7 @@ export function MissionControlView({
   const showingIllustrative = isMockMode;
 
   return (
-    <div className="space-y-5">
+    <div className="mission-control-view space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#0284C7] dark:text-[#22D3EE]">
@@ -94,7 +94,7 @@ export function MissionControlView({
       </div>
 
       {/* 1. Primary Action KPI Strip (Leads Page Above the Fold) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mission-control-kpis grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Active Manoeuvres"
           value={manoeuvreCount}
@@ -132,8 +132,21 @@ export function MissionControlView({
       </div>
 
       {/* 2. Prioritized Action Queue + Optional Collapsible 3D Side Panel */}
-      <div className="grid gap-5 xl:grid-cols-12">
-        <div className={viewerExpanded ? "xl:col-span-8" : "xl:col-span-12"}>
+      <div className="mission-control-layout grid gap-4 xl:grid-cols-12">
+        {viewerExpanded && (
+          <aside className="xl:col-span-7" aria-label="Orbital Encounter Side Panel">
+            <div className="mission-control-viewport xl:sticky xl:top-20">
+              <OrbitCanvas
+                mode="encounter"
+                selectedEvent={activeSummary}
+                selectedDetail={detail}
+                heightClassName="h-[400px] lg:h-[min(62vh,600px)]"
+              />
+            </div>
+          </aside>
+        )}
+
+        <div className={viewerExpanded ? "xl:col-span-5" : "xl:col-span-12"}>
           <EventTimeline
             events={events}
             selectedEventId={activeSummary?.event_id ?? null}
@@ -150,18 +163,6 @@ export function MissionControlView({
           />
         </div>
 
-        {viewerExpanded && (
-          <aside className="xl:col-span-4" aria-label="Orbital Encounter Side Panel">
-            <div className="xl:sticky xl:top-20">
-              <OrbitCanvas
-                mode="encounter"
-                selectedEvent={activeSummary}
-                selectedDetail={detail}
-                heightClassName="h-[360px] xl:h-[460px]"
-              />
-            </div>
-          </aside>
-        )}
       </div>
     </div>
   );

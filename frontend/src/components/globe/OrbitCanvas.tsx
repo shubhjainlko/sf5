@@ -215,10 +215,13 @@ export function OrbitCanvas({
               type="button"
               onClick={() => setShowAssemblyOverlay((prev) => !prev)}
               aria-pressed={showAssemblyOverlay}
+              aria-label={showAssemblyOverlay ? "Hide Satellite Assembly View" : "Show Satellite Assembly View"}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#081020]/80 px-3 text-xs font-medium text-slate-100 backdrop-blur-md transition hover:border-[#5CC2F2]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5CC2F2]"
             >
               <Boxes className="h-3.5 w-3.5 text-[#5CC2F2]" aria-hidden="true" />
-              <span>{showAssemblyOverlay ? "Hide Assembly" : "Satellite Assembly View"}</span>
+              <span className="sr-only 2xl:not-sr-only">
+                {showAssemblyOverlay ? "Hide Assembly" : "Satellite Assembly View"}
+              </span>
             </button>
 
             <button
@@ -228,7 +231,7 @@ export function OrbitCanvas({
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#081020]/80 px-3 text-xs font-medium text-slate-100 backdrop-blur-md transition hover:border-[#5CC2F2]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5CC2F2]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#5CC2F2]" aria-hidden="true" />
-              <span className="hidden sm:inline">Reset Camera</span>
+              <span className="sr-only 2xl:not-sr-only">Reset Camera</span>
             </button>
           </div>
 

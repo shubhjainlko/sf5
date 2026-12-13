@@ -20,7 +20,6 @@ const ORBIT_RADIUS = 2.72;
 
 function createProceduralEarthTextures(): {
   map: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
   cloudsMap: THREE.CanvasTexture;
 } {
   const width = 1024;
@@ -32,11 +31,6 @@ function createProceduralEarthTextures(): {
   earthCanvas.height = height;
   const eCtx = earthCanvas.getContext("2d");
 
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = width;
-  bumpCanvas.height = height;
-  const bCtx = bumpCanvas.getContext("2d");
-
   const continents: Array<[number, number, number, number, number]> = [
     [220, 148, 108, 68, -0.18], // North America
     [296, 268, 56, 106, 0.2], // South America
@@ -47,16 +41,13 @@ function createProceduralEarthTextures(): {
     [512, 476, 360, 32, 0], // Polar shelf
   ];
 
-  if (eCtx && bCtx) {
+  if (eCtx) {
     const ocean = eCtx.createLinearGradient(0, 0, 0, height);
     ocean.addColorStop(0, "#0F274A");
     ocean.addColorStop(0.5, "#071428");
     ocean.addColorStop(1, "#0B1D3B");
     eCtx.fillStyle = ocean;
     eCtx.fillRect(0, 0, width, height);
-
-    bCtx.fillStyle = "#101010";
-    bCtx.fillRect(0, 0, width, height);
 
     // Subtle lat/lon telemetry graticule
     eCtx.strokeStyle = "rgba(92, 194, 242, 0.08)";
@@ -85,12 +76,6 @@ function createProceduralEarthTextures(): {
       eCtx.stroke();
       eCtx.restore();
 
-      bCtx.save();
-      bCtx.beginPath();
-      bCtx.ellipse(cx, cy, rx * 0.96, ry * 0.96, rot, 0, Math.PI * 2);
-      bCtx.fillStyle = "#9A9A9A";
-      bCtx.fill();
-      bCtx.restore();
     }
 
     // Illuminated coastal & orbital night-side light nodes
@@ -146,11 +131,10 @@ function createProceduralEarthTextures(): {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
   const cloudsMap = new THREE.CanvasTexture(cloudCanvas);
   cloudsMap.colorSpace = THREE.SRGBColorSpace;
 
-  return { map, bumpMap, cloudsMap };
+  return { map, cloudsMap };
 }
 
 interface ModularSatelliteRig {
@@ -289,10 +273,16 @@ export default function OrbitSceneCanvas({
     lastX: 0,
     lastY: 0,
   });
+  const cameraDistanceRef = useRef({
+    current: mode === "hero" ? 6.15 : 6.45,
+    target: mode === "hero" ? 6.15 : 6.45,
+  });
 
   useEffect(() => {
     cameraCtrlRef.current.targetYaw = mode === "hero" ? 0.35 : 0.45;
     cameraCtrlRef.current.targetPitch = mode === "hero" ? 0.18 : 0.28;
+    const resetDistance = mode === "hero" ? 6.15 : 6.45;
+    cameraDistanceRef.current = { current: resetDistance, target: resetDistance };
   }, [resetSignal, mode]);
 
   useEffect(() => {
@@ -330,8 +320,6 @@ export default function OrbitSceneCanvas({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
-    const camDist = mode === "hero" ? 6.15 : 6.45;
-
     // Lighting
     const ambient = new THREE.AmbientLight("#B8D4F8", 0.72);
     const keyLight = new THREE.DirectionalLight("#F8FAFC", 1.75);
@@ -371,15 +359,29 @@ export default function OrbitSceneCanvas({
     scene.add(planetGroup);
 
     const textures = createProceduralEarthTextures();
+    let earthMaterial: THREE.MeshStandardMaterial | null = null;
+    const earthMap = new THREE.TextureLoader().load(
+      "/textures/earth_day.jpg",
+      undefined,
+      undefined,
+      (error) => {
+        console.error("Could not load the local Earth surface texture.", error);
+        if (earthMaterial) {
+          earthMaterial.map = textures.map;
+          earthMaterial.needsUpdate = true;
+        }
+      }
+    );
+    earthMap.colorSpace = THREE.SRGBColorSpace;
+    earthMap.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    earthMaterial = new THREE.MeshStandardMaterial({
+      map: earthMap,
+      roughness: 0.78,
+      metalness: 0.03,
+    });
     const earthMesh = new THREE.Mesh(
       new THREE.SphereGeometry(EARTH_RADIUS, 64, 64),
-      new THREE.MeshStandardMaterial({
-        map: textures.map,
-        bumpMap: textures.bumpMap,
-        bumpScale: 0.035,
-        roughness: 0.65,
-        metalness: 0.14,
-      })
+      earthMaterial
     );
     planetGroup.add(earthMesh);
 
@@ -560,10 +562,16 @@ export default function OrbitSceneCanvas({
       cameraCtrlRef.current.dragging = false;
       canvasEl.style.cursor = "grab";
     };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const zoom = cameraDistanceRef.current;
+      zoom.target = Math.max(4.6, Math.min(10, zoom.target + event.deltaY * 0.006));
+    };
 
     canvasEl.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
+    canvasEl.addEventListener("wheel", onWheel, { passive: false });
 
     const resizeObserver = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
@@ -579,6 +587,7 @@ export default function OrbitSceneCanvas({
     let rafId = 0;
 
     const animate = (nowMs: number) => {
+      if (document.hidden) return;
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, (nowMs - prevMs) / 1000);
       prevMs = nowMs;
@@ -603,10 +612,12 @@ export default function OrbitSceneCanvas({
       const ctrl = cameraCtrlRef.current;
       ctrl.yaw += (ctrl.targetYaw - ctrl.yaw) * 0.09;
       ctrl.pitch += (ctrl.targetPitch - ctrl.pitch) * 0.09;
+      const zoom = cameraDistanceRef.current;
+      zoom.current += (zoom.target - zoom.current) * 0.09;
       camera.position.set(
-        Math.sin(ctrl.yaw) * Math.cos(ctrl.pitch) * camDist,
-        Math.sin(ctrl.pitch) * camDist,
-        Math.cos(ctrl.yaw) * Math.cos(ctrl.pitch) * camDist
+        Math.sin(ctrl.yaw) * Math.cos(ctrl.pitch) * zoom.current,
+        Math.sin(ctrl.pitch) * zoom.current,
+        Math.cos(ctrl.yaw) * Math.cos(ctrl.pitch) * zoom.current
       );
       camera.lookAt(0, 0, 0);
 
@@ -699,18 +710,31 @@ export default function OrbitSceneCanvas({
       renderer.render(scene, camera);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        return;
+      }
+      prevMs = performance.now();
+      rafId = requestAnimationFrame(animate);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(animate);
+    }
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       resizeObserver.disconnect();
       canvasEl.removeEventListener("pointerdown", onPointerDown);
+      canvasEl.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
 
       textures.map.dispose();
-      textures.bumpMap.dispose();
       textures.cloudsMap.dispose();
+      earthMap.dispose();
 
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {

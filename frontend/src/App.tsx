@@ -295,7 +295,7 @@ export function App() {
 
   function renderDashboardShell(child: React.ReactNode, pageKey: string) {
     return (
-      <div className="bg-starfield flex min-h-screen flex-col bg-canvas text-ink md:flex-row">
+      <div className="mission-shell bg-starfield flex min-h-screen flex-col bg-canvas text-ink md:flex-row">
         <AppSidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -332,7 +332,7 @@ export function App() {
             }}
           />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-20 sm:p-6 md:pb-6">
+          <main className="dashboard-content mx-auto flex-1 pb-20 md:pb-6">
             <ErrorBoundary resetKey={pageKey}>
               <motion.div
                 key={pageKey}

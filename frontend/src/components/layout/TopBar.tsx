@@ -123,7 +123,7 @@ export function TopBar({
       : "Unavailable";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B1528] text-white shadow-sm dark:border-subtle dark:bg-surface/95 dark:text-ink dark:shadow-none dark:backdrop-blur-md">
+    <header className="mission-topbar sticky top-0 z-30 border-b border-subtle bg-surface/95 text-ink shadow-sm backdrop-blur-md">
       <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <div className="flex min-w-[200px] max-w-md flex-1 items-center gap-2.5">
           <button
