@@ -1,4 +1,4 @@
-import { useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { OrbitGuardBrand } from "../components/common/OrbitGuardBrand";
+import { LandingCinematicScene } from "../components/globe/LandingCinematicScene";
 import type { EvaluationReportResponse, HealthResponse } from "../types/api";
 import { useLiteMode } from "../context/LiteModeContext";
 import { getScrollRevealVariants } from "../motion";
@@ -111,11 +112,10 @@ export function LandingPage({
   onSelectPitchDemo,
 }: LandingPageProps) {
   const navigate = useNavigate();
-  const { motionReduced } = useLiteMode();
+  const { motionReduced, render3D, allowAmbientMotion } = useLiteMode();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
-  const [heroOffset, setHeroOffset] = useState({ x: 0, y: 0 });
 
   const liveEventCount =
     evaluation?.test_event_count ??
@@ -152,14 +152,6 @@ export function LandingPage({
     setTourOpen(false);
     onSelectPitchDemo?.(resolvedPitchEventId);
     navigate(`/dashboard/events/${encodeURIComponent(resolvedPitchEventId)}`);
-  }
-
-  function handleHeroPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (motionReduced || event.pointerType !== "mouse") return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-    setHeroOffset({ x: x * 8, y: y * 6 });
   }
 
   return (
@@ -268,104 +260,120 @@ export function LandingPage({
       </header>
 
       <main>
-        {/* Split Hero Section: Editorial Value Prop + Live Mini-Console Preview */}
+        {/* Full-bleed orbital scene with the existing editorial hero and routes. */}
         <section
           id="overview"
-          className="landing-hero mx-auto grid min-h-[calc(100svh-5.5rem)] max-w-[1680px] items-center gap-9 px-4 pb-12 pt-12 sm:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:px-12 lg:py-12"
+          className={`landing-hero landing-cinematic-hero relative isolate min-h-[calc(100svh-5.5rem)] overflow-hidden ${
+            motionReduced ? "landing-motion-reduced" : ""
+          }`}
         >
-          <div className="landing-hero-copy relative z-10 flex flex-col items-start lg:col-span-1">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200 shadow-sm backdrop-blur-md">
-              <span
-                className={`h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#5CC2F2] ${
-                  motionReduced ? "" : "animate-pulse"
-                }`}
-                aria-hidden="true"
-              />
-              <span>AI-powered space safety intelligence</span>
+          <LandingCinematicScene
+            render3D={render3D}
+            motionEnabled={allowAmbientMotion}
+          />
+          <div className="landing-cinematic-shade" aria-hidden="true" />
+          <div
+            className={`landing-cinematic-hud ${allowAmbientMotion ? "is-animated" : ""}`}
+            aria-hidden="true"
+          >
+            <div className="landing-hud-top">
+              <span>ORBITAL ENVIRONMENT</span>
+              <span>SIMULATION / 04</span>
             </div>
-
-            <h1 className="landing-hero-title mt-7 max-w-[11ch] font-display font-semibold text-white">
-              Predict Early.
-              <br />
-              Decide Wisely.
-              <br />
-              <span className="hero-accent">Protect Space.</span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              Advanced satellite collision risk prediction powered by machine learning and authentic
-              ESA conjunction data. Every recommendation stays under human review.
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link
-                to="/dashboard"
-                className="landing-primary-cta group relative inline-flex min-h-[50px] items-center gap-2 overflow-hidden rounded-full bg-cyan-300 px-6 text-sm font-bold text-slate-950 shadow-[0_0_34px_rgba(34,211,238,0.24)] transition hover:bg-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
-              >
-                <span>Launch Mission Control</span>
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
-
-              <a
-                href="#pipeline"
-                className="inline-flex min-h-[50px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-5 text-sm font-semibold text-white transition hover:border-cyan-200/50 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
-              >
-                <span>Explore Technology</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-
-              <button
-                type="button"
-                data-testid="run-pitch-demo-btn"
-                onClick={() => {
-                  setTourStep(0);
-                  setTourOpen(true);
-                }}
-                className="inline-flex min-h-[50px] items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-300 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
-              >
-                <PlayCircle className="h-4 w-4 text-cyan-200" aria-hidden="true" />
-                <span>Guided demo</span>
-              </button>
+            <div className="landing-hud-reticle">
+              <span>ILLUSTRATIVE CONJUNCTION</span>
             </div>
-
+            <div className="landing-hud-bottom">
+              <span>LOW EARTH ORBIT · MODEL VIEW</span>
+              <span className="landing-hud-warning">NOT LIVE TRACKING</span>
+            </div>
           </div>
 
-          <div className="relative z-0 lg:col-span-1">
-            <div
-              className="relative"
-              onPointerMove={handleHeroPointerMove}
-              onPointerLeave={() => setHeroOffset({ x: 0, y: 0 })}
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-10 rounded-[2rem] bg-gradient-to-tr from-cyan-300/20 via-transparent to-indigo-400/15 blur-3xl"
-              />
-              <div
-                data-testid="landing-hero-visual"
-                className={`landing-hero-art group relative overflow-hidden rounded-[1.35rem] ${
-                  motionReduced ? "" : "hero-art-drift"
-                }`}
-              >
-                <img
-                  src="/orbitguard-hero.jpg"
-                  alt="OrbitGuard AI — AI-Powered Space Collision Risk Intelligence"
-                  className="block aspect-[16/10] w-full object-cover"
-                  style={{
-                    transform: `translate3d(${heroOffset.x}px, ${heroOffset.y}px, 0) scale(1.035)`,
-                  }}
+          <div className="landing-cinematic-content">
+            <div className="landing-hero-copy flex max-w-[720px] flex-col items-start">
+              <div className="landing-hero-kicker inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-slate-950/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-200 shadow-sm backdrop-blur-md">
+                <span
+                  className={`h-2 w-2 rounded-full bg-[#0284C7] dark:bg-[#5CC2F2] ${
+                    allowAmbientMotion ? "animate-pulse" : ""
+                  }`}
+                  aria-hidden="true"
                 />
-                <div className="absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-end justify-between gap-3 px-5 pb-5 pt-12 text-xs sm:px-6 sm:pb-6">
-                  <span className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-slate-300">
-                    Neural Knights · StarForge SW-5
-                  </span>
-                  <Link
-                    to={`/dashboard/events/${encodeURIComponent(resolvedPitchEventId)}`}
-                    className="inline-flex items-center gap-1.5 font-semibold text-cyan-200 transition hover:text-white"
-                  >
-                    <span>Open Live Queue</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
+                <span>ORBITGUARD AI&nbsp; / &nbsp;SPACE SAFETY INTELLIGENCE</span>
+              </div>
+
+              <h1 className="landing-hero-title mt-7 max-w-[11ch] font-display font-semibold text-white">
+                <motion.span
+                  className="landing-title-mask"
+                  initial={motionReduced ? false : { clipPath: "inset(0 0 100% 0)", y: 24 }}
+                  animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
+                  transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1], delay: 0.18 }}
+                >
+                  Predict Early.
+                </motion.span>
+                <motion.span
+                  className="landing-title-mask"
+                  initial={motionReduced ? false : { clipPath: "inset(0 0 100% 0)", y: 24 }}
+                  animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
+                  transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1], delay: 0.42 }}
+                >
+                  Decide Wisely.
+                </motion.span>
+                <motion.span
+                  className="landing-title-mask hero-accent"
+                  initial={motionReduced ? false : { clipPath: "inset(0 0 100% 0)", y: 24 }}
+                  animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
+                  transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1], delay: 0.66 }}
+                >
+                  Protect Space.
+                </motion.span>
+              </h1>
+
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                Advanced satellite collision risk prediction powered by machine learning and
+                authentic ESA conjunction data. Every recommendation stays under human review.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link
+                  to="/dashboard"
+                  className="landing-primary-cta group relative inline-flex min-h-[50px] items-center gap-2 overflow-hidden rounded-full bg-cyan-300 px-6 text-sm font-bold text-slate-950 shadow-[0_0_34px_rgba(34,211,238,0.24)] transition hover:bg-cyan-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+                >
+                  <span>Launch Mission Control</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+
+                <a
+                  href="#pipeline"
+                  className="inline-flex min-h-[50px] items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-5 text-sm font-semibold text-white transition hover:border-cyan-200/50 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+                >
+                  <span>Explore Technology</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  data-testid="run-pitch-demo-btn"
+                  onClick={() => {
+                    setTourStep(0);
+                    setTourOpen(true);
+                  }}
+                  className="inline-flex min-h-[50px] items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-300 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+                >
+                  <PlayCircle className="h-4 w-4 text-cyan-200" aria-hidden="true" />
+                  <span>Guided demo</span>
+                </button>
+                <Link
+                  to={`/dashboard/events/${encodeURIComponent(resolvedPitchEventId)}`}
+                  className="landing-queue-cta inline-flex min-h-[50px] items-center gap-2 rounded-full px-3 text-sm font-medium text-cyan-100 transition hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+                >
+                  <span>Open Live Queue</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="landing-hero-provenance mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-slate-400">
+                <span>Neural Knights · StarForge SW-5</span>
+                <span className="landing-provenance-separator" aria-hidden="true" />
+                <span>Human-reviewed recommendations</span>
               </div>
             </div>
           </div>
