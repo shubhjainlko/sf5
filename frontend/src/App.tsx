@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  fetchAuditLogs,
-  fetchDashboardLeadTimeHeadline,
-  fetchEvaluation,
-  fetchEventDetail,
-  fetchEvents,
-  fetchHealth,
   isMockModeEnabled,
+  fetchEventDetail,
   submitAuditAction,
 } from "./api/client";
 import { formatApiErrorMessage } from "./api/errors";
-import { useAuditLogsQuery, useEvaluationQuery, useHealthQuery } from "./api/queries";
+import { useAuditLogsQuery, useBackendHealthQuery, useEvaluationQuery, useEventDetailQuery, useEventsQuery, useHealthQuery } from "./api/queries";
 import { readDeferredEvents } from "./utils/audit";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { TopBar } from "./components/layout/TopBar";
@@ -23,6 +18,7 @@ import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { AuditToast, type AuditToastData } from "./components/layout/AuditToast";
 import { EventTimeline } from "./components/analytics/EventTimeline";
 import { EventDetail } from "./components/analytics/EventDetail";
+import { CsvForecastPanel } from "./components/analytics/ForecastPanel";
 import { TradeoffSlider } from "./components/analytics/TradeoffSlider";
 import { useLiteMode } from "./context/LiteModeContext";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
@@ -30,8 +26,6 @@ import { PAGE_TRANSITION } from "./motion";
 import {
   MOCK_CURATED_DEMOS,
   MOCK_EVALUATION,
-  MOCK_EVENT_DETAILS,
-  MOCK_EVENT_SUMMARIES,
   MOCK_HEALTH,
 } from "./mocks/sampleEvents";
 import type {
@@ -44,7 +38,7 @@ import type {
   HealthResponse,
 } from "./types/api";
 import { LandingPage } from "./pages/LandingPage";
-import { LoginView } from "./views/LoginView";
+import { LoginView, readStoredCallsign } from "./views/LoginView";
 import { MissionControlView } from "./views/MissionControlView";
 import { MissionReplayView } from "./views/MissionReplayView";
 import { StabilityLabView } from "./views/StabilityLabView";
@@ -85,338 +79,102 @@ function ReplayShellRoute({
   return isRecording ? view : renderShell(view);
 }
 
-function CollisionCenterRoute({
-  detail,
-  loading,
-  apiOnline,
-  isMockMode,
-  activeCostRatio,
-  onSyncEventId,
-  onAuditRecorded,
-  onDeferred,
-  onReplayRevealed,
-}: {
-  detail: EventDetailResponse | null;
-  loading: boolean;
-  apiOnline: boolean;
-  isMockMode: boolean;
-  activeCostRatio: number;
-  onSyncEventId: (eventId: string) => void;
-  onAuditRecorded: (entry: AuditLogEntry) => void;
-  onDeferred?: (eventId: string) => void;
-  onReplayRevealed: (eventId: string, finalRisk: number, modelVersion: string) => void;
-}) {
-  const { id } = useParams<{ id: string }>();
-
-  useEffect(() => {
-    if (id) {
-      onSyncEventId(decodeURIComponent(id));
-    }
-  }, [id, onSyncEventId]);
-
-  return (
-    <EventDetail
-      detail={detail}
-      loading={loading}
-      apiOnline={apiOnline}
-      isMockMode={isMockMode}
-      activeCostRatio={activeCostRatio}
-      onAuditRecorded={onAuditRecorded}
-      onDeferred={(rec) => onDeferred?.(rec.event_id)}
-      onReplayRevealed={onReplayRevealed}
-    />
-  );
-}
-
 export function App() {
   const navigate = useNavigate();
+  const { pathname, search: routeSearch } = useLocation();
+  const eventRouteId = useMatch("/dashboard/events/:id")?.params.id;
+  const onDashboard = pathname.startsWith("/dashboard");
+  const needsEvaluation = ["/dashboard/evaluation", "/dashboard/tradeoff", "/dashboard/stability", "/dashboard/audit"].includes(pathname);
+  const needsDetail = (pathname === "/dashboard/audit" && new URLSearchParams(routeSearch).get("tab") === "cdms") || eventRouteId !== undefined ||
+    ["/dashboard", "/dashboard/events", "/dashboard/stability", "/dashboard/tradeoff"].includes(pathname);
   const mockMode = isMockModeEnabled();
   const { motionReduced } = useLiteMode();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [health, setHealth] = useState<HealthResponse>(MOCK_HEALTH);
-  const [apiOnline, setApiOnline] = useState(false);
-
-  const [events, setEvents] = useState<EventSummary[]>(MOCK_EVENT_SUMMARIES);
-  const [totalEvents, setTotalEvents] = useState(MOCK_EVENT_SUMMARIES.length);
-  const [manoeuvreCount, setManoeuvreCount] = useState(
-    MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length
-  );
-  const [flaggedCount, setFlaggedCount] = useState(
-    MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length
-  );
-  const [curatedDemos, setCuratedDemos] = useState<CuratedDemos>(MOCK_CURATED_DEMOS);
-  const [selectedEventId, setSelectedEventId] = useState<string>(
-    mockMode
-      ? (MOCK_CURATED_DEMOS.rising_risk_event_id ??
-          MOCK_EVENT_SUMMARIES[0]?.event_id ??
-          "EVT-00042")
-      : "11953"
-  );
-
+  const [selectedId, setSelectedEventId] = useState(mockMode ? MOCK_CURATED_DEMOS.rising_risk_event_id ?? "EVT-00042" : "11953");
+  const selectedEventId = eventRouteId ?? selectedId;
   const [filter, setFilter] = useState<EventQueueFilter>("all");
   const [search, setSearch] = useState("");
+  const [queueSearch, setQueueSearch] = useState("");
   const [costRatio, setCostRatio] = useState(mockMode ? 25 : 20);
 
-  const [detail, setDetail] = useState<EventDetailResponse | null>(
-    mockMode ? (MOCK_EVENT_DETAILS["EVT-00042"] ?? null) : null
-  );
-  const [loadingDetail, setLoadingDetail] = useState(false);
-
-  const [evaluationReport, setEvaluationReport] = useState<EvaluationReportResponse | null>(
-    mockMode ? MOCK_EVALUATION : null
-  );
-  const [loadingEvaluation, setLoadingEvaluation] = useState(false);
-  const [evaluationError, setEvaluationError] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQueueSearch(search.trim()), 200);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [auditToast, setAuditToast] = useState<AuditToastData | null>(null);
-  const [leadtimeHeadline, setLeadtimeHeadline] = useState<string | null>(null);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [deferredEventIds, setDeferredEventIds] = useState<Set<string>>(
     () => new Set(Object.keys(readDeferredEvents()))
   );
 
-  const healthQuery = useHealthQuery();
-  const evaluationQuery = useEvaluationQuery();
-  const auditQuery = useAuditLogsQuery(100);
+  const backendHealth = useBackendHealthQuery();
+  const apiOnline = backendHealth.isSuccess;
+  const healthQuery = useHealthQuery(apiOnline ? backendHealth.data : undefined);
+  const health: HealthResponse = mockMode ? MOCK_HEALTH : {
+    status: apiOnline ? backendHealth.data.status : backendHealth.isError ? "offline" : "checking",
+    model_loaded: apiOnline && backendHealth.data.model_status === "ready",
+    database_backend: apiOnline && backendHealth.data.audit_status === "ready" ? "sqlite (decisions.sqlite)" : "Unavailable",
+    cutoff_hours: 48,
+    decision_threshold: healthQuery.data?.decision_threshold ?? 0.2093,
+    default_cost_ratio: 20,
+    cost_ratio_thresholds: healthQuery.data?.cost_ratio_thresholds ?? {},
+    dataset_source: apiOnline ? healthQuery.data?.dataset_source ?? "Loading..." : "Unavailable",
+    is_synthetic: false,
+    metrics: apiOnline ? healthQuery.data?.metrics ?? {} : {},
+  };
+  const leadtimeValue = health.metrics.leadtime_headline;
+  const leadtimeHeadline = typeof leadtimeValue === "string" ? leadtimeValue : null;
 
-  // Sync React Query health state into shell state
+  const evaluationQuery = useEvaluationQuery(needsEvaluation);
+  const evaluationReport: EvaluationReportResponse | null = evaluationQuery.data ?? (mockMode ? MOCK_EVALUATION : null);
+  const loadingEvaluation = evaluationQuery.isFetching;
+  const evaluationError = evaluationQuery.error ? formatApiErrorMessage(evaluationQuery.error) : null;
+  const runEvaluationFetch = evaluationQuery.refetch;
+
+  const queue = useEventsQuery({
+    filter, search: queueSearch, limit: 80, costRatio,
+    enabled: onDashboard && (apiOnline || mockMode) && !pathname.endsWith("/settings"),
+  });
+  const queueEvents: EventSummary[] = queue.data?.events ?? [];
+  const totalEvents = queue.data?.total ?? 0;
+  const manoeuvreCount = queue.data?.manoeuvre_count ?? 0;
+  const flaggedCount = queue.data?.flagged_count ?? 0;
+  const curatedDemos: CuratedDemos = queue.data?.curated_demos ?? (mockMode ? MOCK_CURATED_DEMOS : {
+    low_risk_event_id: null, rising_risk_event_id: null, fragile_event_id: null,
+  });
+  const queueError = queue.error ? formatApiErrorMessage(queue.error) : null;
+
+  const detailQuery = useEventDetailQuery(
+    needsDetail && (apiOnline || mockMode) ? selectedEventId : null,
+    pathname === "/dashboard/tradeoff" ? costRatio : undefined,
+  );
+  const detail: EventDetailResponse | null = needsDetail ? detailQuery.data ?? null : null;
+  const events = useMemo(() => detail
+    ? queueEvents.map((row) => row.event_id === detail.summary.event_id ? { ...row, ...detail.summary } : row)
+    : queueEvents, [queueEvents, detail]);
+  const loadingDetail = detailQuery.isFetching;
+  const detailError = detailQuery.error ? formatApiErrorMessage(detailQuery.error) : null;
+
   useEffect(() => {
-    if (mockMode) {
-      setApiOnline(false);
-      setHealth(MOCK_HEALTH);
-      return;
-    }
-    if (healthQuery.data) {
-      setHealth(healthQuery.data);
-      setApiOnline(true);
-      setCostRatio((prev) => (prev === 20 ? Math.round(healthQuery.data.default_cost_ratio || 20) : prev));
-    } else if (healthQuery.error) {
-      setApiOnline(false);
-    }
-  }, [mockMode, healthQuery.data, healthQuery.error]);
+    if (eventRouteId) setSelectedEventId(eventRouteId);
+  }, [eventRouteId]);
 
-  // Sync React Query evaluation report cleanly (preserving explicit loading & error visibility)
-  useEffect(() => {
-    setLoadingEvaluation(evaluationQuery.isLoading || evaluationQuery.isFetching);
-    if (mockMode) {
-      setEvaluationReport(MOCK_EVALUATION);
-      setEvaluationError(null);
-      return;
-    }
-    if (evaluationQuery.data) {
-      setEvaluationReport(evaluationQuery.data);
-      setEvaluationError(null);
-    } else if (evaluationQuery.error) {
-      setEvaluationError(formatApiErrorMessage(evaluationQuery.error, "Failed to load evaluation report."));
-    }
-  }, [
-    mockMode,
-    evaluationQuery.data,
-    evaluationQuery.error,
-    evaluationQuery.isLoading,
-    evaluationQuery.isFetching,
-  ]);
+  const auditQuery = useAuditLogsQuery(100, pathname === "/dashboard/audit");
+  const auditError = auditQuery.error ? formatApiErrorMessage(auditQuery.error) : null;
 
   useEffect(() => {
-    setLoadingAudit(auditQuery.isLoading || auditQuery.isFetching);
-    if (auditQuery.data) {
-      setAuditEntries(auditQuery.data.entries);
-    }
-  }, [auditQuery.data, auditQuery.isLoading, auditQuery.isFetching]);
-
-  useEffect(() => {
-    if (mockMode) {
-      setLeadtimeHeadline(null);
-      return;
-    }
-    let cancelled = false;
-    void fetchDashboardLeadTimeHeadline().then((headline) => {
-      if (!cancelled) {
-        setLeadtimeHeadline(headline);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [mockMode]);
-
-  // Legacy health boot fallback when directly testing fetchHealth
-  useEffect(() => {
-    if (mockMode || healthQuery.data) return;
-    let cancelled = false;
-    fetchHealth()
-      .then((h) => {
-        if (!cancelled) {
-          setHealth(h);
-          setApiOnline(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setApiOnline(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [mockMode, healthQuery.data]);
-
-  // Queue fetch (offline/mock filtering stays purely local when mockMode=true or API unreachable)
-  useEffect(() => {
-    let cancelled = false;
-
-    function applyMockQueue() {
-      const q = search.trim().toLowerCase();
-      const filtered = MOCK_EVENT_SUMMARIES.filter((ev) => {
-        if (q && !ev.event_id.toLowerCase().includes(q)) return false;
-        if (filter === "manoeuvre") return ev.decision === "MANOEUVRE";
-        if (filter === "flagged") return ev.stability_status !== "FIRM";
-        if (filter === "safe") return ev.decision === "SAFE";
-        return true;
-      });
-      setEvents(filtered);
-      setTotalEvents(MOCK_EVENT_SUMMARIES.length);
-      setManoeuvreCount(MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length);
-      setFlaggedCount(MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length);
-      setCuratedDemos(MOCK_CURATED_DEMOS);
-      setSelectedEventId((prev) =>
-        MOCK_EVENT_DETAILS[prev]
-          ? prev
-          : (MOCK_CURATED_DEMOS.rising_risk_event_id ?? "EVT-00042")
-      );
-    }
-
-    if (mockMode) {
-      applyMockQueue();
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    async function loadQueue() {
-      try {
-        const res = await fetchEvents({
-          filter,
-          search,
-          limit: 80,
-          costRatio,
-        });
-        if (cancelled) return;
-        setApiOnline(true);
-        setEvents(res.events);
-        setTotalEvents(res.total);
-        setManoeuvreCount(res.manoeuvre_count);
-        setFlaggedCount(res.flagged_count);
-        setCuratedDemos(res.curated_demos);
-
-        setSelectedEventId((prev) => {
-          if (prev && res.events.some((ev) => ev.event_id === prev)) {
-            return prev;
-          }
-          const preferred = res.curated_demos.rising_risk_event_id ?? res.events[0]?.event_id;
-          return preferred ?? prev;
-        });
-      } catch {
-        if (!cancelled) {
-          setApiOnline(false);
-          applyMockQueue();
-        }
-      }
-    }
-
-    void loadQueue();
-    return () => {
-      cancelled = true;
-    };
-  }, [mockMode, filter, search, costRatio]);
-
-  // Load EventDetail whenever selectedEventId or costRatio changes
-  useEffect(() => {
-    if (!selectedEventId) {
-      setDetail(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    function fallbackMockDetail(eventId: string): EventDetailResponse | null {
-      return (
-        MOCK_EVENT_DETAILS[eventId] ??
-        MOCK_EVENT_DETAILS[MOCK_CURATED_DEMOS.rising_risk_event_id ?? "EVT-00042"] ??
-        null
-      );
-    }
-
-    if (mockMode) {
-      const mock = fallbackMockDetail(selectedEventId);
-      setDetail(mock);
-      setLoadingDetail(false);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    async function loadDetail() {
-      setLoadingDetail(true);
-      try {
-        const res = await fetchEventDetail(selectedEventId, costRatio);
-        if (!cancelled) {
-          setDetail(res);
-          setApiOnline(true);
-        }
-      } catch {
-        if (!cancelled) {
-          setDetail(fallbackMockDetail(selectedEventId));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingDetail(false);
-        }
-      }
-    }
-
-    void loadDetail();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedEventId, costRatio, mockMode]);
+    setLoadingAudit(auditQuery.isFetching);
+    if (auditQuery.data) setAuditEntries(auditQuery.data.entries);
+  }, [auditQuery.data, auditQuery.isFetching]);
 
   const refreshAuditLogs = useCallback(async () => {
-    if (mockMode) return;
-    setLoadingAudit(true);
-    try {
-      const res = await fetchAuditLogs(100);
-      setAuditEntries(res.entries);
-    } catch {
-      // Preserve locally appended entries cleanly when offline
-    } finally {
-      setLoadingAudit(false);
-    }
-  }, [mockMode]);
-
-  const runEvaluationFetch = useCallback(async () => {
-    setEvaluationError(null);
-    if (mockMode) {
-      setEvaluationReport(MOCK_EVALUATION);
-      return;
-    }
-    setLoadingEvaluation(true);
-    try {
-      const res = await fetchEvaluation();
-      setEvaluationReport(res);
-      setApiOnline(true);
-    } catch (err) {
-      setEvaluationError(
-        formatApiErrorMessage(err, "Failed to load evaluation report from backend.")
-      );
-    } finally {
-      setLoadingEvaluation(false);
-    }
-  }, [mockMode]);
+    await auditQuery.refetch();
+  }, [auditQuery.refetch]);
 
   const handleAuditRecorded = useCallback((entry: AuditLogEntry) => {
     setAuditEntries((prev) => [entry, ...prev.filter((existing) => existing.id !== entry.id)]);
@@ -448,13 +206,16 @@ export function App() {
 
   const handleBulkApproveSafe = useCallback(
     async (eventIds: string[], rationale: string) => {
+      const candidates = await Promise.all(eventIds.map((id) => fetchEventDetail(id)));
+      if (candidates.some((item) => item.summary.decision !== "SAFE" || item.stability.status !== "FIRM")) {
+        throw new Error("Batch review requires a verified safe and firm advisory for every selected event.");
+      }
       const recorded: AuditLogEntry[] = [];
       for (const id of eventIds) {
         const entry = await submitAuditAction({
           event_id: id,
           action: "APPROVE",
-          cost_ratio: costRatio,
-          operator_note: rationale,
+          operator_note: `[${readStoredCallsign()}] ${rationale}`,
         });
         recorded.push(entry);
       }
@@ -473,7 +234,7 @@ export function App() {
         });
       }
     },
-    [costRatio]
+    []
   );
 
   const handleReplayRevealed = useCallback(
@@ -491,6 +252,7 @@ export function App() {
 
   const selectedSummary = useMemo(() => {
     return (
+      (detail?.summary.event_id === selectedEventId ? detail.summary : null) ??
       events.find((ev) => ev.event_id === selectedEventId) ??
       detail?.summary ??
       events[0] ??
@@ -578,6 +340,15 @@ export function App() {
                 animate={{ opacity: 1 }}
                 transition={motionReduced ? { duration: 0.12 } : PAGE_TRANSITION}
               >
+                {health.status === "offline" && (
+                  <p role="alert" className="mb-3 text-sm text-secondary">{formatApiErrorMessage(backendHealth.error)}</p>
+                )}
+                {queueError && ["/dashboard", "/dashboard/events"].includes(pathname) && (
+                  <p role="alert" className="mb-3 text-sm text-secondary">{queueError}</p>
+                )}
+                {auditError && pathname === "/dashboard/audit" && (
+                  <p role="alert" className="mb-3 text-sm text-secondary">{auditError}</p>
+                )}
                 {child}
               </motion.div>
             </ErrorBoundary>
@@ -664,6 +435,7 @@ export function App() {
         path="/dashboard/events"
         element={renderDashboardShell(
           <div className="grid gap-5 lg:grid-cols-12">
+            {!mockMode && apiOnline && <div className="lg:col-span-12"><CsvForecastPanel /></div>}
             <div className="h-[460px] lg:col-span-4 lg:h-[calc(100vh-12rem)]">
               <EventTimeline
                 events={events}
@@ -687,6 +459,7 @@ export function App() {
               <EventDetail
                 detail={detail}
                 loading={loadingDetail}
+                error={detailError}
                 apiOnline={apiOnline}
                 isMockMode={mockMode}
                 activeCostRatio={costRatio}
@@ -716,15 +489,15 @@ export function App() {
                 navigate(`/dashboard/events/${encodeURIComponent(nextId)}`);
               }}
             />
-            <CollisionCenterRoute
+            <EventDetail
               detail={detail}
               loading={loadingDetail}
+              error={detailError}
               apiOnline={apiOnline}
               isMockMode={mockMode}
               activeCostRatio={costRatio}
-              onSyncEventId={setSelectedEventId}
               onAuditRecorded={handleAuditRecorded}
-              onDeferred={handleDeferredToast}
+              onDeferred={(rec) => handleDeferredToast(rec.event_id)}
               onReplayRevealed={handleReplayRevealed}
             />
           </div>,
@@ -749,6 +522,7 @@ export function App() {
               detail={detail}
               evaluationReport={evaluationReport}
               loading={loadingDetail}
+              error={detailError}
               apiOnline={apiOnline}
               isMockMode={mockMode}
               activeCostRatio={costRatio}
@@ -779,7 +553,7 @@ export function App() {
               evaluationReport={evaluationReport}
               loadingEvaluation={loadingEvaluation}
               evaluationError={evaluationError}
-              showingIllustrative={mockMode || !apiOnline}
+              showingIllustrative={mockMode}
               onRunEvaluation={() => void runEvaluationFetch()}
             />
           </div>,
@@ -806,13 +580,9 @@ export function App() {
               loading={loadingEvaluation}
               error={evaluationError}
               activeCostRatio={costRatio}
-              showingIllustrative={mockMode || !apiOnline}
+              showingIllustrative={mockMode}
               onRunEvaluation={() => void runEvaluationFetch()}
               onCostRatioChange={setCostRatio}
-              onInspectMissedEvents={() => {
-                setFilter("manoeuvre");
-                navigate("/dashboard");
-              }}
             />
           </div>,
           "dashboard-evaluation"

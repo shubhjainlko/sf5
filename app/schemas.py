@@ -360,6 +360,11 @@ class AuditHistoryItem(BaseModel):
     operator_recorded_at_utc: str | None
     model_version: str
     horizon_hours: Horizon
+    dangerous_event_probability: Probability | None = None
+    predicted_final_risk_log10: float | None = None
+    decision_threshold: Probability | None = None
+    miss_cost: float | None = None
+    unnecessary_cost: float | None = None
     source: str
     provenance: InputProvenance | None
     stability: StabilitySummary | None
@@ -401,6 +406,7 @@ class EventItem(BaseModel):
     latest_risk_elevated: bool
     priority_rank: int | None = None
     priority_score: Probability | None = None
+    predicted_final_risk_log10: float | None = None
 
 
 class EventPage(BaseModel):
@@ -409,6 +415,7 @@ class EventPage(BaseModel):
     offset: int
     limit: int
     items: list[EventItem]
+    advisory_manoeuvre_count: int | None = None
 
 
 class Replay(BaseModel):
@@ -448,6 +455,8 @@ class Health(BaseModel):
     model_status: Literal["ready", "unavailable"]
     available_horizons: list[Horizon]
     audit_status: Literal["ready", "unavailable"]
+    leadtime_available: bool
+    selective_operating_point_available: bool
 
 
 class ModelInfo(BaseModel):

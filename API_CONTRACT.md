@@ -137,7 +137,13 @@ Failures use `{"error":{"code":"…","message":"…"}}`. Input validation also i
 | 500 | `SERVER_ERROR` | Show a generic service error. Diagnostic details stay in the backend log |
 | 503 | `MODEL_UNAVAILABLE`, `HORIZON_UNAVAILABLE`, `AUDIT_UNAVAILABLE`, `METRICS_UNAVAILABLE` | Display an unavailable state |
 
-`/health`, `/dashboard` and `/models` expose readiness even before artifacts are loaded.
+`/health`, `/dashboard` and `/models` expose readiness even before artifacts are loaded. `/health` uses HTTP 200 for a reachable service. It reports `degraded` when a core serving horizon, audit storage, or the configured release is unavailable. Optional analytical artifacts can be unavailable while core prediction is healthy.
+
+The 48-hour event catalog supports `advisory=manoeuvre` and `advisory=no_manoeuvre`. An optional `decision_threshold` in [0, 1] simulates a list threshold. The default uses the frozen threshold. `risk` still filters by latest observed risk. `advisory_manoeuvre_count` counts the full 48-hour catalog at the requested threshold. `predicted_final_risk_log10` is the forecast where available.
+
+Audit history includes the stored dangerous-event probability, decision threshold, and advisory cost inputs. The log10 forecast is nullable for older records without a stored forecast snapshot.
+
+The health response flags `leadtime_available` and `selective_operating_point_available` indicate whether the corresponding optional artifacts loaded. A cached lead-time summary can remain available without the lead-time artifact.
 
 ## Policy Presets
 

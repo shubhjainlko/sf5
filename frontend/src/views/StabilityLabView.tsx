@@ -13,6 +13,7 @@ interface StabilityLabViewProps {
   detail: EventDetailResponse | null;
   evaluationReport: EvaluationReportResponse | null;
   loading: boolean;
+  error?: string | null;
   apiOnline: boolean;
   isMockMode: boolean;
   activeCostRatio: number;
@@ -22,6 +23,7 @@ export function StabilityLabView({
   detail,
   evaluationReport,
   loading,
+  error,
   apiOnline,
   isMockMode,
   activeCostRatio,
@@ -46,14 +48,14 @@ export function StabilityLabView({
   if (!detail) {
     return (
       <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
-        Select an event from the timeline to inspect perturbation stability.
+        {error ?? "Select an event from the timeline to inspect perturbation stability."}
       </div>
     );
   }
 
   const report = liveReport ?? detail.stability;
   const empirical = evaluationReport?.empirical_stability ?? null;
-  const showingIllustrative = isMockMode || !apiOnline;
+  const showingIllustrative = isMockMode;
 
   async function handleReprobeLive() {
     if (!detail) return;
@@ -62,7 +64,6 @@ export function StabilityLabView({
     try {
       const fresh = await runStabilityLab({
         event_id: detail.summary.event_id,
-        cdms: detail.cdm_history,
         cost_ratio: activeCostRatio,
       });
       setLiveReport(fresh);
@@ -103,7 +104,7 @@ export function StabilityLabView({
         <button
           type="button"
           onClick={() => void handleReprobeLive()}
-          disabled={running}
+          disabled={running || (!apiOnline && !isMockMode)}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-4 font-mono text-xs font-semibold text-ink transition hover:border-accentCyan/60 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${running ? "animate-spin" : ""}`} aria-hidden="true" />
@@ -146,9 +147,8 @@ export function StabilityLabView({
             </h2>
           </div>
           <p className="mt-1 text-xs text-secondary">
-            Across held-out testing, events flagged as unstable exhibit{" "}
-            <strong className="text-ink">{empirical.error_rate_ratio.toFixed(1)}x</strong> higher
-            classification error than firm recommendations.
+            Historical Phase 1 holdout error rates by review flag.
+            {empirical.error_rate_ratio !== null && ` Flagged-to-unflagged error-rate ratio: ${empirical.error_rate_ratio.toFixed(1)}?.`}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-subtle bg-elevated/60 p-4">
@@ -176,7 +176,7 @@ export function StabilityLabView({
                 Flagged vs. Firm Ratio
               </span>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">
-                {empirical.error_rate_ratio.toFixed(1)}x
+                {empirical.error_rate_ratio === null ? "Unavailable" : `${empirical.error_rate_ratio.toFixed(1)}x`}
               </div>
               <span className="text-xs text-secondary">Empirical error separation</span>
             </div>

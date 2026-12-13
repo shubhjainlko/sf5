@@ -1,9 +1,13 @@
 """Model lifecycle, held-out event views and auditable inference."""
 
 from functools import lru_cache
+from hashlib import sha256
+from io import BytesIO
+import json
 import logging
 from pathlib import Path
 import sqlite3
+from threading import Lock
 
 import joblib
 import numpy as np
@@ -14,16 +18,19 @@ from app.errors import ServiceError
 from app.model_release import load_classifier_release
 from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
+from ml.data import RAW, ROOT, digest, load_training, make_labels
 from ml.evaluation import choose_threshold, decisions
 from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, extract_features, probability
-from ml.inference import Explainer, forecast_frame, predict
+from ml.inference import Explainer, forecast_frame, predict, risk_estimates
 from ml.leadtime import (
+    CUTOFFS,
     LEADTIME_ARTIFACT_PATH,
     evaluate_leadtime_on_test,
     predict_event_leadtime,
 )
 from ml.policies import (
     POLICY_MODELS_DIR,
+    _sorted_residuals_by_cdm_bin,
     dataset_hash,
     evaluate_policy_on_test,
     load_policies,
@@ -63,26 +70,13 @@ class OrbitGuard:
         self.explainers = {}
         self.index = {}
         self._workload_scores_cache = {}
+        self._policy_residuals = None
+        self._policy_residuals_lock = Lock()
         self.leadtime_artifact = None
-        if LEADTIME_ARTIFACT_PATH.is_file():
-            try:
-                self.leadtime_artifact = joblib.load(LEADTIME_ARTIFACT_PATH)
-            except Exception:
-                LOGGER.exception("Failed loading leadtime artifact")
         self.selective_predictor = None
+        self.selective_fingerprint = "heuristic-v1"
         self.default_trust_cutoff = 0.50
-        if SELECTIVE_ARTIFACT_PATH.is_file():
-            try:
-                self.selective_predictor = joblib.load(SELECTIVE_ARTIFACT_PATH)
-                op = fit_operating_point_on_validation(
-                    val_trust=self.selective_predictor["oof_trust"],
-                    val_errors=self.selective_predictor["oof_errors"],
-                    val_missed=self.selective_predictor["oof_missed"],
-                    max_escalation_rate=0.20,
-                )
-                self.default_trust_cutoff = float(op["trust_cutoff"])
-            except Exception:
-                LOGGER.exception("Failed loading selective error predictor")
+        self.policy_models_dir = artifact.parent / POLICY_MODELS_DIR.name
         self.stability_metrics = None
         self.locked_classifier_metrics = None
         self.classifier_release_status = "legacy" if classifier_release is None else "fallback"
@@ -119,10 +113,48 @@ class OrbitGuard:
                 self.index = {}
                 self.locked_classifier_metrics = None
                 LOGGER.exception("Failed loading OrbitGuard artifact")
+        else:
+            LOGGER.warning("Serving bundle is missing at %s", artifact)
+        if self.bundle is not None:
+            self._load_optional_models(artifact.parent)
         try:
             self.audit = DecisionAudit(database)
         except (OSError, sqlite3.Error):
             LOGGER.exception("Decision audit database is unavailable")
+
+    def _load_optional_models(self, directory: Path) -> None:
+        """Activate trusted local optional bundles against the serving model and archive."""
+        archive_digest = self.ready().get("audit", {}).get("sha256")
+        leadtime_path = directory / LEADTIME_ARTIFACT_PATH.name
+        if leadtime_path.is_file():
+            try:
+                artifact = joblib.load(leadtime_path)
+                if (artifact["schema_version"] != 1 or not archive_digest
+                        or artifact["dataset_sha256"] != archive_digest
+                        or tuple(artifact["cutoffs"]) != CUTOFFS
+                        or set(artifact["thresholds_by_cutoff"]) != set(CUTOFFS)):
+                    raise ValueError("Lead-time bundle differs from the serving dataset or cutoff schema")
+                self.leadtime_artifact = artifact
+            except Exception:
+                LOGGER.exception("Failed loading lead-time artifact")
+        selective_path = directory / SELECTIVE_ARTIFACT_PATH.name
+        if selective_path.is_file():
+            try:
+                raw = selective_path.read_bytes()
+                artifact = joblib.load(BytesIO(raw))
+                if (artifact["schema_version"] != 1 or artifact["model_version"] != self.model(48)["version"]
+                        or artifact["predictor"] is None
+                        or artifact.get("dataset_sha256", archive_digest) != archive_digest):
+                    raise ValueError("Selective predictor differs from the active 48h model or dataset")
+                point = fit_operating_point_on_validation(
+                    val_trust=artifact["oof_trust"], val_errors=artifact["oof_errors"],
+                    val_missed=artifact["oof_missed"], max_escalation_rate=0.20,
+                )
+                self.default_trust_cutoff = float(point["trust_cutoff"])
+                self.selective_predictor = artifact
+                self.selective_fingerprint = sha256(raw).hexdigest()
+            except Exception:
+                LOGGER.exception("Failed loading selective error predictor")
 
     @property
     def available_horizons(self) -> list[int]:
@@ -178,8 +210,13 @@ class OrbitGuard:
                     except InsufficientHistory:
                         pass
         if horizon == 48 and valid_ids:
-            frame = pd.DataFrame(feature_rows, columns=model["features"], dtype=float)
-            scores = forecast_frame(model, frame).score
+            frame = pd.DataFrame(feature_rows, index=valid_ids, columns=model["features"], dtype=float)
+            if model["risk_threshold"] == DEFAULT_RISK_THRESHOLD and len(valid_ids) == len(catalog):
+                self.bundle["_catalog_features_48"] = frame
+            forecast = forecast_frame(model, frame)
+            scores = forecast.score
+            for event_id, estimate in zip(valid_ids, forecast.estimates[model["risk_model"]]):
+                index[event_id]["predicted_final_risk_log10"] = float(estimate)
             ranked = sorted(
                 zip(valid_ids, scores),
                 key=lambda item: (-float(item[1]), item[0]),
@@ -189,12 +226,24 @@ class OrbitGuard:
                 index[eid]["priority_score"] = float(score_val)
         return index
 
-    def events(self, horizon: int, q: str, risk: str, offset: int, limit: int) -> dict:
-        self.model(horizon)
-        items = [item for item in self.index[horizon].values() if q.casefold() in item["event_id"].casefold()
+    def events(self, horizon: int, q: str, risk: str, offset: int, limit: int,
+               advisory: str | None = None, decision_threshold: float | None = None) -> dict:
+        model = self.model(horizon)
+        if advisory is not None and horizon != 48:
+            raise ServiceError(422, "INVALID_HORIZON", "Catalog advisory filtering is available at 48 hours.")
+        threshold = model["decision_threshold"] if decision_threshold is None else decision_threshold
+        catalog = self.index[horizon].values()
+        catalogue_count = None
+        if horizon == 48:
+            catalogue_count = sum(item["priority_score"] is not None and item["priority_score"] >= threshold
+                                  for item in catalog)
+        items = [item for item in catalog if q.casefold() in item["event_id"].casefold()
                  and (risk == "all" or item["latest_risk_elevated"] == (risk == "elevated"))]
+        if advisory is not None:
+            items = [item for item in items if item["priority_score"] is not None
+                     and (item["priority_score"] >= threshold) == (advisory == "manoeuvre")]
         return {"horizon_hours": horizon, "total": len(items), "offset": offset, "limit": limit,
-                "items": items[offset:offset + limit]}
+                "items": items[offset:offset + limit], "advisory_manoeuvre_count": catalogue_count}
 
     def history(self, event_id: str, horizon: int) -> dict:
         self.model(horizon)
@@ -421,20 +470,58 @@ class OrbitGuard:
             "validation_source": model.get("validation_source"),
         }
 
-    def _policy_artifact(self, policy_id: str) -> dict | None:
-        path = POLICY_MODELS_DIR / f"clf_{policy_id}.joblib"
-        if not path.is_file():
+    def _policy_artifact(self, policy: dict, *, include_watch: bool = False) -> dict | None:
+        path = self.policy_models_dir / f"clf_{policy['id']}.joblib"
+        model = self.model(48)
+        if path.is_file():
+            try:
+                artifact = joblib.load(path)
+                if (artifact.get("model_version") in {model["version"], model.get("regression_model_version")}
+                        and artifact.get("dataset_sha256") == self.ready()["audit"]["sha256"]
+                        and (policy["allow_custom_threshold"] or (
+                            artifact.get("red_log10") == policy["red_log10"]
+                            and artifact.get("watch_log10") == policy["watch_log10"]))):
+                    return artifact
+            except Exception:
+                LOGGER.exception("Failed loading verified policy artifact %s", path)
+        if (policy["red_log10"] == model["risk_threshold"]
+                and (not include_watch or policy["watch_log10"] is None)):
             return None
-        try:
-            artifact = joblib.load(path)
-        except Exception:
-            LOGGER.warning("Failed loading policy artifact %s; falling back to validation residuals", path)
-            return None
-        model_48 = self.bundle["models"][48] if self.bundle else {}
-        valid_versions = {model_48.get("version"), model_48.get("regression_model_version")} - {None}
-        if artifact.get("model_version") not in valid_versions:
-            return None
-        return artifact
+        return {"residual_bins": self.policy_validation_residuals()}
+
+    def policy_validation_residuals(self) -> dict:
+        """Reconstruct the policy CDF using the frozen validation partition and regressor."""
+        with self._policy_residuals_lock:
+            if self._policy_residuals is not None:
+                return self._policy_residuals
+            model = self.model(48)
+            bundle = self.ready()
+            archive = RAW / "train_data.zip"
+            manifest = ROOT / "registry/metrics/split_manifest.json"
+            try:
+                if digest(archive) != bundle["audit"]["sha256"]:
+                    raise ValueError("Archive checksum differs from the serving model")
+                parts = json.loads(manifest.read_text(encoding="utf-8"))["partitions"]
+                validation_ids = set(parts["validation"])
+                if (set(map(str, parts["test"])) != bundle["catalog"].keys()
+                        or validation_ids.intersection(parts["train"] + parts["calibration"] + parts["test"])
+                        or len(validation_ids) != bundle["metrics"]["horizons"]["48"]["partition_counts"]["validation"]["events"]):
+                    raise ValueError("Split manifest differs from the serving model")
+                rows = load_training(archive)
+                rows = rows.loc[rows.event_id.isin(validation_ids)]
+                labels = make_labels(rows, model["risk_threshold"])
+                features = {
+                    event_id: extract_features(history, 48, model["risk_threshold"]).values
+                    for event_id, history in rows.groupby("event_id")
+                }
+                frame = pd.DataFrame.from_dict(features, orient="index").reindex(columns=model["features"])
+                estimate = risk_estimates(model, frame)[model["risk_model"]]
+                residual = labels.loc[frame.index, "final_risk_log10"].to_numpy() - estimate
+                self._policy_residuals = _sorted_residuals_by_cdm_bin(residual, frame["cdm_count"].to_numpy())
+            except (OSError, ValueError, KeyError) as error:
+                LOGGER.exception("Verified policy validation evidence is unavailable")
+                raise ServiceError(503, "METRICS_UNAVAILABLE", "Policy validation evidence is unavailable.") from error
+            return self._policy_residuals
 
     def policies_list(self) -> dict:
         return {
@@ -476,7 +563,7 @@ class OrbitGuard:
         result = evaluate_policy_on_test(
             bundle=self.ready(),
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=cost_ratio,
             model_version=model_version,
             data_hash=data_sha,
@@ -515,7 +602,7 @@ class OrbitGuard:
                 rows=rows,
                 base_48=model,
                 policy=policy,
-                policy_artifact=self._policy_artifact(policy["id"]),
+                policy_artifact=self._policy_artifact(policy, include_watch=True),
                 cost_ratio=cost_ratio,
             )
             base_pred = self.catalog_prediction(event_id, 48, False)
@@ -601,14 +688,14 @@ class OrbitGuard:
         cached = audit.get_cached_selective_run(
             policy_id=policy["id"], model_version=model_version, data_hash=data_sha
         )
-        if cached is not None:
+        if cached is not None and cached.get("predictor_fingerprint") == self.selective_fingerprint:
             return cached
 
         res = evaluate_selective_on_test(
             bundle=self.ready(),
             predictor_artifact=self.selective_predictor or {},
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=policy["cost_ratio_default"],
         )
         honesty_note = (
@@ -616,6 +703,8 @@ class OrbitGuard:
             if res["improvement_observed"]
             else "No improvement observed on this split vs persistence proxy."
         )
+        if self.selective_predictor is None:
+            honesty_note = f"Trust scores use the heuristic because the fitted predictor is unavailable. {honesty_note}"
         payload = {
             "policy_id": policy["id"],
             "model_version": model_version,
@@ -627,6 +716,7 @@ class OrbitGuard:
             "baseline_aurc": res["baseline_aurc"],
             "improvement_observed": res["improvement_observed"],
             "honesty_note": honesty_note,
+            "predictor_fingerprint": self.selective_fingerprint,
             "ours_curve": res["ours_curve"],
             "baseline_curve": res["baseline_curve"],
             "advisory_notice": "Recommendation only. An operator approves every action.",
@@ -660,7 +750,7 @@ class OrbitGuard:
             bundle=self.ready(),
             predictor_artifact=self.selective_predictor,
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=policy["cost_ratio_default"],
         )
         t_o = res["trust_ours"]
@@ -704,11 +794,7 @@ class OrbitGuard:
         if cached is not None:
             return cached
 
-        event_ids, scores_ours, scores_baseline, y_true = extract_test_scores_for_policy(
-            bundle=self.ready(),
-            policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
-        )
+        event_ids, scores_ours, scores_baseline, y_true = self._workload_scores(policy["id"])
         boot = bootstrap_workload(scores_ours, scores_baseline, y_true, resolved_targets, event_ids=event_ids)
         payload = {
             "policy_id": policy["id"],
@@ -743,7 +829,7 @@ class OrbitGuard:
             self._workload_scores_cache[key] = extract_test_scores_for_policy(
                 bundle=self.ready(),
                 policy=policy,
-                policy_artifact=self._policy_artifact(policy["id"]),
+                policy_artifact=self._policy_artifact(policy),
             )
         return self._workload_scores_cache[key]
 
@@ -830,8 +916,6 @@ class OrbitGuard:
         return f"{float(rec) * 100.0:.1f}% at T-{int(preferred['cutoff_days'])}d"
 
     def leadtime_run(self, *, force: bool = False) -> dict:
-        if self.leadtime_artifact is None:
-            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
         bundle = self.ready()
         model_version = str(self.model(48)["version"])
         data_sha = str(bundle.get("audit", {}).get("sha256") or dataset_hash())
@@ -840,6 +924,8 @@ class OrbitGuard:
             cached = audit.get_cached_leadtime_run(model_version=model_version, data_hash=data_sha)
             if cached is not None:
                 return cached
+        if self.leadtime_artifact is None:
+            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
         payload = evaluate_leadtime_on_test(
             artifact=self.leadtime_artifact,
             bundle=bundle,

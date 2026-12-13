@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 function preloadSpaceGrotesk(): Plugin {
@@ -30,7 +30,11 @@ function preloadSpaceGrotesk(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const { ORBITGUARD_API_TARGET } = loadEnv(mode, ".", "ORBITGUARD_");
+  const target = ORBITGUARD_API_TARGET || "http://127.0.0.1:8000";
+  const proxy = { "/api": { target }, "/health": { target } };
+  return {
   plugins: [react(), preloadSpaceGrotesk()],
   build: {
     chunkSizeWarningLimit: 700, // Three.js alone is ~600 kB minified
@@ -67,6 +71,11 @@ export default defineConfig({
     },
   },
   server: {
+    host: "127.0.0.1",
     port: 5173,
+    strictPort: true,
+    proxy,
   },
+  preview: { proxy },
+  };
 });

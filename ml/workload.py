@@ -6,11 +6,9 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 from ml.evaluation import DEFAULT_BOOTSTRAP_RESAMPLES, DEFAULT_BOOTSTRAP_SEED, LOW_POSITIVES_THRESHOLD
-from ml.features import DEFAULT_RISK_THRESHOLD, extract_features
-from ml.policies import _score_classifier_or_residual
+from ml.policies import _score_classifier_or_residual, held_out_catalog_frame
 
 DEFAULT_TARGETS = (0.90, 0.95, 0.99)
 
@@ -29,20 +27,16 @@ def _ordered_tie_averaged(
     if len(labels_arr) != n:
         raise ValueError("scores and labels must have equal length")
 
-    ids = [str(i) for i in range(n)] if event_ids is None else [str(eid) for eid in event_ids]
-    order = sorted(range(n), key=lambda idx: (-scores_arr[idx], ids[idx]))
+    ids = np.arange(n).astype(str) if event_ids is None else np.asarray(event_ids, dtype=str)
+    order = np.lexsort((ids, -scores_arr))
     sorted_scores = scores_arr[order]
     sorted_labels = labels_arr[order]
-
-    averaged = np.empty(n, dtype=float)
-    start = 0
-    while start < n:
-        end = start + 1
-        while end < n and sorted_scores[end] == sorted_scores[start]:
-            end += 1
-        averaged[start:end] = float(np.mean(sorted_labels[start:end]))
-        start = end
-    return sorted_scores, averaged
+    if n == 0:
+        return sorted_scores, np.empty(0, dtype=float)
+    starts = np.r_[0, np.flatnonzero(sorted_scores[1:] != sorted_scores[:-1]) + 1]
+    counts = np.diff(np.r_[starts, n])
+    averages = np.add.reduceat(sorted_labels, starts) / counts
+    return sorted_scores, np.repeat(averages, counts)
 
 
 def gain_curve(
@@ -306,20 +300,9 @@ def extract_test_scores_for_policy(
 ) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray]:
     """Compute held-out test event_ids, calibrated model scores, baseline scores, and binary labels."""
     base_48 = bundle["models"][48]
-    catalog = bundle["catalog"]
-    outcomes = bundle["outcomes"]
-    event_ids = sorted(catalog.keys())
-
-    rows_list: list[dict[str, float]] = []
-    y_final: list[float] = []
-    for eid in event_ids:
-        extracted = extract_features(catalog[eid], 48, DEFAULT_RISK_THRESHOLD)
-        rows_list.append(extracted.values)
-        y_final.append(float(outcomes[eid]["final_risk_log10"]))
-
-    frame = pd.DataFrame(rows_list, columns=base_48["features"], dtype=float)
-    y_true = np.asarray(y_final, dtype=float) >= policy["red_log10"]
-    residual_bins = (policy_artifact or {}).get("residual_bins") or {"global": np.array([-0.5, 0.0, 0.5])}
+    event_ids, frame, y_final = held_out_catalog_frame(bundle)
+    y_true = y_final >= policy["red_log10"]
+    residual_bins = (policy_artifact or {}).get("residual_bins") or {}
     scores_ours, _ = _score_classifier_or_residual(
         policy_artifact if not policy["allow_custom_threshold"] else None,
         base_48,

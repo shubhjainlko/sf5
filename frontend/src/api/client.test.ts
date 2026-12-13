@@ -101,12 +101,23 @@ describe("api client adapters for Sanjay FastAPI backend", () => {
     expect(health.metrics.recall).toBeCloseTo(0.898, 3);
   });
 
+  it("reports a degraded but reachable backend when benchmark metadata is unavailable", async () => {
+    fetchMock.mockImplementation(async (input) => String(input).endsWith("/health")
+      ? jsonResponse({ status: "degraded", model_status: "unavailable", audit_status: "ready", available_horizons: [] })
+      : jsonResponse({ error: { code: "MODEL_UNAVAILABLE" } }, 503));
+    const health = await fetchHealth();
+    expect(health.status).toBe("degraded");
+    expect(health.model_loaded).toBe(false);
+    expect(health.dataset_source).toBe("Unavailable");
+    expect(health.metrics).toEqual({});
+  });
+
   it("clamps fetchEvents limit <= 100 and maps filter query params", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/v1/events?")) {
         expect(url).toContain("limit=100");
-        expect(url).toContain("risk=elevated");
+        expect(url).toContain("advisory=manoeuvre");
         return jsonResponse({
           horizon_hours: 48,
           total: 1,
@@ -265,7 +276,7 @@ describe("api client adapters for Sanjay FastAPI backend", () => {
           ],
         });
       }
-      if (url.includes("/api/v1/audit?limit=")) {
+      if (url.includes("/api/v1/audit?")) {
         return jsonResponse({
           total: 1,
           offset: 0,
@@ -452,7 +463,7 @@ describe("api client adapters for Sanjay FastAPI backend", () => {
       "XGBoost (Calibrated)",
       "Persistence Baseline",
     ]);
-    expect(evalRes.empirical_stability.flagged_count).toBe(652);
+    expect(evalRes.empirical_stability?.flagged_count).toBe(652);
     expect(evalRes.tradeoff_curve[0]?.cost_ratio).toBe(4);
   });
 

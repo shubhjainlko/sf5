@@ -156,6 +156,44 @@
               "default": 25,
               "title": "Limit"
             }
+          },
+          {
+            "name": "advisory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manoeuvre",
+                    "no_manoeuvre"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Advisory"
+            }
+          },
+          {
+            "name": "decision_threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision Threshold"
+            }
           }
         ],
         "responses": {
@@ -3074,6 +3112,65 @@
             ],
             "title": "Horizon Hours"
           },
+          "dangerous_event_probability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dangerous Event Probability"
+          },
+          "predicted_final_risk_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Final Risk Log10"
+          },
+          "decision_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Threshold"
+          },
+          "miss_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miss Cost"
+          },
+          "unnecessary_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unnecessary Cost"
+          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -4282,6 +4379,17 @@
               }
             ],
             "title": "Priority Score"
+          },
+          "predicted_final_risk_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Final Risk Log10"
           }
         },
         "type": "object",
@@ -4367,6 +4475,17 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "advisory_manoeuvre_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advisory Manoeuvre Count"
           }
         },
         "type": "object",
@@ -4920,6 +5039,14 @@
               "unavailable"
             ],
             "title": "Audit Status"
+          },
+          "leadtime_available": {
+            "type": "boolean",
+            "title": "Leadtime Available"
+          },
+          "selective_operating_point_available": {
+            "type": "boolean",
+            "title": "Selective Operating Point Available"
           }
         },
         "type": "object",
@@ -4927,7 +5054,9 @@
           "status",
           "model_status",
           "available_horizons",
-          "audit_status"
+          "audit_status",
+          "leadtime_available",
+          "selective_operating_point_available"
         ],
         "title": "Health"
       },

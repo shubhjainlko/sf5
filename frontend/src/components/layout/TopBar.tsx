@@ -110,10 +110,17 @@ export function TopBar({
           borderClass: "border-[#E5533D]/50 bg-[#E5533D]/20 dark:border-[#E5533D]/40 dark:bg-[#E5533D]/12",
         };
 
+  if (!useMock && (health.status === "checking" || health.status === "degraded")) {
+    statusChip.label = health.status === "checking" ? "CHECKING BACKEND" : "BACKEND DEGRADED";
+    statusChip.dotClass = "bg-[#F2A93B]";
+    statusChip.textClass = "text-amber-200";
+    statusChip.borderClass = "border-amber-400/40 bg-amber-400/10";
+  }
+
   const activeModelVersion =
     typeof health.metrics.active_model_version === "string"
       ? health.metrics.active_model_version
-      : "48h Calibrated";
+      : "Unavailable";
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#1E293B] bg-[#0B1528] text-white shadow-sm dark:border-subtle dark:bg-surface/95 dark:text-ink dark:shadow-none dark:backdrop-blur-md">
@@ -190,7 +197,7 @@ export function TopBar({
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-secondary">API Runtime</dt>
                     <dd className="font-mono font-semibold text-ink">
-                      {apiOnline ? "FastAPI Online" : useMock ? "Mock Fallback" : "Offline"}
+                      {useMock ? "Mock mode" : statusChip.label}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">

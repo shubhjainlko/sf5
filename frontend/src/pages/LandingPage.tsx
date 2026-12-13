@@ -137,10 +137,7 @@ export function LandingPage({
       ).toFixed(0)}%`
     : "Bootstrap CI on demand";
 
-  const resampleCount =
-    evaluation?.bootstrap_resamples !== undefined
-      ? evaluation.bootstrap_resamples.toLocaleString()
-      : "1,000";
+  const resampleCount = evaluation?.bootstrap_resamples?.toLocaleString() ?? "Unavailable";
 
   const resolvedPitchEventId =
     pitchDemoEventId ?? (useMock ? "EVT-00042" : "11953");

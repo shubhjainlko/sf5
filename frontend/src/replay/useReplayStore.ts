@@ -234,6 +234,8 @@ export const useReplayStore = create<ReplayStoreState>((set, get) => ({
     set({
       scene,
       eventId: targetId,
+      payload: null,
+      playing: false,
       loading: true,
       error: null,
       startDays: SCENE_CONFIG.T0_DAYS,

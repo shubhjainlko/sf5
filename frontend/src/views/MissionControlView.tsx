@@ -33,7 +33,6 @@ export function MissionControlView({
   flaggedCount,
   filter,
   search,
-  apiOnline,
   isMockMode,
   deferredEventIds,
   onSelectEvent,
@@ -49,7 +48,7 @@ export function MissionControlView({
     detail?.summary ??
     events[0] ??
     null;
-  const showingIllustrative = isMockMode || !apiOnline;
+  const showingIllustrative = isMockMode;
 
   return (
     <div className="space-y-5">
@@ -108,7 +107,7 @@ export function MissionControlView({
         <KpiCard
           label="Need Human Review"
           value={flaggedCount}
-          subtext="Fragile or borderline stability"
+          subtext="Assessed events in the queue"
           icon={AlertTriangle}
           accent="amber"
           onClick={() => onFilterChange("flagged")}

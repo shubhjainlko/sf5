@@ -49,7 +49,7 @@ import type {
 } from "../types/api";
 
 const API_BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://127.0.0.1:8000";
+  (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 const DEFAULT_HORIZON_HOURS = 48;
@@ -79,6 +79,8 @@ interface BackendHealth {
   model_status: string;
   available_horizons: number[];
   audit_status: string;
+  leadtime_available?: boolean;
+  selective_operating_point_available?: boolean;
 }
 
 interface BackendDashboard {
@@ -97,7 +99,7 @@ interface BackendDashboard {
     missed_dangerous_events: number;
     unnecessary_manoeuvre_proxy: number;
     pr_auc: number;
-  };
+  } | null;
   classifier: {
     events: number;
     high_risk_events: number;
@@ -106,8 +108,9 @@ interface BackendDashboard {
     missed_dangerous_events: number;
     unnecessary_manoeuvre_proxy: number;
     pr_auc: number;
-  };
-  active_48h_model_version: string;
+  } | null;
+  active_48h_model_version: string | null;
+  leadtime_headline?: string | null;
   benchmark_scope?: string;
 }
 
@@ -135,6 +138,7 @@ interface BackendEventListItem {
   latest_observed_risk_probability: number;
   latest_observation_time_to_tca_hours: number;
   latest_risk_elevated: boolean;
+  predicted_final_risk_log10?: number | null;
   priority_rank?: number | null;
   priority_score?: number | null;
 }
@@ -145,11 +149,12 @@ interface BackendEventListResponse {
   offset: number;
   limit: number;
   items: BackendEventListItem[];
+  advisory_manoeuvre_count?: number | null;
 }
 
 interface BackendExplanationFactor {
   feature: string;
-  value: number;
+  value: number | null;
   contribution: number;
   direction: string;
   description: string;
@@ -195,7 +200,7 @@ interface BackendPrediction {
 
 interface BackendHistoryItem {
   time_to_tca_hours: number;
-  risk_log10: number;
+  risk_log10: number | null;
   risk_probability: number;
   miss_distance_m: number;
   relative_speed_mps: number;
@@ -253,6 +258,11 @@ interface BackendAuditItem {
   model_version: string;
   horizon_hours: number;
   source?: string;
+  dangerous_event_probability?: number | null;
+  predicted_final_risk_log10?: number | null;
+  decision_threshold?: number | null;
+  miss_cost?: number | null;
+  unnecessary_cost?: number | null;
   provenance?: {
     raw_file_sha256?: string | null;
     eligible_observations_sha256?: string | null;
@@ -303,11 +313,8 @@ interface BackendMetricBlock {
 interface BackendMetricsResponse {
   split_method?: string;
   trained_at_utc?: string;
-  locked_classifier_evaluation?: {
-    cost_reduction_vs_persistence_percent?: number;
-    paired_cost_difference_95_ci?: Record<string, [number, number]>;
-    limitations?: string[];
-  } | null;
+  historical_benchmark_scope?: string;
+  locked_classifier_evaluation?: import("../types/api").LockedClassifierBenchmark | null;
   horizons: Record<
     string,
     {
@@ -350,6 +357,7 @@ interface BackendStabilityMetricsResponse {
         unflagged?: BackendStabilityGroupStats;
       };
       events?: number;
+      bootstrap_replicates?: number;
       error_rate_ratio?: number;
       unflagged_missed_threat_rate?: number;
       flagged_missed_threat_rate?: number;
@@ -358,6 +366,7 @@ interface BackendStabilityMetricsResponse {
 }
 
 interface BackendSimulateResponse {
+  model_version?: string;
   probability_calibration?: string;
   validation_source?: string | null;
   points: Array<
@@ -375,16 +384,12 @@ interface CachedRawEventBundle {
 }
 
 let mockAuditStore: AuditLogEntry[] = [];
-let cachedDashboard: BackendDashboard | null = null;
-let cachedModels: BackendModelsResponse | null = null;
-let cachedFlaggedCount: number | null = null;
+const metadataCache = new Map<string, { expires: number; request: Promise<unknown> }>();
 const auditIdByEvent = new Map<string, number>();
 const rawDetailCache = new Map<string, CachedRawEventBundle>();
 
 export function clearClientCache(): void {
-  cachedDashboard = null;
-  cachedModels = null;
-  cachedFlaggedCount = null;
+  metadataCache.clear();
   auditIdByEvent.clear();
   rawDetailCache.clear();
 }
@@ -487,7 +492,7 @@ function mapHistoryItems(
   items: BackendHistoryItem[],
   physicalThresholdLog10: number
 ): CDMRecord[] {
-  return items.map((item) => ({
+  return items.flatMap((item) => item.risk_log10 === null ? [] : [{
     time_to_tca: item.time_to_tca_hours / 24.0,
     risk: item.risk_log10,
     miss_distance: item.miss_distance_m,
@@ -500,7 +505,7 @@ function mapHistoryItems(
     t_sigma_n: 0,
     max_risk_estimate: Math.max(item.risk_log10, physicalThresholdLog10 - 1),
     mahalanobis_distance: 0,
-  }));
+  }]);
 }
 
 function toBackendCDM(cdm: CDMRecord): Record<string, number> {
@@ -531,17 +536,16 @@ function mapAuditItem(item: BackendAuditItem): AuditLogEntry {
       : item.operator_action === "override"
         ? "OVERRIDE"
         : "PENDING";
-  const cached = rawDetailCache.get(item.event_id);
   return {
     id: item.audit_id,
     event_id: item.event_id,
     action,
     recommended_decision: recommended,
     final_decision: selected,
-    manoeuvre_probability: cached?.prediction.dangerous_event_probability ?? 0,
-    predicted_final_log10_risk: cached?.prediction.predicted_final_risk_log10 ?? -6.0,
-    decision_threshold: cached?.prediction.decision_threshold ?? 0.2093,
-    cost_ratio: 20,
+    manoeuvre_probability: item.dangerous_event_probability ?? null,
+    predicted_final_log10_risk: item.predicted_final_risk_log10 ?? null,
+    decision_threshold: item.decision_threshold ?? null,
+    cost_ratio: item.miss_cost != null && item.unnecessary_cost ? item.miss_cost / item.unnecessary_cost : null,
     model_version: item.model_version,
     data_hash:
       item.provenance?.eligible_observations_sha256 ?? "sha256:unavailable",
@@ -576,10 +580,10 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
       ...init,
+      headers: init?.headers ?? (init?.body === undefined ? undefined : {
+        "Content-Type": "application/json",
+      }),
     });
   } catch (err) {
     throw new OrbitGuardApiError({
@@ -596,38 +600,67 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       parsed = null;
     }
+    if (parsed === null && [502, 503, 504].includes(response.status)) {
+      throw new OrbitGuardApiError({ status: 0, code: "NETWORK_ERROR", message: "API proxy could not reach the backend." });
+    }
     throw buildApiErrorFromPayload(response.status, parsed);
   }
 
-  return (await response.json()) as T;
-}
-
-async function getDashboard(): Promise<BackendDashboard> {
-  if (cachedDashboard) return cachedDashboard;
-  cachedDashboard = await requestJson<BackendDashboard>("/api/v1/dashboard");
-  return cachedDashboard;
-}
-
-async function getModels(): Promise<BackendModelsResponse> {
-  if (cachedModels) return cachedModels;
-  cachedModels = await requestJson<BackendModelsResponse>("/api/v1/models");
-  return cachedModels;
-}
-
-export async function fetchHealth(): Promise<HealthResponse> {
-  if (USE_MOCK) {
-    return MOCK_HEALTH;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new OrbitGuardApiError({ status: response.status, code: "INVALID_RESPONSE", message: "Expected JSON from the OrbitGuard API. Check the API URL or proxy." });
   }
+}
 
-  const [health, dashboard, models] = await Promise.all([
-    requestJson<BackendHealth>("/health"),
-    getDashboard(),
-    getModels(),
+export function fetchEventForecast(eventId: string) {
+  return requestJson<import("../types/api").EventForecast>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/forecast`
+  );
+}
+
+export function previewCdmCsv(file: File) {
+  return requestJson<import("../types/api").CsvPreview>("/api/v1/ingest/preview", {
+    method: "POST", body: file, headers: { "Content-Type": "text/csv" },
+  });
+}
+
+export function forecastCdmCsv(file: File, eventId: string) {
+  const query = new URLSearchParams({ event_id: eventId });
+  return requestJson<import("../types/api").EventForecast>(`/api/v1/forecast/csv?${query}`, {
+    method: "POST", body: file, headers: { "Content-Type": "text/csv" },
+  });
+}
+
+function getMetadata<T>(path: string): Promise<T> {
+  const current = metadataCache.get(path);
+  if (current && current.expires > Date.now()) return current.request as Promise<T>;
+  const request = requestJson<T>(path).catch((error: unknown) => {
+    if (metadataCache.get(path)?.request === request) metadataCache.delete(path);
+    throw error;
+  });
+  metadataCache.set(path, { request, expires: Date.now() + 15_000 });
+  return request;
+}
+
+const getDashboard = () => getMetadata<BackendDashboard>("/api/v1/dashboard");
+const getModels = () => getMetadata<BackendModelsResponse>("/api/v1/models");
+
+export const fetchBackendHealth = () => requestJson<BackendHealth>("/health", {
+  signal: AbortSignal.timeout(15_000),
+});
+
+export async function fetchHealth(healthProbe?: BackendHealth): Promise<HealthResponse> {
+  if (USE_MOCK) return MOCK_HEALTH;
+
+  const health = healthProbe ?? await fetchBackendHealth();
+  const [dashboard, models] = await Promise.all([
+    getDashboard().catch(() => null),
+    getModels().catch(() => null),
   ]);
-
   const model48 =
-    models.items.find((m) => m.horizon_hours === DEFAULT_HORIZON_HOURS) ??
-    models.items[0];
+    models?.items.find((m) => m.horizon_hours === DEFAULT_HORIZON_HOURS) ??
+    models?.items[0];
   const defaultThreshold = model48?.decision_threshold ?? 0.2093;
 
   return {
@@ -635,7 +668,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
     model_loaded: health.model_status === "ready",
     database_backend:
       health.audit_status === "ready" ? "sqlite (decisions.sqlite)" : "unavailable",
-    cutoff_hours: dashboard.default_horizon_hours ?? DEFAULT_HORIZON_HOURS,
+    cutoff_hours: dashboard?.default_horizon_hours ?? DEFAULT_HORIZON_HOURS,
     decision_threshold: defaultThreshold,
     default_cost_ratio: 20,
     cost_ratio_thresholds: {
@@ -646,20 +679,26 @@ export async function fetchHealth(): Promise<HealthResponse> {
       "100": 1 / 101,
       calibrated: defaultThreshold,
     },
-    dataset_source: `ESA Kelvins (${dashboard.replay_event_count} held-out @ ${dashboard.default_horizon_hours}h)`,
+    dataset_source: dashboard?.status === "ready"
+      ? `ESA Kelvins (${dashboard.replay_event_count} held-out @ ${dashboard.default_horizon_hours}h)`
+      : "Unavailable",
     is_synthetic: false,
     metrics: {
-      recall: dashboard.classifier.recall,
-      precision: dashboard.classifier.precision,
-      pr_auc: dashboard.classifier.pr_auc,
-      events: dashboard.replay_event_count,
-      high_risk_events: dashboard.classifier.high_risk_events,
-      missed_dangerous_events: dashboard.classifier.missed_dangerous_events,
-      unnecessary_manoeuvre_proxy:
-        dashboard.classifier.unnecessary_manoeuvre_proxy,
-      baseline_missed: dashboard.baseline.missed_dangerous_events,
-      baseline_unnecessary: dashboard.baseline.unnecessary_manoeuvre_proxy,
-      active_model_version: dashboard.active_48h_model_version,
+      ...(dashboard?.classifier && {
+        recall: dashboard.classifier.recall,
+        precision: dashboard.classifier.precision,
+        ...(dashboard.classifier.pr_auc !== null && { pr_auc: dashboard.classifier.pr_auc }),
+        high_risk_events: dashboard.classifier.high_risk_events,
+        missed_dangerous_events: dashboard.classifier.missed_dangerous_events,
+        unnecessary_manoeuvre_proxy: dashboard.classifier.unnecessary_manoeuvre_proxy,
+      }),
+      ...(dashboard?.baseline && {
+        baseline_missed: dashboard.baseline.missed_dangerous_events,
+        baseline_unnecessary: dashboard.baseline.unnecessary_manoeuvre_proxy,
+      }),
+      ...(dashboard && { events: dashboard.replay_event_count }),
+      ...(dashboard?.active_48h_model_version && { active_model_version: dashboard.active_48h_model_version }),
+      ...(dashboard?.leadtime_headline && { leadtime_headline: dashboard.leadtime_headline }),
     },
   };
 }
@@ -682,7 +721,7 @@ function summaryFromListItem(
       last_risk: p.latest_observed_risk_log10,
       max_risk: Math.max(
         p.latest_observed_risk_log10,
-        ...cached.history.map((h) => h.risk_log10)
+        ...cached.history.flatMap((h) => h.risk_log10 === null ? [] : [h.risk_log10])
       ),
       last_miss_distance: latestHist?.miss_distance_m ?? 0,
       manoeuvre_probability: p.dangerous_event_probability,
@@ -696,13 +735,8 @@ function summaryFromListItem(
     };
   }
 
-  const approxProb = item.priority_score ?? (item.latest_risk_elevated ? 0.72 : 0.02);
-  const approxStatus: StabilityStatusType =
-    item.event_id === CURATED_DEMO_IDS.fragile_event_id
-      ? "FRAGILE"
-      : item.eligible_cdm_count <= 2
-        ? "BORDERLINE"
-        : "FIRM";
+  const score = item.priority_score ?? 0;
+  const predicted = item.predicted_final_risk_log10 ?? item.latest_observed_risk_log10;
   return {
     event_id: item.event_id,
     cdm_count: item.eligible_cdm_count,
@@ -710,13 +744,14 @@ function summaryFromListItem(
     last_risk: item.latest_observed_risk_log10,
     max_risk: item.latest_observed_risk_log10,
     last_miss_distance: 0,
-    manoeuvre_probability: approxProb,
-    predicted_final_log10_risk: item.latest_observed_risk_log10,
-    decision: decisionFromProbability(approxProb, threshold),
-    risk_tier: riskTierFromLog10(item.latest_observed_risk_log10),
-    stability_status: approxStatus,
-    stability_score: approxStatus === "FRAGILE" ? 0.5 : 1.0,
-    stability_passed: approxStatus === "FRAGILE" ? 3 : 6,
+    manoeuvre_probability: score,
+    predicted_final_log10_risk: predicted,
+    decision: decisionFromProbability(score, threshold),
+    risk_tier: riskTierFromLog10(predicted),
+    stability_status: "BORDERLINE",
+    stability_score: 0,
+    stability_passed: 0,
+    stability_evaluated: false,
     actual_final_risk: null,
     priority_rank: item.priority_rank ?? null,
     priority_score: item.priority_score ?? null,
@@ -760,25 +795,20 @@ export async function fetchEvents(params: {
   }
 
   const safeLimit = Math.min(Math.max(params.limit ?? 80, 1), 100);
-  const riskParam =
-    params.filter === "manoeuvre"
-      ? "elevated"
-      : params.filter === "safe"
-        ? "below_threshold"
-        : "all";
-
   const query = new URLSearchParams({
     horizon_hours: String(DEFAULT_HORIZON_HOURS),
-    risk: riskParam,
     limit: String(safeLimit),
   });
+  if (params.costRatio !== undefined) query.set("decision_threshold", String(thresholdFromCostRatio(params.costRatio)));
+  if (params.filter === "manoeuvre" || params.filter === "safe") {
+    query.set("advisory", params.filter === "manoeuvre" ? "manoeuvre" : "no_manoeuvre");
+  }
   if (params.search.trim().length > 0) {
     query.set("q", params.search.trim());
   }
 
-  const [listRes, dashboard, models] = await Promise.all([
+  const [listRes, models] = await Promise.all([
     requestJson<BackendEventListResponse>(`/api/v1/events?${query.toString()}`),
-    getDashboard(),
     getModels(),
   ]);
 
@@ -804,7 +834,7 @@ export async function fetchEvents(params: {
           ];
     const pinnedResponses = await Promise.all(
       pinnedIds.map((id) =>
-        requestJson<BackendEventListResponse>(
+        getMetadata<BackendEventListResponse>(
           `/api/v1/events?horizon_hours=${DEFAULT_HORIZON_HOURS}&q=${encodeURIComponent(id)}&limit=5`
         ).catch(() => null)
       )
@@ -828,17 +858,14 @@ export async function fetchEvents(params: {
     summaryFromListItem(item, threshold)
   );
   if (params.filter === "flagged") {
-    summaries = summaries.filter((ev) => ev.stability_status !== "FIRM" || ev.cdm_count <= 3);
+    summaries = summaries.filter((ev) => (ev.stability_evaluated !== false && ev.stability_status !== "FIRM") || ev.cdm_count <= 3);
   }
 
   return {
-    total: params.filter === "all" && !params.search.trim() ? listRes.total : summaries.length,
-    manoeuvre_count:
-      dashboard.classifier.high_risk_events -
-      dashboard.classifier.missed_dangerous_events +
-      dashboard.classifier.unnecessary_manoeuvre_proxy,
-    flagged_count: cachedFlaggedCount ?? 652,
-    cutoff_days: (dashboard.default_horizon_hours ?? 48) / 24.0,
+    total: params.filter === "flagged" ? summaries.length : listRes.total,
+    manoeuvre_count: listRes.advisory_manoeuvre_count ?? 0,
+    flagged_count: summaries.filter((event) => event.stability_evaluated !== false && event.stability_status !== "FIRM").length,
+    cutoff_days: DEFAULT_HORIZON_HOURS / 24,
     decision_threshold: threshold,
     cost_ratio: params.costRatio ?? 20,
     pitch_demo_event_id: CURATED_DEMO_IDS.rising_risk_event_id,
@@ -877,7 +904,7 @@ export async function fetchEventDetail(
 
   let bundle = rawDetailCache.get(eventId);
   if (!bundle) {
-    const [prediction, historyRes, stabilityRes, auditRes] = await Promise.all([
+    const [prediction, historyRes, stabilityRes] = await Promise.all([
       requestJson<BackendPrediction>(
         `/api/v1/events/${encodeURIComponent(eventId)}?horizon_hours=${DEFAULT_HORIZON_HOURS}&include_explanation=true`
       ),
@@ -887,21 +914,16 @@ export async function fetchEventDetail(
       requestJson<BackendStability>(
         `/api/v1/events/${encodeURIComponent(eventId)}/stability?horizon_hours=${DEFAULT_HORIZON_HOURS}`
       ),
-      requestJson<BackendAuditListResponse>("/api/v1/audit?limit=15").catch(() => null),
     ]);
 
     if (typeof prediction.audit_id === "number") {
       auditIdByEvent.set(eventId, prediction.audit_id);
     }
 
-    const matchingAudit = auditRes?.items.find(
-      (a) =>
-        (prediction.audit_id !== undefined && a.audit_id === prediction.audit_id) ||
-        a.event_id === eventId
-    );
-    const dataHash =
-      matchingAudit?.provenance?.eligible_observations_sha256 ??
-      `sha256:${prediction.model_version}`;
+    const auditParams = new URLSearchParams({ event_id: eventId, limit: "15" });
+    const auditRes = await requestJson<BackendAuditListResponse>(`/api/v1/audit?${auditParams}`).catch(() => null);
+    const matchingAudit = auditRes?.items.find((item) => item.audit_id === prediction.audit_id);
+    const dataHash = matchingAudit?.provenance?.eligible_observations_sha256 ?? "Unavailable";
 
     bundle = {
       prediction,
@@ -1007,7 +1029,7 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
 
   const [metricsRes, stabRes, simRes] = await Promise.all([
     requestJson<BackendMetricsResponse>("/api/v1/metrics"),
-    requestJson<BackendStabilityMetricsResponse>("/api/v1/stability/metrics"),
+    requestJson<BackendStabilityMetricsResponse>("/api/v1/stability/metrics").catch(() => null),
     requestJson<BackendSimulateResponse>("/api/v1/decision/simulate", {
       method: "POST",
       body: JSON.stringify({
@@ -1016,10 +1038,10 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
         unnecessary_cost: 1,
         thresholds: SLIDER_SIMULATE_THRESHOLDS,
       }),
-    }),
+    }).catch(() => null),
   ]);
 
-  const m48 = metricsRes.horizons["48"] ?? Object.values(metricsRes.horizons)[0];
+  const m48 = metricsRes.horizons["48"];
   if (!m48) {
     throw new OrbitGuardApiError({
       status: 503,
@@ -1028,7 +1050,7 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     });
   }
 
-  const primaryLabel =
+  const historicalLabel =
     m48.selected_classifier === "catboost_persistence_gate"
       ? "OrbitGuard (CatBoost + Gate)"
       : "XGBoost (Calibrated)";
@@ -1042,9 +1064,9 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     f2: block.f2,
     recall: block.recall,
     precision: block.precision,
-    pr_auc: block.pr_auc ?? 0,
-    roc_auc: block.roc_auc ?? 0,
-    brier: block.brier ?? 0,
+    pr_auc: block.pr_auc ?? null,
+    roc_auc: block.roc_auc ?? null,
+    brier: block.brier ?? null,
     esa_kelvins_score: block.f2,
     tp: block.true_positives,
     fp: block.false_positives,
@@ -1058,16 +1080,20 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
   });
 
   const models: ModelBenchmark[] = [
-    toBenchmark(primaryLabel, m48.classifier, true),
+    toBenchmark(historicalLabel, m48.classifier, true),
     toBenchmark("Persistence Baseline", m48.baseline, false),
   ];
 
-  const tradeoffCurve: TradeoffPoint[] = simRes.points.map((pt) => {
+  const benchmark = metricsRes.locked_classifier_evaluation;
+  const frontierLabel = benchmark && simRes?.model_version === benchmark.model_version
+    ? "OrbitGuard (CatBoost + Gate)"
+    : historicalLabel;
+  const tradeoffCurve: TradeoffPoint[] = (simRes?.points ?? []).map((pt) => {
     const safeCount = Math.max(1, pt.events - pt.high_risk_events);
     const posCount = Math.max(1, pt.high_risk_events);
     const ratio = pt.threshold > 0 ? Math.round((1 - pt.threshold) / pt.threshold) : 20;
     return {
-      model: primaryLabel,
+      model: frontierLabel,
       cost_ratio: ratio,
       threshold: pt.threshold,
       missed_threat_rate: pt.missed_dangerous_events / posCount,
@@ -1081,16 +1107,20 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     };
   });
 
-  const replay48 = stabRes.frozen_v1_replay?.["48"];
+  const replay48 = stabRes?.frozen_v1_replay?.["48"];
   const flagged = replay48?.groups?.flagged;
   const unflagged = replay48?.groups?.unflagged;
-  const firmCount = unflagged?.events ?? 1140;
-  const flaggedCount = flagged?.events ?? 652;
-  cachedFlaggedCount = flaggedCount;
-  const firmErr = unflagged?.classification_error_rate ?? 0.0088;
-  const flaggedErr = flagged?.classification_error_rate ?? 0.0138;
-  const firmMissedRate = unflagged ? 1 - unflagged.dangerous_event_recall : 0;
-  const flaggedMissedRate = flagged ? 1 - flagged.dangerous_event_recall : 0;
+  const empiricalStability = flagged && unflagged ? {
+    stability_score: unflagged.events / (unflagged.events + flagged.events),
+    firm_count: unflagged.events,
+    flagged_count: flagged.events,
+    firm_error_rate: unflagged.classification_error_rate,
+    flagged_error_rate: flagged.classification_error_rate,
+    error_rate_ratio: unflagged.classification_error_rate > 0
+      ? flagged.classification_error_rate / unflagged.classification_error_rate : null,
+    firm_missed_threat_rate: 1 - unflagged.dangerous_event_recall,
+    flagged_missed_threat_rate: 1 - flagged.dangerous_event_recall,
+  } : null;
 
   const reliabilityBins: ReliabilityBin[] = (
     m48.calibration?.reliability_bins ?? []
@@ -1100,35 +1130,28 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     count: b.count ?? 0,
   }));
 
-  const firstSimPoint = simRes.points[0];
+  const firstSimPoint = simRes?.points[0];
 
   return {
     model_version: m48.model_version,
-    bootstrap_resamples: 1000,
+    bootstrap_resamples: replay48?.bootstrap_replicates ?? null,
     test_event_count: m48.classifier.events,
     test_positive_count: m48.classifier.high_risk_events,
     models,
     tradeoff_curve: tradeoffCurve,
-    empirical_stability: {
-      stability_score:
-        firmCount + flaggedCount > 0 ? firmCount / (firmCount + flaggedCount) : 0.64,
-      firm_count: firmCount,
-      flagged_count: flaggedCount,
-      firm_error_rate: firmErr,
-      flagged_error_rate: flaggedErr,
-      error_rate_ratio: firmErr > 0 ? flaggedErr / firmErr : 1.0,
-      firm_missed_threat_rate: firmMissedRate,
-      flagged_missed_threat_rate: flaggedMissedRate,
-    },
+    empirical_stability: empiricalStability,
+    locked_classifier_benchmark: benchmark,
+    historical_benchmark_scope: metricsRes.historical_benchmark_scope ?? "Frozen Phase 1 internal holdout for the original model set",
+    validation_model_version: simRes?.model_version,
     reliability_bins: reliabilityBins,
     selected_classifier: m48.selected_classifier,
     calibration_method:
-      simRes.probability_calibration ?? m48.calibration?.method ?? undefined,
+      m48.calibration?.method,
     split_method: metricsRes.split_method,
     trained_at_utc: metricsRes.trained_at_utc,
     validation_event_count: firstSimPoint?.events,
     validation_positive_count: firstSimPoint?.high_risk_events,
-    validation_source: simRes.validation_source,
+    validation_source: simRes?.validation_source,
     cost_reduction_vs_persistence_percent:
       metricsRes.locked_classifier_evaluation?.cost_reduction_vs_persistence_percent ?? null,
     paired_cost_difference_95_ci:
@@ -1631,7 +1654,7 @@ export async function fetchEventLeadTime(
 export async function fetchDashboardLeadTimeHeadline(): Promise<string | null> {
   if (USE_MOCK) return null;
   try {
-    const res = await requestJson<{ leadtime_headline?: string | null }>("/api/v1/dashboard");
+    const res = await getDashboard();
     return typeof res.leadtime_headline === "string" ? res.leadtime_headline : null;
   } catch {
     return null;

@@ -1,6 +1,6 @@
 """Versioned API for the Mission Control frontend."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -72,8 +72,10 @@ def dashboard(backend: Backend):
 @router.get("/events", response_model=EventPage, tags=["Catalog"])
 def events(backend: Backend, horizon_hours: HorizonQuery = 48,
            q: Annotated[str, Query(max_length=80)] = "", risk: RiskFilter = "all",
-           offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 25):
-    return backend.events(horizon_hours, q, risk, offset, limit)
+           offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 25,
+           advisory: Literal["manoeuvre", "no_manoeuvre"] | None = None,
+           decision_threshold: Annotated[float | None, Query(ge=0, le=1)] = None):
+    return backend.events(horizon_hours, q, risk, offset, limit, advisory, decision_threshold)
 
 
 @router.get("/events/{event_id}", response_model=Prediction, tags=["Predictions"])

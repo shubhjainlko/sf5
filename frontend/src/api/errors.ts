@@ -76,7 +76,7 @@ export function buildApiErrorFromPayload(status: number, raw: unknown): OrbitGua
 export function formatApiErrorMessage(err: unknown, fallback = "Unexpected API error"): string {
   if (err instanceof OrbitGuardApiError) {
     return err.status === 0
-      ? "Backend API is unreachable. Verify uvicorn is running or enable mock mode."
+      ? "Backend API is unreachable. Check the backend startup log and API configuration."
       : err.message;
   }
   if (err instanceof Error && err.message.trim().length > 0) {

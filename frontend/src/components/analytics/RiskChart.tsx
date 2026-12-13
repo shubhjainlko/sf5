@@ -367,7 +367,7 @@ export function RiskChart({
                 key={`${cdm.time_to_tca}-${idx}`}
                 tabIndex={0}
                 role="button"
-                aria-label={`CDM ${idx + 1} at T-${cdm.time_to_tca.toFixed(1)} days: log10 risk ${cdm.risk.toFixed(2)}, miss ${cdm.miss_distance.toFixed(0)}m`}
+                aria-label={`CDM ${idx + 1} at T-${cdm.time_to_tca.toFixed(1)} days: log10 risk ${cdm.risk.toFixed(2)}, miss ${cdm.miss_distance == null ? "unavailable" : `${cdm.miss_distance.toFixed(0)} m`}`}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 onFocus={() => setHoveredIdx(idx)}
@@ -505,7 +505,7 @@ export function RiskChart({
               CDM #{hoveredIdx + 1} · T-{hoveredCdm.time_to_tca.toFixed(1)}d · log10 {hoveredCdm.risk.toFixed(2)}
             </div>
             <div className="mt-0.5 font-mono text-secondary">
-              Odds: {formatHumanCollisionOdds(hoveredCdm.risk)} · Miss {hoveredCdm.miss_distance.toFixed(0)}m
+              Odds: {formatHumanCollisionOdds(hoveredCdm.risk)} · Miss {hoveredCdm.miss_distance == null ? "unavailable" : `${hoveredCdm.miss_distance.toFixed(0)} m`}
             </div>
           </div>
         )}

@@ -23,7 +23,6 @@ interface MissionReplayViewProps {
 }
 
 export function MissionReplayView({
-  detail = null,
   loading: _loading = false,
   apiOnline: _apiOnline = false,
   isMockMode: _isMockMode = false,
@@ -39,6 +38,7 @@ export function MissionReplayView({
   const burnSizeScale = useReplayStore((s) => s.burnSizeScale);
   const revealedOutcome = useReplayStore((s) => s.revealedOutcome);
   const error = useReplayStore((s) => s.error);
+  const busy = useReplayStore((s) => s.loading);
 
   const loadScene = useReplayStore((s) => s.loadScene);
   const togglePlay = useReplayStore((s) => s.togglePlay);
@@ -69,12 +69,12 @@ export function MissionReplayView({
   // Initial load on Interactive / Presentation entry
   useEffect(() => {
     if (isRecordingParam) return;
-    if (!payload) {
+    if (!useReplayStore.getState().payload && !useReplayStore.getState().loading) {
       void loadScene("rising_threat", {
         autoplay: false,
       });
     }
-  }, [isRecordingParam, payload, loadScene]);
+  }, [isRecordingParam, loadScene]);
 
   // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, MIN_TDAYS], 1/2/3)
   useEffect(() => {
@@ -145,7 +145,7 @@ export function MissionReplayView({
 
       {!frame || !payload ? (
         <div className="flex h-[520px] items-center justify-center rounded-2xl border border-[#1B2A44] bg-[#0C1424] text-sm text-[#94A3B8]">
-          Loading 3D Conjunction Replay {detail ? `for ${detail.summary.event_id}` : ""}...
+          {busy ? "Loading 3D Conjunction Replay?" : "Select a historical scene to load its prediction."}
         </div>
       ) : (
         <>

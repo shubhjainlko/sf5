@@ -168,10 +168,10 @@ describe("Decision sign-off, operating curve, and deduplicated audit views", () 
     expect(screen.getAllByText(/Confirmed low collision risk/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Pending operator sign-off/i)).toBeNull();
 
-    const verifyButtons = screen.getAllByRole("button", { name: /Verify hash/i });
+    const verifyButtons = screen.getAllByRole("button", { name: /Check hash format/i });
     fireEvent.click(verifyButtons[0]!);
     await waitFor(() => {
-      expect(screen.getAllByText(/Verified/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Valid.*format/i).length).toBeGreaterThan(0);
     });
   });
 });

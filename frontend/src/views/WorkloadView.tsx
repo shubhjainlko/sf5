@@ -56,11 +56,9 @@ export function WorkloadView({ apiOnline, isMockMode }: WorkloadViewProps) {
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, gcRes] = await Promise.all([
-        fetchWorkloadSummary(activePolicyId, "0.9,0.95,0.99"),
-        fetchWorkloadGainCurve(activePolicyId),
-      ]);
+      const sumRes = await fetchWorkloadSummary(activePolicyId, "0.9,0.95,0.99");
       setSummary(sumRes);
+      const gcRes = await fetchWorkloadGainCurve(activePolicyId);
       setGainCurve(gcRes);
     } catch (err) {
       setSummary(null);

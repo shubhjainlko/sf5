@@ -227,7 +227,7 @@ export function EvaluationView({
               )}
             </div>
             <p className="mt-1 text-sm text-secondary">
-              Held-out and validation safety vs. thruster burn frontier against baseline heuristics.
+              Frozen benchmarks for final recorded CDM risk and advisory decision trade-offs on validation data.
             </p>
           </div>
         </div>
@@ -249,7 +249,7 @@ export function EvaluationView({
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#22D3EE] px-4 text-xs font-bold text-[#05080F] transition hover:opacity-90 disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{loading ? "Running..." : report ? "Refresh evaluation" : "Run evaluation"}</span>
+            <span>{loading ? "Running..." : report ? "Refresh benchmarks" : "Load benchmarks"}</span>
           </button>
         </div>
       </div>
@@ -268,11 +268,10 @@ export function EvaluationView({
           <BarChart3 className="h-10 w-10 text-[#0284C7] dark:text-[#22D3EE]" aria-hidden="true" />
           <div className="max-w-md space-y-1">
             <h2 className="font-display text-lg font-bold text-ink">
-              Held-Out Evaluation Not Run Yet
+              Saved benchmarks unavailable
             </h2>
             <p className="text-sm text-secondary">
-              Trigger live evaluation against the held-out dataset so all displayed rates come directly
-              from scored events — zero simulated metrics.
+              Load the existing benchmark results and the validation decision curve.
             </p>
           </div>
           <button
@@ -283,11 +282,22 @@ export function EvaluationView({
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#F2A93B] px-5 py-2.5 text-sm font-bold text-[#05080F] transition hover:opacity-90 disabled:opacity-50"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
-            <span>{loading ? "Evaluating..." : "Run evaluation"}</span>
+            <span>{loading ? "Evaluating..." : "Load benchmarks"}</span>
           </button>
         </div>
       ) : (
         <div className="space-y-4">
+          {report.locked_classifier_benchmark && (
+            <section className="rounded-2xl border border-subtle bg-surface p-5 text-sm" aria-label="Locked Phase 4D benchmark">
+              <h2 className="font-display font-bold">Locked Phase 4D benchmark</h2>
+              <p className="text-secondary">{report.locked_classifier_benchmark.cohort}</p>
+              <p>{report.locked_classifier_benchmark.events.toLocaleString()} events ? {report.locked_classifier_benchmark.dangerous_events} high-risk ? {(report.locked_classifier_benchmark.recall * 100).toFixed(1)}% recall ? {report.locked_classifier_benchmark.false_negatives} missed ? {report.locked_classifier_benchmark.false_positives} false positives</p>
+              <p>20:1 advisory cost {report.locked_classifier_benchmark.decision_cost}, compared with {report.locked_classifier_benchmark.persistence_decision_cost} for persistence and {report.locked_classifier_benchmark.previous_deployed_decision_cost} for the prior release.</p>
+              <p>Retained interval coverage {(report.locked_classifier_benchmark.retained_interval_coverage * 100).toFixed(1)}% at {(report.locked_classifier_benchmark.retained_interval_nominal_coverage * 100).toFixed(0)}% nominal.</p>
+              <ul className="list-inside list-disc text-secondary">{report.locked_classifier_benchmark.limitations.map((note) => <li key={note}>{note}</li>)}</ul>
+            </section>
+          )}
+          {report.historical_benchmark_scope && <h2 className="font-display font-semibold">{report.historical_benchmark_scope}</h2>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-2xl border border-subtle bg-surface p-5">
               <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
@@ -342,10 +352,10 @@ export function EvaluationView({
 
             <div className="rounded-2xl border border-subtle bg-surface p-5">
               <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
-                Bootstrap Resamples
+                Stability Bootstrap Resamples
               </span>
               <div className="mt-1 font-display text-2xl font-bold tabular-nums text-ink">
-                {report.bootstrap_resamples.toLocaleString()}
+                {report.bootstrap_resamples?.toLocaleString() ?? "Unavailable"}
               </div>
               <span className="font-mono text-xs text-secondary">{report.model_version}</span>
             </div>
@@ -353,7 +363,7 @@ export function EvaluationView({
 
           <ChartFrame
             title="Missed Threats vs. Unnecessary Burns"
-            subtitle="Closer to bottom-left means fewer missed threats with fewer precautionary burns."
+            subtitle={report.validation_model_version ? `Validation curve for ${report.validation_model_version}. Persistence marker uses the frozen internal holdout.` : "Lower rates indicate fewer missed threats and fewer unnecessary advisories."}
             loading={loading}
             error={error}
             empty={xgbCurve.length === 0}

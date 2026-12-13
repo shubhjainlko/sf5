@@ -19,7 +19,9 @@ from app.schemas import Health
 from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CORS = "http://localhost:5173,http://127.0.0.1:5173"
+DEFAULT_CORS = ",".join(
+    f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 5174, 4173)
+)
 DEFAULT_CLASSIFIER_RELEASE = ROOT / "registry/releases/phase4d.json"
 LOGGER = logging.getLogger(__name__)
 
@@ -98,10 +100,13 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
     def health(backend: Backend):
         models_ready = bool(backend.available_horizons)
         audit_ready = backend.audit is not None
-        return {"status": "ok" if models_ready and audit_ready else "degraded",
+        return {"status": "ok" if set(backend.available_horizons) == {48, 72, 96, 120}
+                and audit_ready and backend.classifier_release_status != "fallback" else "degraded",
                 "model_status": "ready" if models_ready else "unavailable",
                 "available_horizons": backend.available_horizons,
-                "audit_status": "ready" if audit_ready else "unavailable"}
+                "audit_status": "ready" if audit_ready else "unavailable",
+                "leadtime_available": backend.leadtime_artifact is not None,
+                "selective_operating_point_available": backend.selective_predictor is not None}
 
     application.include_router(router)
     application.add_api_route("/api/policies", router.routes[-11].endpoint, methods=["GET"], include_in_schema=False)

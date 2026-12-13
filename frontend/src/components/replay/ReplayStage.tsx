@@ -510,7 +510,6 @@ export function ReplayStage({
   const revealedOutcome = useReplayStore((s) => s.revealedOutcome);
   const stepClock = useReplayStore((s) => s.stepClock);
   const setLiveReadout = useReplayStore((s) => s.setLiveReadout);
-  const revealFinalOutcome = useReplayStore((s) => s.revealFinalOutcome);
 
   const webglSupported = useMemo(() => isWebGLSupported(), []);
   const [webglLost, setWebglLost] = useState(false);
@@ -562,19 +561,6 @@ export function ReplayStage({
       window.cancelAnimationFrame(rafId);
     };
   }, [playing, tabHidden, stepClock]);
-
-  // Auto-reveal post-cutoff outcome when non-fragile playback reaches TCA (post-48h hidden pre-TCA)
-  useEffect(() => {
-    if (
-      playing &&
-      payload &&
-      !revealedOutcome &&
-      !payload.prediction.review_flag &&
-      tDays <= 0.05
-    ) {
-      void revealFinalOutcome();
-    }
-  }, [playing, payload, revealedOutcome, tDays, revealFinalOutcome]);
 
   // Dev-only FPS pill sampler
   useEffect(() => {

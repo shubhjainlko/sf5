@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { formatApiErrorMessage } from "../api/errors";
+import { useBackendHealthQuery } from "../api/queries";
 import { AlertTriangle, RefreshCw, ShieldQuestion } from "lucide-react";
 import { fetchSelectiveCurve, fitSelectiveOperatingPoint } from "../api/client";
 import { ChartFrame, type ChartTableData } from "../components/analytics/ChartFrame";
 import { usePolicy } from "../context/PolicyContext";
 import { useTheme } from "../context/ThemeContext";
-import type { SelectiveCurveResponse, SelectiveOperatingPointResponse } from "../types/api";
 
 interface SelectiveViewProps {
   apiOnline: boolean;
@@ -23,41 +25,32 @@ export function SelectiveView({ apiOnline, isMockMode }: SelectiveViewProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
-  const [curveData, setCurveData] = useState<SelectiveCurveResponse | null>(null);
-  const [opPoint, setOpPoint] = useState<SelectiveOperatingPointResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [coveragePct, setCoveragePct] = useState<number>(80);
-  const [maxEscPct, setMaxEscPct] = useState<number>(20);
-
-  const loadSelective = useCallback(async () => {
-    if (!apiOnline || isMockMode) {
-      setCurveData(null);
-      setOpPoint(null);
-      setError("Selective risk-coverage requires a live SQLite-backed backend.");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const [cRes, oRes] = await Promise.all([
-        fetchSelectiveCurve(activePolicyId),
-        fitSelectiveOperatingPoint({ policy_id: activePolicyId, max_escalation_rate: maxEscPct / 100 }),
-      ]);
-      setCurveData(cRes);
-      setOpPoint(oRes);
-    } catch (err) {
-      setCurveData(null);
-      setOpPoint(null);
-      setError(err instanceof Error ? err.message : "Failed to load selective risk-coverage.");
-    } finally {
-      setLoading(false);
-    }
-  }, [activePolicyId, maxEscPct, apiOnline, isMockMode]);
-
-  useEffect(() => {
-    void loadSelective();
-  }, [loadSelective]);
+  const [coveragePct, setCoveragePct] = useState(80);
+  const [maxEscPct, setMaxEscPct] = useState(20);
+  const enabled = apiOnline && !isMockMode;
+  const health = useBackendHealthQuery();
+  const canFit = enabled && health.data?.selective_operating_point_available !== false;
+  const curve = useQuery({
+    queryKey: ["selective-curve", activePolicyId],
+    queryFn: () => fetchSelectiveCurve(activePolicyId),
+    enabled,
+  });
+  const operatingPoint = useQuery({
+    queryKey: ["selective-operating-point", activePolicyId, maxEscPct],
+    queryFn: () => fitSelectiveOperatingPoint({ policy_id: activePolicyId, max_escalation_rate: maxEscPct / 100 }),
+    enabled: canFit,
+    retry: false,
+  });
+  const curveData = curve.data ?? null;
+  const opPoint = operatingPoint.data;
+  const loading = curve.isFetching;
+  const error = curve.error ? formatApiErrorMessage(curve.error)
+    : !enabled ? "Selective risk-coverage requires a live SQLite-backed backend." : null;
+  const loadSelective = () => {
+    if (!enabled) return;
+    void curve.refetch();
+    if (canFit) void operatingPoint.refetch();
+  };
 
   const oursPts = curveData?.ours_curve ?? [];
   const basePts = curveData?.baseline_curve ?? [];
@@ -139,7 +132,7 @@ export function SelectiveView({ apiOnline, isMockMode }: SelectiveViewProps) {
         </button>
       </div>
 
-      {curveData && !curveData.improvement_observed && (
+      {curveData && (!curveData.improvement_observed || health.data?.selective_operating_point_available === false) && (
         <div
           role="status"
           data-testid="selective-honesty-banner"
@@ -147,7 +140,7 @@ export function SelectiveView({ apiOnline, isMockMode }: SelectiveViewProps) {
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309] dark:text-[#F2A93B]" aria-hidden="true" />
           <div>
-            <strong>Honesty disclosure:</strong> No improvement observed on this split — {curveData.honesty_note}
+            {curveData.honesty_note}
           </div>
         </div>
       )}
@@ -208,7 +201,11 @@ export function SelectiveView({ apiOnline, isMockMode }: SelectiveViewProps) {
                 </div>
               </div>
             ) : (
-              <div className="mt-2 text-secondary">Not enough data</div>
+              <div className="mt-2 text-secondary" role={operatingPoint.error ? "status" : undefined}>
+                {!canFit ? "Selective error predictor artifact is unavailable."
+                  : operatingPoint.error ? formatApiErrorMessage(operatingPoint.error)
+                  : operatingPoint.isFetching ? "Fitting on validation data..." : "Not enough data"}
+              </div>
             )}
           </div>
         </div>

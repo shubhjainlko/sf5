@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Clock, ShieldCheck } from "lucide-react";
 import { fetchEventLeadTime } from "../../api/client";
+import { useBackendHealthQuery } from "../../api/queries";
 import { useLiteMode } from "../../context/LiteModeContext";
 import type { EventLeadTimeResponse } from "../../types/api";
 
@@ -19,11 +20,13 @@ export function DecisionRibbon({
   activeDaysToTca = null,
 }: DecisionRibbonProps) {
   const { motionReduced } = useLiteMode();
+  const health = useBackendHealthQuery();
+  const canLoad = apiOnline && health.isSuccess && health.data.leadtime_available !== false && !isMockMode;
   const [data, setData] = useState<EventLeadTimeResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!eventId || !apiOnline || isMockMode) {
+    if (!eventId || !canLoad) {
       setData(null);
       return;
     }
@@ -48,9 +51,9 @@ export function DecisionRibbon({
     return () => {
       cancelled = true;
     };
-  }, [eventId, apiOnline, isMockMode]);
+  }, [eventId, canLoad]);
 
-  if (!apiOnline || isMockMode || (!loading && !data)) {
+  if (!canLoad || (!loading && !data)) {
     return null;
   }
 

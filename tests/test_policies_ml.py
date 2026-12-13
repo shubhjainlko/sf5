@@ -92,14 +92,15 @@ def test_fit_xgb_for_threshold_uses_train_and_val_only_and_handles_low_positives
 
 
 def test_zero_test_positives_returns_insufficient_positives(tmp_path: Path) -> None:
-    import joblib
+    from app.service import OrbitGuard
 
-    bundle = joblib.load("registry/models/orbitguard.joblib")
+    backend = OrbitGuard(Path("registry/models/orbitguard.joblib"), tmp_path / "audit.sqlite")
+    bundle = backend.ready()
     nasa = resolve_policy("nasa_cara")
     result = evaluate_policy_on_test(
         bundle=bundle,
         policy=nasa,
-        policy_artifact=None,
+        policy_artifact={"residual_bins": backend.policy_validation_residuals()},
         cost_ratio=20.0,
         model_version="test-ver",
         data_hash="test-hash",

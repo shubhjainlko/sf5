@@ -42,8 +42,9 @@ function downloadTextFile(filename: string, content: string, mimeType: string) {
 }
 
 function escapeCsvCell(value: string | number): string {
-  const s = String(value);
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+  const literal = String(value);
+  const s = typeof value === "string" && /^\s*[=+@-]/.test(value) ? `'${literal}` : literal;
+  if (s.includes(",") || s.includes('"') || /[\r\n]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }
   return s;
@@ -434,7 +435,7 @@ export function AuditLogView({
                           className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface px-2.5 py-1 text-xs font-semibold text-[#0F766E] dark:text-[#2BB3A8]"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{verified ? "Verified SHA-256" : "Verify hash"}</span>
+                          <span>{verified ? "Valid SHA-256 format" : "Check hash format"}</span>
                         </button>
                       </div>
                     </article>
@@ -566,9 +567,9 @@ export function AuditLogView({
                                   <span>
                                     {verified
                                       ? verified.validFormat
-                                        ? "Verified"
+                                        ? "Valid format"
                                         : "Non-canonical"
-                                      : "Verify hash"}
+                                      : "Check hash format"}
                                   </span>
                                 </button>
                               </div>
@@ -588,7 +589,8 @@ export function AuditLogView({
                                   <div>
                                     <span className="block text-secondary">Threshold / Ratio</span>
                                     <span className="font-mono text-ink">
-                                      {(entry.decision_threshold * 100).toFixed(1)}% ({entry.cost_ratio}:1)
+                                      {entry.decision_threshold === null ? "Unavailable" : `${(entry.decision_threshold * 100).toFixed(1)}%`}
+                                      {entry.cost_ratio !== null && ` (${entry.cost_ratio}:1)`}
                                     </span>
                                   </div>
                                   <div>
@@ -670,10 +672,10 @@ export function AuditLogView({
                           {cdm.risk.toFixed(2)}
                         </td>
                         <td className="px-3.5 py-2.5 tabular-nums text-secondary">
-                          {cdm.miss_distance.toFixed(1)}
+                          {cdm.miss_distance?.toFixed(1) ?? "Unavailable"}
                         </td>
                         <td className="px-3.5 py-2.5 tabular-nums text-secondary">
-                          {cdm.relative_speed.toFixed(0)}
+                          {cdm.relative_speed?.toFixed(0) ?? "Unavailable"}
                         </td>
                         <td className="px-3.5 py-2.5 tabular-nums text-secondary">
                           {cdm.mahalanobis_distance.toFixed(2)}
@@ -738,10 +740,10 @@ export function AuditLogView({
                         {formatRangeCi(row.recall_ci)}
                       </td>
                       <td className="px-3 py-2.5 tabular-nums text-secondary">
-                        {row.pr_auc.toFixed(3)}
+                        {row.pr_auc?.toFixed(3) ?? "Unavailable"}
                       </td>
                       <td className="px-3 py-2.5 tabular-nums text-secondary">
-                        {row.brier.toFixed(3)}
+                        {row.brier?.toFixed(3) ?? "Unavailable"}
                       </td>
                       <td className="px-3 py-2.5 tabular-nums text-secondary">
                         {row.esa_kelvins_score.toFixed(3)}
