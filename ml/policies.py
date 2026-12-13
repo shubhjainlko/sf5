@@ -24,7 +24,7 @@ from ml.evaluation import (
     vectorized_pr_auc,
 )
 from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, extract_features
-from ml.inference import CALIBRATION_EPSILON, logit, risk_estimates
+from ml.inference import CALIBRATION_EPSILON, calibrated_scores, logit, risk_estimates
 from ml.training import pipeline
 
 DEFAULT_POLICIES_PATH = ROOT / "config" / "policies.yaml"
@@ -325,6 +325,11 @@ def _score_classifier_or_residual(
         probs = artifact["calibrator"].predict_proba(logit(raw).reshape(-1, 1))[:, 1]
         return np.clip(probs, CALIBRATION_EPSILON, 1.0 - CALIBRATION_EPSILON), "calibrated_classifier"
 
+    if threshold_log10 == base_48.get("risk_threshold"):
+        scores, _ = calibrated_scores(base_48, frame[base_48["features"]])
+        return scores, "calibrated_classifier"
+    if not residual_bins:
+        raise ValueError("Verified validation residuals are required for this risk threshold.")
     y_hat = risk_estimates(base_48, frame[base_48["features"]])[base_48["risk_model"]]
     cdm_counts = frame["cdm_count"].to_numpy(dtype=float) if "cdm_count" in frame else None
     return residual_cdf_exceedance(y_hat, threshold_log10, residual_bins, cdm_counts), "regression_based_estimate"
@@ -342,7 +347,7 @@ def predict_policy_for_event(
     """Compute policy-aware probability, decision, and tier for one held-out event."""
     extracted = extract_features(rows, 48, DEFAULT_RISK_THRESHOLD)
     frame = pd.DataFrame([extracted.values], columns=base_48["features"], dtype=float)
-    residual_bins = (policy_artifact or {}).get("residual_bins") or {"global": np.array([-0.5, 0.0, 0.5])}
+    residual_bins = (policy_artifact or {}).get("residual_bins") or {}
 
     p_high_arr, mode = _score_classifier_or_residual(
         policy_artifact if not policy["allow_custom_threshold"] else None,
@@ -505,6 +510,19 @@ def _summarize_policy_predictions(
     }
 
 
+def held_out_catalog_frame(bundle: dict[str, Any]) -> tuple[list[str], pd.DataFrame, np.ndarray]:
+    catalog = bundle["catalog"]
+    event_ids = sorted(catalog)
+    frame = bundle.get("_catalog_features_48")
+    if frame is None:
+        rows = [extract_features(catalog[event_id], 48, DEFAULT_RISK_THRESHOLD).values for event_id in event_ids]
+        frame = pd.DataFrame(rows, columns=bundle["models"][48]["features"], dtype=float)
+    else:
+        frame = frame.loc[event_ids].reset_index(drop=True)
+    targets = np.asarray([bundle["outcomes"][event_id]["final_risk_log10"] for event_id in event_ids], dtype=float)
+    return event_ids, frame, targets
+
+
 def evaluate_policy_on_test(
     *,
     bundle: dict[str, Any],
@@ -518,23 +536,12 @@ def evaluate_policy_on_test(
 ) -> dict[str, Any]:
     """Evaluate baseline vs model on the held-out test catalog under a given policy."""
     base_48 = bundle["models"][48]
-    catalog = bundle["catalog"]
-    outcomes = bundle["outcomes"]
-
-    event_ids = sorted(catalog.keys())
-    rows_list: list[dict[str, float]] = []
-    y_final: list[float] = []
-    for eid in event_ids:
-        extracted = extract_features(catalog[eid], 48, DEFAULT_RISK_THRESHOLD)
-        rows_list.append(extracted.values)
-        y_final.append(float(outcomes[eid]["final_risk_log10"]))
-
-    frame = pd.DataFrame(rows_list, columns=base_48["features"], dtype=float)
-    y_true = np.asarray(y_final, dtype=float) >= policy["red_log10"]
+    _, frame, y_final = held_out_catalog_frame(bundle)
+    y_true = y_final >= policy["red_log10"]
     n_events = len(y_true)
     n_positive = int(y_true.sum())
 
-    residual_bins = (policy_artifact or {}).get("residual_bins") or {"global": np.array([-0.5, 0.0, 0.5])}
+    residual_bins = (policy_artifact or {}).get("residual_bins") or {}
     model_scores, mode = _score_classifier_or_residual(
         policy_artifact if not policy["allow_custom_threshold"] else None,
         base_48,

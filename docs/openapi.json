@@ -156,6 +156,44 @@
               "default": 25,
               "title": "Limit"
             }
+          },
+          {
+            "name": "advisory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "manoeuvre",
+                    "no_manoeuvre"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Advisory"
+            }
+          },
+          {
+            "name": "decision_threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision Threshold"
+            }
           }
         ],
         "responses": {
@@ -252,24 +290,6 @@
               "type": "boolean",
               "default": true,
               "title": "Include Explanation"
-            }
-          },
-          {
-            "name": "cost_ratio",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 1000000.0,
-                  "exclusiveMinimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cost Ratio"
             }
           }
         ],
@@ -2966,67 +2986,6 @@
           }
         }
       }
-    },
-    "/api/v1/evaluate": {
-      "get": {
-        "tags": [
-          "Benchmark"
-        ],
-        "summary": "Evaluate Endpoint",
-        "operationId": "evaluate_endpoint_api_v1_evaluate_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EvaluateResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Unknown held-out event or audit record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request or insufficient eligible history",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Requested models, data or audit storage unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -3152,6 +3111,65 @@
               120
             ],
             "title": "Horizon Hours"
+          },
+          "dangerous_event_probability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dangerous Event Probability"
+          },
+          "predicted_final_risk_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Final Risk Log10"
+          },
+          "decision_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Threshold"
+          },
+          "miss_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miss Cost"
+          },
+          "unnecessary_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unnecessary Cost"
           },
           "source": {
             "type": "string",
@@ -3617,58 +3635,6 @@
             ],
             "title": "C Span"
           },
-          "t_actual_od_span": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "T Actual Od Span"
-          },
-          "c_actual_od_span": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "C Actual Od Span"
-          },
-          "t_obs_available": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "T Obs Available"
-          },
-          "c_obs_available": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "C Obs Available"
-          },
           "t_obs_used": {
             "anyOf": [
               {
@@ -3720,32 +3686,6 @@
               }
             ],
             "title": "C Rcs Estimate"
-          },
-          "F10": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "F10"
-          },
-          "AP": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1000000000000.0,
-                "minimum": -1000000000000.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ap"
           },
           "c_object_type": {
             "anyOf": [
@@ -4237,43 +4177,6 @@
         ],
         "title": "DataQuality"
       },
-      "DemoPresets": {
-        "properties": {
-          "low_risk": {
-            "type": "string",
-            "title": "Low Risk"
-          },
-          "rising_risk": {
-            "type": "string",
-            "title": "Rising Risk"
-          },
-          "fragile": {
-            "type": "string",
-            "title": "Fragile"
-          },
-          "sources": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sources"
-          }
-        },
-        "type": "object",
-        "required": [
-          "low_risk",
-          "rising_risk",
-          "fragile"
-        ],
-        "title": "DemoPresets"
-      },
       "DevelopmentReviewAnalysis": {
         "properties": {
           "review_rules": {
@@ -4366,678 +4269,6 @@
           "text"
         ],
         "title": "EscalationReason"
-      },
-      "EvaluateBootstrapCI": {
-        "properties": {
-          "estimate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Estimate"
-          },
-          "ci_95": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ci 95"
-          }
-        },
-        "type": "object",
-        "title": "EvaluateBootstrapCI"
-      },
-      "EvaluateModelMetrics": {
-        "properties": {
-          "model_label": {
-            "type": "string",
-            "title": "Model Label"
-          },
-          "n_events": {
-            "type": "integer",
-            "title": "N Events"
-          },
-          "n_pos": {
-            "type": "integer",
-            "title": "N Pos"
-          },
-          "low_positive_warning": {
-            "type": "boolean",
-            "title": "Low Positive Warning"
-          },
-          "missed_threats": {
-            "type": "integer",
-            "title": "Missed Threats"
-          },
-          "unnecessary_burns": {
-            "type": "integer",
-            "title": "Unnecessary Burns"
-          },
-          "recall": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recall"
-          },
-          "precision": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Precision"
-          },
-          "pr_auc": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pr Auc"
-          },
-          "f2": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "F2"
-          },
-          "brier_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Brier Score"
-          },
-          "ece": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ece"
-          },
-          "mse_hr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mse Hr"
-          },
-          "rmse": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rmse"
-          },
-          "kelvins_loss_L": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kelvins Loss L"
-          },
-          "ci_95": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/EvaluateBootstrapCI"
-            },
-            "type": "object",
-            "title": "Ci 95"
-          },
-          "empirical_90_coverage_active": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Empirical 90 Coverage Active"
-          },
-          "empirical_90_coverage_unclipped": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Empirical 90 Coverage Unclipped"
-          },
-          "residual_q05": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Residual Q05"
-          },
-          "residual_q95": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Residual Q95"
-          }
-        },
-        "type": "object",
-        "required": [
-          "model_label",
-          "n_events",
-          "n_pos",
-          "low_positive_warning",
-          "missed_threats",
-          "unnecessary_burns",
-          "ci_95"
-        ],
-        "title": "EvaluateModelMetrics"
-      },
-      "EvaluateMultiTierPolicyRow": {
-        "properties": {
-          "policy_name": {
-            "type": "string",
-            "title": "Policy Name"
-          },
-          "threshold_log10": {
-            "type": "number",
-            "title": "Threshold Log10"
-          },
-          "n_events": {
-            "type": "integer",
-            "title": "N Events"
-          },
-          "n_pos": {
-            "type": "integer",
-            "title": "N Pos"
-          },
-          "low_positive_warning": {
-            "type": "boolean",
-            "title": "Low Positive Warning"
-          },
-          "missed_threats": {
-            "type": "integer",
-            "title": "Missed Threats"
-          },
-          "unnecessary_burns": {
-            "type": "integer",
-            "title": "Unnecessary Burns"
-          },
-          "recall": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recall"
-          },
-          "precision": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Precision"
-          }
-        },
-        "type": "object",
-        "required": [
-          "policy_name",
-          "threshold_log10",
-          "n_events",
-          "n_pos",
-          "low_positive_warning",
-          "missed_threats",
-          "unnecessary_burns"
-        ],
-        "title": "EvaluateMultiTierPolicyRow"
-      },
-      "EvaluateResponse": {
-        "properties": {
-          "run_id": {
-            "type": "string",
-            "title": "Run Id"
-          },
-          "evaluated_at_utc": {
-            "type": "string",
-            "title": "Evaluated At Utc"
-          },
-          "created_at_utc": {
-            "type": "string",
-            "title": "Created At Utc"
-          },
-          "split_name": {
-            "type": "string",
-            "title": "Split Name"
-          },
-          "model_version": {
-            "type": "string",
-            "title": "Model Version"
-          },
-          "dataset_sha256": {
-            "type": "string",
-            "title": "Dataset Sha256"
-          },
-          "dataset_label": {
-            "type": "string",
-            "title": "Dataset Label"
-          },
-          "is_synthetic": {
-            "type": "boolean",
-            "title": "Is Synthetic"
-          },
-          "n_events_total": {
-            "type": "integer",
-            "title": "N Events Total"
-          },
-          "n_events_eligible": {
-            "type": "integer",
-            "title": "N Events Eligible"
-          },
-          "n_events": {
-            "type": "integer",
-            "title": "N Events"
-          },
-          "n_pos": {
-            "type": "integer",
-            "title": "N Pos"
-          },
-          "low_positive_warning": {
-            "type": "boolean",
-            "title": "Low Positive Warning"
-          },
-          "bootstrap_resamples": {
-            "type": "integer",
-            "title": "Bootstrap Resamples"
-          },
-          "bootstrap_seed": {
-            "type": "integer",
-            "title": "Bootstrap Seed"
-          },
-          "cost_ratio": {
-            "type": "number",
-            "title": "Cost Ratio"
-          },
-          "decision_threshold": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Decision Threshold"
-          },
-          "eligibility_filter": {
-            "type": "string",
-            "title": "Eligibility Filter"
-          },
-          "calibration_method": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Calibration Method"
-          },
-          "calibration_diagnostics": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Calibration Diagnostics"
-          },
-          "models": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/EvaluateModelMetrics"
-            },
-            "type": "object",
-            "title": "Models"
-          },
-          "lomo_summary": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/JsonValue"
-            },
-            "type": "object",
-            "title": "Lomo Summary"
-          },
-          "stability_lab_audit": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/JsonValue"
-            },
-            "type": "object",
-            "title": "Stability Lab Audit"
-          },
-          "multi_tier_policies": {
-            "items": {
-              "$ref": "#/components/schemas/EvaluateMultiTierPolicyRow"
-            },
-            "type": "array",
-            "title": "Multi Tier Policies"
-          },
-          "selective_risk_coverage": {
-            "$ref": "#/components/schemas/EvaluateSelectiveSummary"
-          },
-          "analyst_workload": {
-            "$ref": "#/components/schemas/EvaluateWorkloadSummary"
-          },
-          "advisory_notice": {
-            "type": "string",
-            "title": "Advisory Notice",
-            "default": "Recommendation only. An operator approves every action."
-          },
-          "dataset_caveats": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Dataset Caveats"
-          }
-        },
-        "type": "object",
-        "required": [
-          "run_id",
-          "evaluated_at_utc",
-          "created_at_utc",
-          "split_name",
-          "model_version",
-          "dataset_sha256",
-          "dataset_label",
-          "is_synthetic",
-          "n_events_total",
-          "n_events_eligible",
-          "n_events",
-          "n_pos",
-          "low_positive_warning",
-          "bootstrap_resamples",
-          "bootstrap_seed",
-          "cost_ratio",
-          "decision_threshold",
-          "eligibility_filter",
-          "models",
-          "lomo_summary",
-          "stability_lab_audit",
-          "multi_tier_policies",
-          "selective_risk_coverage",
-          "analyst_workload",
-          "dataset_caveats"
-        ],
-        "title": "EvaluateResponse"
-      },
-      "EvaluateSelectivePoint": {
-        "properties": {
-          "coverage": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Coverage"
-          },
-          "auto_decided": {
-            "type": "integer",
-            "title": "Auto Decided"
-          },
-          "escalated": {
-            "type": "integer",
-            "title": "Escalated"
-          },
-          "selective_risk": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Selective Risk"
-          },
-          "missed_threat_rate": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Missed Threat Rate"
-          }
-        },
-        "type": "object",
-        "required": [
-          "coverage",
-          "auto_decided",
-          "escalated"
-        ],
-        "title": "EvaluateSelectivePoint"
-      },
-      "EvaluateSelectiveSummary": {
-        "properties": {
-          "n_events": {
-            "type": "integer",
-            "title": "N Events"
-          },
-          "retained_count": {
-            "type": "integer",
-            "title": "Retained Count"
-          },
-          "coverage": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Coverage"
-          },
-          "selective_risk": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Selective Risk"
-          },
-          "aurc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Aurc"
-          },
-          "baseline_aurc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Baseline Aurc"
-          },
-          "trust_cutoff": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Trust Cutoff"
-          },
-          "curve": {
-            "items": {
-              "$ref": "#/components/schemas/EvaluateSelectivePoint"
-            },
-            "type": "array",
-            "title": "Curve"
-          }
-        },
-        "type": "object",
-        "required": [
-          "n_events",
-          "retained_count",
-          "trust_cutoff",
-          "curve"
-        ],
-        "title": "EvaluateSelectiveSummary"
-      },
-      "EvaluateWorkloadSummary": {
-        "properties": {
-          "n_events": {
-            "type": "integer",
-            "title": "N Events"
-          },
-          "n_pos": {
-            "type": "integer",
-            "title": "N Pos"
-          },
-          "auto_cleared_count": {
-            "type": "integer",
-            "title": "Auto Cleared Count"
-          },
-          "human_review_count": {
-            "type": "integer",
-            "title": "Human Review Count"
-          },
-          "auto_cleared_pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Auto Cleared Pct"
-          },
-          "human_review_pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Human Review Pct"
-          },
-          "threats_caught_or_escalated_pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Threats Caught Or Escalated Pct"
-          }
-        },
-        "type": "object",
-        "required": [
-          "n_events",
-          "n_pos",
-          "auto_cleared_count",
-          "human_review_count"
-        ],
-        "title": "EvaluateWorkloadSummary"
       },
       "EventForecast": {
         "properties": {
@@ -5148,6 +4379,17 @@
               }
             ],
             "title": "Priority Score"
+          },
+          "predicted_final_risk_log10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Final Risk Log10"
           }
         },
         "type": "object",
@@ -5227,22 +4469,23 @@
             "type": "integer",
             "title": "Limit"
           },
-          "demo_presets": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DemoPresets"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/EventItem"
             },
             "type": "array",
             "title": "Items"
+          },
+          "advisory_manoeuvre_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advisory Manoeuvre Count"
           }
         },
         "type": "object",
@@ -5797,25 +5040,13 @@
             ],
             "title": "Audit Status"
           },
-          "dataset_label": {
-            "type": "string",
-            "title": "Dataset Label",
-            "default": "Unavailable"
-          },
-          "is_synthetic": {
+          "leadtime_available": {
             "type": "boolean",
-            "title": "Is Synthetic",
-            "default": false
+            "title": "Leadtime Available"
           },
-          "events_total": {
-            "type": "integer",
-            "title": "Events Total",
-            "default": 0
-          },
-          "eligible_events_total": {
-            "type": "integer",
-            "title": "Eligible Events Total",
-            "default": 0
+          "selective_operating_point_available": {
+            "type": "boolean",
+            "title": "Selective Operating Point Available"
           }
         },
         "type": "object",
@@ -5823,7 +5054,9 @@
           "status",
           "model_status",
           "available_horizons",
-          "audit_status"
+          "audit_status",
+          "leadtime_available",
+          "selective_operating_point_available"
         ],
         "title": "Health"
       },
@@ -6790,13 +6023,6 @@
             "type": "string",
             "const": "final_recorded_cdm_risk",
             "title": "Target"
-          },
-          "post_cutoff_cdms": {
-            "items": {
-              "$ref": "#/components/schemas/RiskObservation"
-            },
-            "type": "array",
-            "title": "Post Cutoff Cdms"
           }
         },
         "type": "object",
@@ -7459,104 +6685,6 @@
           },
           "review": {
             "$ref": "#/components/schemas/PredictionReview"
-          },
-          "review_flag": {
-            "type": "boolean",
-            "title": "Review Flag",
-            "default": false
-          },
-          "stability_label": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "FIRM",
-                  "BORDERLINE",
-                  "FRAGILE"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stability Label"
-          },
-          "confidence_band": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "HIGH",
-                  "MEDIUM",
-                  "LOW"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidence Band"
-          },
-          "confidence_demoted": {
-            "type": "boolean",
-            "title": "Confidence Demoted",
-            "default": false
-          },
-          "telemetry_quality": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TelemetryQuality"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "trust": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 1.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Trust"
-          },
-          "outcome": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MANOEUVRE",
-                  "NO_MANOEUVRE",
-                  "ESCALATE"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Outcome"
-          },
-          "reasons": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reasons"
           }
         },
         "type": "object",
@@ -8700,107 +7828,6 @@
             "type": "integer",
             "title": "Agreeing Scenarios"
           },
-          "kept_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kept Count"
-          },
-          "total_scenarios": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total Scenarios"
-          },
-          "stability_label": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "FIRM",
-                  "BORDERLINE",
-                  "FRAGILE"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stability Label"
-          },
-          "review_cutoff": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Review Cutoff",
-            "default": 0.8
-          },
-          "insufficient_history": {
-            "type": "boolean",
-            "title": "Insufficient History",
-            "default": false
-          },
-          "review_flag": {
-            "type": "boolean",
-            "title": "Review Flag",
-            "default": false
-          },
-          "confidence_band": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "HIGH",
-                  "MEDIUM",
-                  "LOW"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidence Band"
-          },
-          "confidence_demoted": {
-            "type": "boolean",
-            "title": "Confidence Demoted",
-            "default": false
-          },
-          "summary_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary Text"
-          },
-          "cross_model_agreement": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cross Model Agreement"
-          },
           "minimum_valid_scenarios": {
             "type": "integer",
             "title": "Minimum Valid Scenarios"
@@ -8868,20 +7895,6 @@
             },
             "type": "array",
             "title": "Observation Scenarios"
-          },
-          "scenarios": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ObservationScenario"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scenarios"
           },
           "cost_policy_scenarios": {
             "items": {
@@ -9028,107 +8041,6 @@
             "type": "integer",
             "title": "Agreeing Scenarios"
           },
-          "kept_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kept Count"
-          },
-          "total_scenarios": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total Scenarios"
-          },
-          "stability_label": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "FIRM",
-                  "BORDERLINE",
-                  "FRAGILE"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stability Label"
-          },
-          "review_cutoff": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Review Cutoff",
-            "default": 0.8
-          },
-          "insufficient_history": {
-            "type": "boolean",
-            "title": "Insufficient History",
-            "default": false
-          },
-          "review_flag": {
-            "type": "boolean",
-            "title": "Review Flag",
-            "default": false
-          },
-          "confidence_band": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "HIGH",
-                  "MEDIUM",
-                  "LOW"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confidence Band"
-          },
-          "confidence_demoted": {
-            "type": "boolean",
-            "title": "Confidence Demoted",
-            "default": false
-          },
-          "summary_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary Text"
-          },
-          "cross_model_agreement": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "$ref": "#/components/schemas/JsonValue"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cross Model Agreement"
-          },
           "minimum_valid_scenarios": {
             "type": "integer",
             "title": "Minimum Valid Scenarios"
@@ -9159,40 +8071,6 @@
           "review_reasons"
         ],
         "title": "StabilitySummary"
-      },
-      "TelemetryQuality": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ROBUST",
-              "DILUTION_WATCH",
-              "SPARSE_OD"
-            ],
-            "title": "Status"
-          },
-          "deferral_reason": {
-            "type": "string",
-            "enum": [
-              "NONE",
-              "EVIDENCE_INSUFFICIENCY",
-              "DECISION_FRAGILITY",
-              "BOTH"
-            ],
-            "title": "Deferral Reason"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "deferral_reason",
-          "note"
-        ],
-        "title": "TelemetryQuality"
       },
       "WorkloadGainCurveResponse": {
         "properties": {

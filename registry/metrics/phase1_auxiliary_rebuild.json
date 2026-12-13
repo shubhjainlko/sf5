@@ -1,0 +1,878 @@
+{
+  "provenance": {
+    "source_revision": "0a29963a37221e445919184eca0353b1bf5a4e5f",
+    "source_sha256": {
+      "ml/data.py": "866ffbf26e01848d0af3097ff54cfbcb8cefce304dd8a1381326a97ac1b06929",
+      "ml/features.py": "ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682",
+      "ml/selective.py": "afcdf785fb4cec583084583d07bfd81d9c1fe2d45afaec4e658849994ac25238",
+      "ml/leadtime.py": "3a35e8ef2f14147aa647ee8415f94d17c49954abfd4db8f39712c823fd31679c",
+      "app/model_release.py": "306cd6cc3495e491bf664628996b9970c1f7693f1e298457126b9e7405ff6197"
+    },
+    "staging_recipe_sha256": "2a2340c31a41a15342b1c7b70887a6d7256581fb869fd934cab4258b0d64db8f",
+    "phase4d_active_version": "og-phase4c-6bcce1e51daf-48h",
+    "phase4d_frozen_threshold": 0.06099217107438958,
+    "phase4d_base_bundle_versions": {
+      "48": "og-phase4c-6bcce1e51daf-48h",
+      "72": "og-2e70d0fd4733-72h",
+      "96": "og-2e70d0fd4733-96h",
+      "120": "og-2e70d0fd4733-120h"
+    },
+    "protected_sha256": {
+      "registry/models/orbitguard.joblib": "0ce3b00795d04ee290b149325cabc730323013f8d9e5d004f2909b4bf9a95f2b",
+      "ml/features.py": "ea89fc34a963780b87654fec0d53dc3dba97f048d21e7eeadca07fd2ef78b682",
+      "registry/models/rollback/orbitguard.pre-phase4d.joblib": "0ce3b00795d04ee290b149325cabc730323013f8d9e5d004f2909b4bf9a95f2b",
+      "registry/models/releases/phase4d/final_candidate_48h.joblib": "6bcce1e51daff4ce5f9962ad6b6c8cfd79eb0a05e3e349a1ed546287a9484ad5",
+      "registry/models/releases/phase4d/locked_evaluation_protocol.json": "ae23af53e73259e37542286d6ff01e1c985a5fefaf708a9f211302a0133c870e",
+      "registry/models/releases/phase4d/locked_evaluation_benchmark.json": "ce908c75c24372fcf536b1fa16033da79f98fc92da32c6206c667b0e71e3e244",
+      "registry/models/releases/phase4d/paired_uncertainty.json": "502de173eb4a0124eb424a9c3764887e8e052fdc89da92b8de7a1ae2e5672a49",
+      "registry/models/releases/phase4d/second_seed_development_oof.csv.gz": "52de1b09b1c78449b9a291be82639dc172496d93c4803d0996580064f25d5159",
+      "registry/releases/phase4d.json": "6db310551e4802627aafe08c866b714184f92a59181f1a6a39ba70c998649516",
+      "registry/metrics/split_manifest.json": "8b50015f0c6eb8f8749b8c57b1570ba27dfc95cd61a80dc1065a4474344de5b7",
+      "registry/metrics/phase2_split_manifest.json": "19b20b1e6f7819e8a823d55f2e5bfc5cf0d2cf5ebbb083a9d22b9d02f7141f12",
+      "data/raw/train_data.zip": "68362fe5629cc80f17291f2d73f733bf4e922675e37b91a8ee79afadb46f3edc",
+      "data/processed/features_68362fe5629c_ea89fc34a963_48h_-6.joblib": "5c90630a9ed794e652f55a4f823b7b73ec4566ab04644414d0bc9748f130e039",
+      "data/processed/features_68362fe5629c_ea89fc34a963_72h_-6.joblib": "ccdddf11bbd79c98563b7ef010ab5c383d3b09e2d5b4cf4474e149976f751cd6",
+      "data/processed/features_68362fe5629c_ea89fc34a963_96h_-6.joblib": "5705f06ef1b0a6ca90ffe29942f81844d7145114883aa3a3030f435c7b3c71f7",
+      "data/processed/features_68362fe5629c_ea89fc34a963_120h_-6.joblib": "2c8f5a2678734f3a8620602cf6731a904b6025a9fbc94fe8877fd727e37bec26"
+    },
+    "python": "3.14.0",
+    "packages": {
+      "catboost": "1.2.10",
+      "joblib": "1.6.0",
+      "lightgbm": "4.7.0",
+      "numpy": "2.5.5",
+      "pandas": "3.0.6",
+      "scikit-learn": "1.10.0",
+      "xgboost": "3.4.1"
+    },
+    "split": {
+      "counts": {
+        "train": 6568,
+        "validation": 1791,
+        "calibration": 1791,
+        "test": 1792
+      },
+      "selective_validation_event_count": 459,
+      "selective_validation_ids_sha256": "747d4a5efdb74053a7e6bdd04b06ed2683cbccb2fdf12723efb3bcc1e7b23b52",
+      "selective_excluded_phase4d_validation_events": 1332,
+      "lead_time_stacked_rows": {
+        "train": 28453,
+        "validation": 7666,
+        "calibration": 7663
+      }
+    },
+    "cache_reuse": {
+      "2": {
+        "path": "data/processed/features_68362fe5629c_ea89fc34a963_48h_-6.joblib",
+        "sha256": "5c90630a9ed794e652f55a4f823b7b73ec4566ab04644414d0bc9748f130e039",
+        "eligible_development_events": 10150,
+        "shared_extractor_parity_sample": 25
+      },
+      "3": {
+        "path": "data/processed/features_68362fe5629c_ea89fc34a963_72h_-6.joblib",
+        "sha256": "ccdddf11bbd79c98563b7ef010ab5c383d3b09e2d5b4cf4474e149976f751cd6",
+        "eligible_development_events": 9577,
+        "shared_extractor_parity_sample": 25
+      },
+      "4": {
+        "path": "data/processed/features_68362fe5629c_ea89fc34a963_96h_-6.joblib",
+        "sha256": "5705f06ef1b0a6ca90ffe29942f81844d7145114883aa3a3030f435c7b3c71f7",
+        "eligible_development_events": 8897,
+        "shared_extractor_parity_sample": 25
+      },
+      "5": {
+        "path": "data/processed/features_68362fe5629c_ea89fc34a963_120h_-6.joblib",
+        "sha256": "2c8f5a2678734f3a8620602cf6731a904b6025a9fbc94fe8877fd727e37bec26",
+        "eligible_development_events": 8034,
+        "shared_extractor_parity_sample": 25
+      }
+    },
+    "training_seconds": {
+      "selective": 0.30815810000058264,
+      "lead_time_fit": 4.205105800065212,
+      "lead_time_features_and_fit": 58.93745389999822
+    },
+    "outputs_sha256": {
+      "selective_error_predictor.joblib": "99cbcc6d3e2a6c2f987d94d6be17e9f750c496b011bf651cd1e950287bec9ba4",
+      "leadtime_model.joblib": "675e1e1e2bb7343ad601911972d8c238a7416d487af47b5dd357d6848f58294d"
+    }
+  },
+  "evaluation": {
+    "partition": "Frozen internal ESA archive test partition",
+    "target": "Final recorded CDM risk",
+    "interpretation": "Advisory comparison. The Lead Time false-alarm budget is matched on validation; test false alarms can differ.",
+    "selective": {
+      "policy": "kelvins_esa",
+      "validation_errors": 15,
+      "fit_oof_error_count": 15,
+      "curve": {
+        "run_id": "1c1c2151-2bf6-4eeb-9dab-26e2945b190d",
+        "created_at": "2026-12-13T05:54:43.230934+00:00",
+        "cached": false,
+        "policy_id": "kelvins_esa",
+        "model_version": "og-phase4c-6bcce1e51daf-48h",
+        "n_events": 1792,
+        "n_positive": 49,
+        "low_statistical_power": false,
+        "status": "ok",
+        "ours_aurc": {
+          "estimate": 0.00821385398733762,
+          "ci_95": [
+            0.0031186730764424285,
+            0.014010758352306607
+          ]
+        },
+        "baseline_aurc": {
+          "estimate": 0.0019986013092252505,
+          "ci_95": [
+            0.001174596562896702,
+            0.0031540578897792963
+          ]
+        },
+        "improvement_observed": false,
+        "honesty_note": "No improvement observed on this split vs persistence proxy.",
+        "ours_curve": [
+          {
+            "coverage": 0.1,
+            "auto_decided": 179,
+            "escalated": 1613,
+            "error_rate": 0.01675977653631285,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.2,
+            "auto_decided": 358,
+            "escalated": 1434,
+            "error_rate": 0.0111731843575419,
+            "missed_threat_rate": 0.002793296089385475
+          },
+          {
+            "coverage": 0.3,
+            "auto_decided": 538,
+            "escalated": 1254,
+            "error_rate": 0.00929368029739777,
+            "missed_threat_rate": 0.0037174721189591076
+          },
+          {
+            "coverage": 0.4,
+            "auto_decided": 717,
+            "escalated": 1075,
+            "error_rate": 0.00697350069735007,
+            "missed_threat_rate": 0.002789400278940028
+          },
+          {
+            "coverage": 0.5,
+            "auto_decided": 896,
+            "escalated": 896,
+            "error_rate": 0.005580357142857143,
+            "missed_threat_rate": 0.002232142857142857
+          },
+          {
+            "coverage": 0.6,
+            "auto_decided": 1075,
+            "escalated": 717,
+            "error_rate": 0.004651162790697674,
+            "missed_threat_rate": 0.0018604651162790699
+          },
+          {
+            "coverage": 0.7,
+            "auto_decided": 1254,
+            "escalated": 538,
+            "error_rate": 0.003987240829346092,
+            "missed_threat_rate": 0.001594896331738437
+          },
+          {
+            "coverage": 0.8,
+            "auto_decided": 1434,
+            "escalated": 358,
+            "error_rate": 0.003486750348675035,
+            "missed_threat_rate": 0.001394700139470014
+          },
+          {
+            "coverage": 0.9,
+            "auto_decided": 1613,
+            "escalated": 179,
+            "error_rate": 0.0030998140111593306,
+            "missed_threat_rate": 0.0012399256044637321
+          },
+          {
+            "coverage": 1.0,
+            "auto_decided": 1792,
+            "escalated": 0,
+            "error_rate": 0.03459821428571429,
+            "missed_threat_rate": 0.0016741071428571428
+          }
+        ],
+        "baseline_curve": [
+          {
+            "coverage": 0.1,
+            "auto_decided": 179,
+            "escalated": 1613,
+            "error_rate": 0.0,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.2,
+            "auto_decided": 358,
+            "escalated": 1434,
+            "error_rate": 0.0,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.3,
+            "auto_decided": 538,
+            "escalated": 1254,
+            "error_rate": 0.0,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.4,
+            "auto_decided": 717,
+            "escalated": 1075,
+            "error_rate": 0.0,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.5,
+            "auto_decided": 896,
+            "escalated": 896,
+            "error_rate": 0.0,
+            "missed_threat_rate": 0.0
+          },
+          {
+            "coverage": 0.6,
+            "auto_decided": 1075,
+            "escalated": 717,
+            "error_rate": 0.0009302325581395349,
+            "missed_threat_rate": 0.0009302325581395349
+          },
+          {
+            "coverage": 0.7,
+            "auto_decided": 1254,
+            "escalated": 538,
+            "error_rate": 0.0007974481658692185,
+            "missed_threat_rate": 0.0007974481658692185
+          },
+          {
+            "coverage": 0.8,
+            "auto_decided": 1434,
+            "escalated": 358,
+            "error_rate": 0.000697350069735007,
+            "missed_threat_rate": 0.000697350069735007
+          },
+          {
+            "coverage": 0.9,
+            "auto_decided": 1613,
+            "escalated": 179,
+            "error_rate": 0.0049597024178549285,
+            "missed_threat_rate": 0.0012399256044637321
+          },
+          {
+            "coverage": 1.0,
+            "auto_decided": 1792,
+            "escalated": 0,
+            "error_rate": 0.021205357142857144,
+            "missed_threat_rate": 0.002232142857142857
+          }
+        ],
+        "advisory_notice": "Recommendation only. An operator approves every action."
+      },
+      "operating_point": {
+        "policy_id": "kelvins_esa",
+        "model_version": "og-phase4c-6bcce1e51daf-48h",
+        "trust_cutoff": 0.0014305386827805355,
+        "validation_coverage": 1.0,
+        "validation_escalation_rate": 0.0,
+        "validation_error_rate": 0.032679738562091505,
+        "validation_missed_threat_rate": 0.0,
+        "test_coverage": 0.9994419642857143,
+        "test_escalation_rate": 0.0005580357142856984,
+        "test_error_rate": 0.034059184812953655,
+        "test_missed_threat_rate": 0.0016750418760469012,
+        "advisory_notice": "Recommendation only. An operator approves every action."
+      }
+    },
+    "lead_time": {
+      "thresholds_by_cutoff": {
+        "6": 0.05048315418847152,
+        "5": 0.03984652559769534,
+        "4": 0.046786385299274286,
+        "3": 0.04340198873921357,
+        "2": 0.0549004256780882
+      },
+      "conformal_radius_log10": 11.862854613492527,
+      "summary": {
+        "run_id": "2f006066-0d37-451d-ba4a-e98c2eb7a196",
+        "created_at": "2026-12-13T05:55:47.108181+00:00",
+        "cached": false,
+        "model_version": "og-phase4c-6bcce1e51daf-48h",
+        "data_hash": "68362fe5629cc80f17291f2d73f733bf4e922675e37b91a8ee79afadb46f3edc",
+        "cutoffs": [
+          6,
+          5,
+          4,
+          3,
+          2
+        ],
+        "n_test_events": 1792,
+        "n_common_events": 1302,
+        "all_available": [
+          {
+            "cutoff_days": 6,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.7241379310344828,
+              "ci_95": [
+                0.5516810344827586,
+                0.8888888888888888
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8275862068965517,
+              "ci_95": [
+                0.6666666666666666,
+                0.9583333333333334
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 8,
+            "ours_unnecessary": 108,
+            "baseline_missed_threats": 5,
+            "baseline_unnecessary": 114,
+            "headline": "72.4% of dangerous events correctly flagged by T-6d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 5,
+            "n_events": 1450,
+            "n_positive": 38,
+            "low_statistical_power": false,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.7631578947368421,
+              "ci_95": [
+                0.6129032258064516,
+                0.8868448637316562
+              ],
+              "sample_size": 1450,
+              "positive_count": 38,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8157894736842105,
+              "ci_95": [
+                0.6857142857142857,
+                0.9268728222996516
+              ],
+              "sample_size": 1450,
+              "positive_count": 38,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 9,
+            "ours_unnecessary": 116,
+            "baseline_missed_threats": 7,
+            "baseline_unnecessary": 112,
+            "headline": "76.3% of dangerous events correctly flagged by T-5d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 4,
+            "n_events": 1584,
+            "n_positive": 43,
+            "low_statistical_power": false,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8837209302325582,
+              "ci_95": [
+                0.7777777777777778,
+                0.975609756097561
+              ],
+              "sample_size": 1584,
+              "positive_count": 43,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8604651162790697,
+              "ci_95": [
+                0.7419354838709677,
+                0.9616379310344827
+              ],
+              "sample_size": 1584,
+              "positive_count": 43,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 5,
+            "ours_unnecessary": 88,
+            "baseline_missed_threats": 6,
+            "baseline_unnecessary": 88,
+            "headline": "88.4% of dangerous events correctly flagged by T-4d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 3,
+            "n_events": 1696,
+            "n_positive": 48,
+            "low_statistical_power": false,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8958333333333334,
+              "ci_95": [
+                0.8,
+                0.9756242740998838
+              ],
+              "sample_size": 1696,
+              "positive_count": 48,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8333333333333334,
+              "ci_95": [
+                0.725,
+                0.9333606557377049
+              ],
+              "sample_size": 1696,
+              "positive_count": 48,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 5,
+            "ours_unnecessary": 59,
+            "baseline_missed_threats": 8,
+            "baseline_unnecessary": 66,
+            "headline": "89.6% of dangerous events correctly flagged by T-3d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 2,
+            "n_events": 1792,
+            "n_positive": 49,
+            "low_statistical_power": false,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8979591836734694,
+              "ci_95": [
+                0.8,
+                0.9777777777777777
+              ],
+              "sample_size": 1792,
+              "positive_count": 49,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9183673469387755,
+              "ci_95": [
+                0.8297872340425532,
+                0.985869565217391
+              ],
+              "sample_size": 1792,
+              "positive_count": 49,
+              "low_positives_warning": false,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 5,
+            "ours_unnecessary": 34,
+            "baseline_missed_threats": 4,
+            "baseline_unnecessary": 34,
+            "headline": "89.8% of dangerous events correctly flagged by T-2d at matched false-alarm budget"
+          }
+        ],
+        "common_subset": [
+          {
+            "cutoff_days": 6,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.7241379310344828,
+              "ci_95": [
+                0.5516810344827586,
+                0.8888888888888888
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8275862068965517,
+              "ci_95": [
+                0.6666666666666666,
+                0.9583333333333334
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 8,
+            "ours_unnecessary": 108,
+            "baseline_missed_threats": 5,
+            "baseline_unnecessary": 114,
+            "headline": "72.4% of dangerous events correctly flagged by T-6d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 5,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.8620689655172413,
+              "ci_95": [
+                0.7272727272727273,
+                0.9687959558823529
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.896551724137931,
+              "ci_95": [
+                0.7726948051948052,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 4,
+            "ours_unnecessary": 93,
+            "baseline_missed_threats": 3,
+            "baseline_unnecessary": 94,
+            "headline": "86.2% of dangerous events correctly flagged by T-5d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 4,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 2,
+            "ours_unnecessary": 53,
+            "baseline_missed_threats": 2,
+            "baseline_unnecessary": 64,
+            "headline": "93.1% of dangerous events correctly flagged by T-4d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 3,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 2,
+            "ours_unnecessary": 33,
+            "baseline_missed_threats": 2,
+            "baseline_unnecessary": 46,
+            "headline": "93.1% of dangerous events correctly flagged by T-3d at matched false-alarm budget"
+          },
+          {
+            "cutoff_days": 2,
+            "n_events": 1302,
+            "n_positive": 29,
+            "low_statistical_power": true,
+            "ours_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "baseline_recall": {
+              "status": "ok",
+              "message": null,
+              "estimate": 0.9310344827586207,
+              "ci_95": [
+                0.8214285714285714,
+                1.0
+              ],
+              "sample_size": 1302,
+              "positive_count": 29,
+              "low_positives_warning": true,
+              "bootstrap_resamples": 1000,
+              "bootstrap_seed": 42
+            },
+            "ours_missed_threats": 2,
+            "ours_unnecessary": 18,
+            "baseline_missed_threats": 2,
+            "baseline_unnecessary": 19,
+            "headline": "93.1% of dangerous events correctly flagged by T-2d at matched false-alarm budget"
+          }
+        ],
+        "earliest_stable_distribution": {
+          "6": 23,
+          "5": 10,
+          "4": 9,
+          "3": 6,
+          "2": 1
+        },
+        "earliest_correct_distribution": {
+          "6": 21,
+          "5": 8,
+          "4": 9,
+          "3": 5,
+          "2": 1
+        },
+        "honesty_note": "Earlier cutoffs have fewer available events (common subset holds event composition fixed).",
+        "advisory_notice": "Recommendation only. An operator approves every action."
+      },
+      "example_event": {
+        "event_id": "11953",
+        "cutoffs": [
+          {
+            "c": 6,
+            "available": true,
+            "decision": "MANOEUVRE",
+            "p_high": 0.5189064145088196,
+            "interval": [
+              -25.26671684143986,
+              -1.5410076144548075
+            ],
+            "threshold": 0.05048315418847152
+          },
+          {
+            "c": 5,
+            "available": true,
+            "decision": "MANOEUVRE",
+            "p_high": 0.5089306831359863,
+            "interval": [
+              -24.186116774009378,
+              -0.4604075470243263
+            ],
+            "threshold": 0.03984652559769534
+          },
+          {
+            "c": 4,
+            "available": true,
+            "decision": "MANOEUVRE",
+            "p_high": 0.5486374497413635,
+            "interval": [
+              -24.345876188557185,
+              -0.6201669615721332
+            ],
+            "threshold": 0.046786385299274286
+          },
+          {
+            "c": 3,
+            "available": true,
+            "decision": "MANOEUVRE",
+            "p_high": 0.5993558764457703,
+            "interval": [
+              -24.190414414875377,
+              -0.4647051878903241
+            ],
+            "threshold": 0.04340198873921357
+          },
+          {
+            "c": 2,
+            "available": true,
+            "decision": "MANOEUVRE",
+            "p_high": 0.6514580845832825,
+            "interval": [
+              -23.901500570380662,
+              -0.1757913433956091
+            ],
+            "threshold": 0.0549004256780882
+          }
+        ],
+        "earliest_stable": 6,
+        "flips": 0,
+        "advisory_notice": "Recommendation only. An operator approves every action."
+      }
+    },
+    "source_sha256": {
+      "app/service.py": "768b133be9d339f02771882e67eeb118967485c9179feb38c9b8956079f826e4",
+      "app/audit.py": "7081e26ee452ef038ab2039237c6faf055cfdacb3689e9d685351768f1223da2",
+      "ml/policies.py": "163028b7b51aa15d2d0b1e46d96afa6369762d2b881c59f2900445ed6aea4843",
+      "ml/selective.py": "afcdf785fb4cec583084583d07bfd81d9c1fe2d45afaec4e658849994ac25238",
+      "ml/leadtime.py": "3a35e8ef2f14147aa647ee8415f94d17c49954abfd4db8f39712c823fd31679c"
+    }
+  },
+  "staging_checks": {
+    "all_horizons_ready": [
+      48,
+      72,
+      96,
+      120
+    ],
+    "phase4d_models_and_locked_summary_unchanged": true
+  },
+  "live_verification": {
+    "checked_at_utc": "2026-12-13T06:03:02.453848+00:00",
+    "through_frontend_proxy": "http://127.0.0.1:5174",
+    "health": {
+      "status": "ok",
+      "model_status": "ready",
+      "available_horizons": [
+        48,
+        72,
+        96,
+        120
+      ],
+      "audit_status": "ready",
+      "leadtime_available": true,
+      "selective_operating_point_available": true
+    },
+    "phase4d_release_status": "active",
+    "active_horizon_thresholds": {
+      "48": 0.06099217107438958,
+      "72": 0.18102627493848314,
+      "96": 0.06659429520368576,
+      "120": 0.04104290530085564
+    },
+    "status_codes": {
+      "GET /": 200,
+      "GET /health": 200,
+      "GET /api/v1/models": 200,
+      "GET /api/v1/selective/curve?policy=kelvins_esa": 200,
+      "POST /api/v1/selective/operating-point": 200,
+      "POST /api/v1/leadtime/run": 200,
+      "GET /api/v1/leadtime/summary": 200,
+      "GET /api/v1/events/11953/leadtime": 200,
+      "GET /api/v1/events/11953/decision": 200,
+      "GET /api/v1/dashboard": 200
+    },
+    "selective_run_id": "0fd98297-4785-44fe-82e3-dec310317a73",
+    "lead_time_run_id": "6aba52ce-dfd4-4863-89a6-ca11bcec06a8",
+    "matched_staging_metrics": true,
+    "protected_digests_unchanged": true,
+    "cold_lead_time_request": "The initial verification client timed out while the server continued. The server completed the sweep and the repeat API check used the stored result."
+  },
+  "targeted_tests": {
+    "backend": {
+      "result": "2 passed",
+      "seconds": 180.14,
+      "tests": [
+        "tests/test_selective_api.py::test_selective_curve_operating_point_and_audit_persistence",
+        "tests/test_leadtime_api.py::test_leadtime_endpoints_cache_common_subset_and_dashboard_headline"
+      ],
+      "warning": "Starlette TestClient reported an httpx deprecation."
+    },
+    "playwright": {
+      "result": "1 passed",
+      "seconds": 21.0,
+      "test": "frontend/e2e/overhaul.spec.ts:169",
+      "name": "verifies /dashboard/leadtime sweep, common-subset toggle, and DecisionRibbon"
+    },
+    "selective_chrome_smoke": {
+      "result": "passed",
+      "checks": [
+        "fitted operating point",
+        "holdout curve",
+        "no-improvement disclosure",
+        "zero page errors"
+      ]
+    }
+  }
+}

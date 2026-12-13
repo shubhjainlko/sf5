@@ -135,19 +135,12 @@ export async function loadReplayBundle(
     };
   }
 
-  try {
-    const detail = await fetchEventDetail(targetEventId);
-    let replay: EventReplayResponse | null = null;
-    if (includeOutcomeImmediately) {
-      replay = await fetchEventReplay(targetEventId);
-    }
-    return buildReplayPayloadFromBackend(sceneId, detail, replay, {
-      isIllustrative: false,
-      isSyntheticDataset: DEMO_CONFIG.is_synthetic,
-    });
-  } catch {
-    return MOCK_REPLAY_BUNDLES[sceneId];
-  }
+  const detail = await fetchEventDetail(targetEventId);
+  const replay = includeOutcomeImmediately ? await fetchEventReplay(targetEventId) : null;
+  return buildReplayPayloadFromBackend(sceneId, detail, replay, {
+    isIllustrative: false,
+    isSyntheticDataset: false,
+  });
 }
 
 export async function loadOutcomeIntoPayload(

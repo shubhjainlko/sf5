@@ -31,7 +31,7 @@ export interface CDMRecord {
 
 export interface FeatureDriver {
   feature: string;
-  value: number;
+  value: number | null;
   importance: number;
   z_score: number;
   shap_value: number;
@@ -76,6 +76,7 @@ export interface EventSummary {
   stability_status: StabilityStatusType;
   stability_score: number;
   stability_passed: number;
+  stability_evaluated?: boolean;
   actual_final_risk: number | null;
   priority_rank?: number | null;
   priority_score?: number | null;
@@ -124,14 +125,38 @@ export interface EventReplayResponse {
   tca_outcome_label: "HIGH_RISK" | "SAFE";
 }
 
+export interface EventForecast {
+  event_id: string;
+  forecasts: Array<{
+    horizon_hours: 48 | 72 | 96 | 120;
+    status: "ready" | "insufficient_history" | "model_unavailable";
+    eligible_cdm_count: number;
+    prediction: {
+      predicted_final_risk_log10: number;
+      dangerous_event_probability: number;
+      prediction_interval: { lower_log10: number; upper_log10: number };
+      recommendation: "MANOEUVRE" | "NO_MANOEUVRE";
+      data_quality_warnings: string[];
+    } | null;
+  }>;
+}
+
+export interface CsvPreview {
+  valid: boolean;
+  total_rows: number;
+  row_errors: Array<{ row: number; field?: string | null; message: string }>;
+  missing_optional_columns: string[];
+  events: Array<{ event_id: string; rows: number }>;
+}
+
 export interface ModelBenchmark {
   model: string;
   f2: number;
   recall: number;
   precision: number;
-  pr_auc: number;
-  roc_auc: number;
-  brier: number;
+  pr_auc: number | null;
+  roc_auc: number | null;
+  brier: number | null;
   esa_kelvins_score: number;
   tp: number;
   fp: number;
@@ -164,7 +189,7 @@ export interface EmpiricalStability {
   flagged_count: number;
   firm_error_rate: number;
   flagged_error_rate: number;
-  error_rate_ratio: number;
+  error_rate_ratio: number | null;
   firm_missed_threat_rate: number;
   flagged_missed_threat_rate: number;
 }
@@ -175,14 +200,35 @@ export interface ReliabilityBin {
   count: number;
 }
 
+export interface LockedClassifierBenchmark {
+  cohort: string;
+  model_version: string;
+  events: number;
+  dangerous_events: number;
+  recall: number;
+  false_negatives: number;
+  false_positives: number;
+  decision_cost: number;
+  previous_deployed_decision_cost: number;
+  persistence_decision_cost: number;
+  retained_interval_coverage: number;
+  retained_interval_nominal_coverage: number;
+  cost_reduction_vs_persistence_percent: number;
+  paired_cost_difference_95_ci: Record<string, [number, number]>;
+  limitations: string[];
+}
+
 export interface EvaluationReportResponse {
   model_version: string;
-  bootstrap_resamples: number;
+  bootstrap_resamples: number | null;
   test_event_count: number;
   test_positive_count: number;
   models: ModelBenchmark[];
   tradeoff_curve: TradeoffPoint[];
-  empirical_stability: EmpiricalStability;
+  empirical_stability: EmpiricalStability | null;
+  locked_classifier_benchmark?: LockedClassifierBenchmark | null;
+  historical_benchmark_scope?: string;
+  validation_model_version?: string;
   reliability_bins: ReliabilityBin[];
   selected_classifier?: string;
   calibration_method?: string;
@@ -210,10 +256,10 @@ export interface AuditLogEntry {
   action: AuditEntryStatusType;
   recommended_decision: DecisionType;
   final_decision: DecisionType;
-  manoeuvre_probability: number;
-  predicted_final_log10_risk: number;
-  decision_threshold: number;
-  cost_ratio: number;
+  manoeuvre_probability: number | null;
+  predicted_final_log10_risk: number | null;
+  decision_threshold: number | null;
+  cost_ratio: number | null;
   model_version: string;
   data_hash: string;
   operator_note: string;
@@ -303,7 +349,7 @@ export interface BootstrapMetric {
   sample_size: number;
   positive_count: number;
   low_positives_warning: boolean;
-  bootstrap_resamples: number;
+  bootstrap_resamples: number | null;
   bootstrap_seed: number;
 }
 

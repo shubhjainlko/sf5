@@ -17,12 +17,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip check
 
 # 2. Install frontend dependencies
-npm --prefix frontend install
+npm.cmd --prefix frontend ci
 
-# 3. Run backend (port 8000) and frontend dev server (port 5173)
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
+# 3. Start the backend and console
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-orbitguard.ps1
 ```
+
+Provision the [verified serving release](docs/deployment.md) before starting. The combined launcher waits for backend readiness and prints the log paths. If port 5173 is occupied, add `-FrontendPort 5174` and use the printed IPv4 URL. Run `scripts/start-backend.ps1` and `scripts/start-frontend.ps1` for separate terminals.
 
 Endpoints:
 - API docs: `http://127.0.0.1:8000/docs`
@@ -37,6 +38,7 @@ Endpoints:
 
 # Run frontend strict typecheck, Vitest suite, and production bundle
 npm --prefix frontend run typecheck
+npm --prefix frontend run lint
 npm --prefix frontend run test:unit
 npm --prefix frontend run build
 

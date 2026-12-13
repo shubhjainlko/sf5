@@ -75,7 +75,7 @@ export function ReasonDrawer({ open, onClose }: ReasonDrawerProps) {
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-[#F1F5F9]">
-                          {humanizeShapFeature(driver.feature, driver.value)}
+                          {driver.value === null ? driver.narrative : humanizeShapFeature(driver.feature, driver.value)}
                         </span>
                         <span
                           className={`font-mono font-bold tabular-nums ${

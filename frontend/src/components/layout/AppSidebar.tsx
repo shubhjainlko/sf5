@@ -208,7 +208,7 @@ export function AppSidebar({
         initial={false}
         animate={{ width: targetWidth }}
         transition={motionReduced ? { duration: 0.12 } : SIDEBAR_SPRING}
-        className="hidden shrink-0 flex-col border-r border-subtle bg-surface md:flex"
+        className="mission-sidebar hidden shrink-0 flex-col border-r border-subtle bg-surface md:flex"
       >
         <div
           className={

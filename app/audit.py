@@ -11,6 +11,7 @@ HISTORY_SELECT = """
     SELECT a.id AS audit_id, a.event_id, a.predicted_at_utc, a.recommendation AS model_recommendation,
            a.model_version, a.cutoff_hours AS horizon_hours, a.source, a.quality_warnings,
            a.predicted_final_risk AS predicted_final_risk_probability, a.dangerous_event_probability,
+           a.decision_threshold, a.miss_cost, a.unnecessary_cost,
            a.trust, a.outcome, a.reasons_json,
            o.action AS operator_action, o.operator_decision AS selected_action,
            o.reason AS override_reason, o.recorded_at_utc AS operator_recorded_at_utc,
@@ -219,14 +220,15 @@ class DecisionAudit:
         item = dict(row)
         summary = item.pop("report_summary")
         provenance = item["provenance"]
-        snapshot = item.pop("snapshot")
+        raw_snapshot = item.pop("snapshot")
+        snapshot = json.loads(raw_snapshot) if raw_snapshot else {}
         warnings = json.loads(item.pop("quality_warnings"))
         item.pop("predicted_final_risk_probability")
-        item.pop("dangerous_event_probability")
         reasons_raw = item.pop("reasons_json", None)
         return {**item, "provenance": json.loads(provenance) if provenance else None,
                 "stability": json.loads(summary) if summary else None,
-                "review_reasons": json.loads(snapshot)["review"]["reasons"] if snapshot else warnings,
+                "predicted_final_risk_log10": snapshot.get("predicted_final_risk_log10"),
+                "review_reasons": snapshot["review"]["reasons"] if snapshot else warnings,
                 "reasons": json.loads(reasons_raw) if reasons_raw else None,
                 "advisory": True}
 

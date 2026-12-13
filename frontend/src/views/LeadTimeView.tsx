@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Clock, RefreshCw } from "lucide-react";
 import { fetchLeadTimeSummary, runLeadTimeEvaluation } from "../api/client";
+import { useBackendHealthQuery } from "../api/queries";
 import { ChartFrame, type ChartTableData } from "../components/analytics/ChartFrame";
 import { useTheme } from "../context/ThemeContext";
 import type { LeadTimeCutoffMetric, LeadTimeSummaryResponse } from "../types/api";
@@ -26,6 +27,8 @@ export function LeadTimeView({ apiOnline, isMockMode }: LeadTimeViewProps) {
   const [loading, setLoading] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const health = useBackendHealthQuery();
+  const canRun = apiOnline && !isMockMode && health.data?.leadtime_available !== false;
 
   const loadSummary = useCallback(async () => {
     if (!apiOnline || isMockMode) {
@@ -51,7 +54,7 @@ export function LeadTimeView({ apiOnline, isMockMode }: LeadTimeViewProps) {
   }, [loadSummary]);
 
   async function handleRunSweep() {
-    if (!apiOnline || isMockMode) return;
+    if (!canRun) return;
     setRunning(true);
     setError(null);
     try {
@@ -208,7 +211,7 @@ export function LeadTimeView({ apiOnline, isMockMode }: LeadTimeViewProps) {
           <button
             type="button"
             onClick={() => void handleRunSweep()}
-            disabled={!apiOnline || isMockMode || loading || running}
+            disabled={!canRun || loading || running}
             className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-subtle bg-elevated px-3.5 text-xs font-semibold text-ink transition hover:border-[#0284C7] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${running ? "animate-spin" : ""}`} aria-hidden="true" />

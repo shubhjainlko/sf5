@@ -15,6 +15,7 @@ function toPlainEnglishReason(driver: FeatureDriver): string {
   const key = driver.feature.toLowerCase();
   const pushesManoeuvre = driver.shap_value >= 0;
   const val = driver.value;
+  if (val === null) return driver.narrative;
 
   if (key.includes("slope")) {
     return pushesManoeuvre
@@ -154,7 +155,7 @@ export function ReasoningPanel({
                         {toPlainEnglishReason(driver)}
                       </div>
                       <div className="mt-0.5 font-mono text-xs text-secondary">
-                        {driver.feature} = {driver.value.toFixed(2)}
+                        {driver.feature} = {driver.value?.toFixed(2) ?? "Unavailable"}
                       </div>
                     </div>
                     <span
@@ -206,7 +207,7 @@ export function ReasoningPanel({
                 >
                   <span>{d.feature}</span>
                   <span className="tabular-nums text-ink">
-                    val={d.value.toFixed(3)} · phi={d.shap_value.toFixed(3)}
+                    val={d.value?.toFixed(3) ?? "Unavailable"} · phi={d.shap_value.toFixed(3)}
                   </span>
                 </div>
               ))}

@@ -28,6 +28,24 @@ def authentic_bundle():
     return joblib.load(MODEL)
 
 
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1"])
+@pytest.mark.parametrize("port", [5173, 5174])
+def test_local_console_preflight_and_degraded_health(tmp_path, host, port):
+    with TestClient(create_app(model_path=tmp_path / "missing.joblib", database=tmp_path / "audit.sqlite")) as client:
+        origin = f"http://{host}:{port}"
+        preflight = client.options("/api/v1/forecast/csv", headers={
+            "Origin": origin, "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "Content-Type",
+        })
+        assert preflight.status_code == 200
+        assert preflight.headers["Access-Control-Allow-Origin"] == origin
+        health = client.get("/health", headers={"Origin": origin})
+        assert health.json() == {"status": "degraded", "model_status": "unavailable",
+                                 "available_horizons": [], "audit_status": "ready",
+                                 "leadtime_available": False, "selective_operating_point_available": False}
+        assert health.headers["Access-Control-Allow-Origin"] == origin
+
+
 def test_unavailable_and_request_validation(tmp_path):
     with TestClient(create_app(tmp_path / "missing.joblib", tmp_path / "audit.sqlite")) as client:
         assert client.get("/health").json()["model_status"] == "unavailable"

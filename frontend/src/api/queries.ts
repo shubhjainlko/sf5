@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   fetchAuditLogs,
+  fetchBackendHealth,
   fetchEvaluation,
   fetchEventDetail,
   fetchEvents,
@@ -30,28 +31,39 @@ export const queryKeys = {
   health: ["orbitguard", "health"] as const,
   events: (filter: EventQueueFilter, search: string, costRatio: number, limit: number) =>
     ["orbitguard", "events", filter, search.trim(), costRatio, limit] as const,
-  eventDetail: (eventId: string, costRatio: number) =>
+  eventDetail: (eventId: string, costRatio?: number) =>
     ["orbitguard", "event-detail", eventId, costRatio] as const,
   evaluation: (mockMode: boolean) => ["orbitguard", "evaluation", mockMode] as const,
   audit: (limit: number, mockMode: boolean) => ["orbitguard", "audit", limit, mockMode] as const,
 };
 
-export function useHealthQuery() {
-  const mockMode = isMockModeEnabled();
+export function useBackendHealthQuery() {
   return useQuery({
     queryKey: queryKeys.health,
-    queryFn: fetchHealth,
-    enabled: !mockMode,
-    staleTime: 60_000,
+    queryFn: fetchBackendHealth,
+    enabled: !isMockModeEnabled(),
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: true,
+    retry: false,
   });
 }
 
-export function useEvaluationQuery() {
+export function useHealthQuery(probe?: Awaited<ReturnType<typeof fetchBackendHealth>>) {
+  return useQuery({
+    queryKey: ["orbitguard", "health-metadata", probe],
+    queryFn: () => fetchHealth(probe),
+    enabled: probe !== undefined,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useEvaluationQuery(enabled: boolean) {
   const mockMode = isMockModeEnabled();
   return useQuery({
     queryKey: queryKeys.evaluation(mockMode),
     queryFn: fetchEvaluation,
     staleTime: 60_000,
+    enabled,
   });
 }
 
@@ -60,6 +72,7 @@ export function useEventsQuery(params: {
   search: string;
   costRatio: number;
   limit?: number;
+  enabled?: boolean;
 }) {
   const safeLimit = params.limit ?? 100;
   return useQuery({
@@ -72,10 +85,11 @@ export function useEventsQuery(params: {
         limit: safeLimit,
       }),
     placeholderData: keepPreviousData,
+    enabled: params.enabled,
   });
 }
 
-export function useEventDetailQuery(eventId: string | null, costRatio: number) {
+export function useEventDetailQuery(eventId: string | null, costRatio?: number) {
   return useQuery({
     queryKey: queryKeys.eventDetail(eventId ?? "", costRatio),
     queryFn: () => {
@@ -85,16 +99,17 @@ export function useEventDetailQuery(eventId: string | null, costRatio: number) {
       return fetchEventDetail(eventId, costRatio);
     },
     enabled: Boolean(eventId),
-    placeholderData: keepPreviousData,
+    retry: false,
   });
 }
 
-export function useAuditLogsQuery(limit = 100) {
+export function useAuditLogsQuery(limit = 100, enabled = true) {
   const mockMode = isMockModeEnabled();
   return useQuery({
     queryKey: queryKeys.audit(limit, mockMode),
     queryFn: () => fetchAuditLogs(limit),
     staleTime: 15_000,
+    enabled,
   });
 }
 

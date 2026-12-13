@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, RotateCcw, Scale, Unlock } from "lucide-react";
 import { fetchEventPolicyDecision, fetchEventReplay, submitAuditAction } from "../../api/client";
 import { useOptionalPolicy } from "../../context/PolicyContext";
-import { MOCK_REPLAY } from "../../mocks/sampleEvents";
+import { formatApiErrorMessage } from "../../api/errors";
+import { readStoredCallsign } from "../../views/LoginView";
 import type {
   AuditLogEntry,
   EventDetailResponse,
@@ -19,12 +20,14 @@ import { formatDecisionLabel } from "../../utils/format";
 import { OrbitalEncounterWidget } from "../globe/OrbitalEncounterWidget";
 import { RiskChart } from "./RiskChart";
 import { DecisionRibbon } from "./DecisionRibbon";
+import { HistoricalForecast } from "./ForecastPanel";
 import { VerdictCard } from "./VerdictCard";
 import { ReasoningPanel } from "./ReasoningPanel";
 
 interface EventDetailProps {
   detail: EventDetailResponse | null;
   loading: boolean;
+  error?: string | null;
   apiOnline: boolean;
   isMockMode: boolean;
   activeCostRatio: number;
@@ -36,6 +39,7 @@ interface EventDetailProps {
 export function EventDetail({
   detail,
   loading,
+  error,
   apiOnline,
   isMockMode,
   activeCostRatio,
@@ -71,21 +75,20 @@ export function EventDetail({
       return;
     }
     let active = true;
-    Promise.all([
-      fetchEventPolicyDecision(id, activePolicyId, activeCostRatio, customRedLog10, customWatchLog10),
-      fetchEventPolicyDecision(id, "kelvins_esa", activeCostRatio),
-      fetchEventPolicyDecision(id, "nasa_cara", activeCostRatio),
-    ])
-      .then(([activeRes, kelvinsRes, nasaRes]) => {
-        if (!active) return;
-        setPolicyDecision(activeRes);
-        setKelvinsCompare(kelvinsRes);
-        setNasaCompare(nasaRes);
-      })
-      .catch(() => {
-        if (!active) return;
-        setPolicyDecision(null);
-      });
+    setPolicyDecision(null);
+    setKelvinsCompare(null);
+    setNasaCompare(null);
+    const kelvins = fetchEventPolicyDecision(id, "kelvins_esa", activeCostRatio);
+    const nasa = fetchEventPolicyDecision(id, "nasa_cara", activeCostRatio);
+    const selected = activePolicyId === "custom"
+      ? fetchEventPolicyDecision(id, "custom", activeCostRatio, customRedLog10, customWatchLog10)
+      : activePolicyId === "kelvins_esa" ? kelvins : nasa;
+    void Promise.allSettled([selected, kelvins, nasa]).then(([current, esa, cara]) => {
+      if (!active) return;
+      if (current.status === "fulfilled") setPolicyDecision(current.value);
+      if (esa.status === "fulfilled") setKelvinsCompare(esa.value);
+      if (cara.status === "fulfilled") setNasaCompare(cara.value);
+    });
     return () => {
       active = false;
     };
@@ -102,7 +105,7 @@ export function EventDetail({
   if (!detail) {
     return (
       <div className="flex h-[520px] items-center justify-center rounded-2xl border border-subtle bg-surface text-sm text-secondary">
-        Select an event to open the Collision Center.
+        {error ?? "Select an event to open the Collision Center."}
       </div>
     );
   }
@@ -125,7 +128,7 @@ export function EventDetail({
         event_id: summary.event_id,
         action,
         cost_ratio: activeCostRatio,
-        operator_note: note,
+        operator_note: `[${readStoredCallsign()}] ${note}`,
       });
       clearDeferredEvent(summary.event_id);
       setDeferredRecord(null);
@@ -150,30 +153,13 @@ export function EventDetail({
     }
     setActionError(null);
 
-    if (!apiOnline && !isMockMode) {
-      const mock = MOCK_REPLAY[summary.event_id] ?? null;
-      if (mock) {
-        setReplayData(mock);
-        onReplayRevealed?.(summary.event_id, mock.final_risk, detail?.model_version ?? "v1");
-      } else {
-        setActionError("Backend offline — open Mission Replay or choose a curated demo event.");
-      }
-      return;
-    }
-
     setRevealing(true);
     try {
       const res = await fetchEventReplay(summary.event_id);
       setReplayData(res);
       onReplayRevealed?.(summary.event_id, res.final_risk, detail?.model_version ?? "v1");
     } catch (err) {
-      const fallback = MOCK_REPLAY[summary.event_id] ?? null;
-      if (fallback) {
-        setReplayData(fallback);
-        onReplayRevealed?.(summary.event_id, fallback.final_risk, detail?.model_version ?? "v1");
-      } else {
-        setActionError(err instanceof Error ? err.message : "Failed to reveal post-cutoff outcome");
-      }
+      setActionError(formatApiErrorMessage(err, "Failed to reveal final recorded CDM risk."));
     } finally {
       setRevealing(false);
     }
@@ -354,10 +340,10 @@ export function EventDetail({
                             {row.risk.toFixed(2)}
                           </td>
                           <td className="px-3 py-2 tabular-nums text-secondary">
-                            {row.miss_distance.toFixed(1)}
+                            {row.miss_distance?.toFixed(1) ?? "Unavailable"}
                           </td>
                           <td className="px-3 py-2 tabular-nums text-secondary">
-                            {row.relative_speed.toFixed(0)}
+                            {row.relative_speed?.toFixed(0) ?? "Unavailable"}
                           </td>
                           <td className="px-3 py-2 tabular-nums text-secondary">
                             {row.mahalanobis_distance.toFixed(2)}
@@ -387,6 +373,7 @@ export function EventDetail({
           />
         </div>
       </div>
+      {!isMockMode && apiOnline && <HistoricalForecast key={summary.event_id} eventId={summary.event_id} />}
     </div>
   );
 }

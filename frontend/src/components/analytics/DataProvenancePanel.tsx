@@ -93,12 +93,12 @@ export function DataProvenancePanel({
         </div>
 
         <div className="rounded-xl border border-subtle bg-elevated/55 p-3.5">
-          <dt className="text-xs font-semibold text-secondary">Active 48h Architecture</dt>
+          <dt className="text-xs font-semibold text-secondary">Historical holdout architecture</dt>
           <dd className="mt-1 font-mono text-xs font-semibold text-ink">
-            {report.selected_classifier ?? "Calibrated Ensemble"}
+            {report.selected_classifier ?? "Unavailable"}
           </dd>
           <dd className="mt-0.5 font-mono text-xs text-secondary">
-            Calib: {report.calibration_method ?? "post_gate_sigmoid"}
+            Calib: {report.calibration_method ?? "Unavailable"}
           </dd>
         </div>
 
@@ -110,7 +110,7 @@ export function DataProvenancePanel({
           <dd className="mt-0.5 text-xs text-secondary">
             {report.validation_event_count
               ? `Validation curve: ${report.validation_event_count.toLocaleString()} events`
-              : `${report.bootstrap_resamples.toLocaleString()} resamples`}
+              : "Validation curve unavailable"}
           </dd>
         </div>
 

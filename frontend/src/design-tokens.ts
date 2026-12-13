@@ -5,26 +5,26 @@
 export const DESIGN_TOKENS = {
   colors: {
     dark: {
-      canvas: "#05080F",
-      surface: "#0C1424",
-      elevated: "#111C33",
-      border: "#1B2A44",
+      canvas: "#080D16",
+      surface: "#0D1522",
+      elevated: "#111C2B",
+      border: "#1D2B3D",
       textPrimary: "#F1F5F9",
       textSecondary: "#CBD5E1",
       textMuted: "#94A3B8",
       cyan: "#22D3EE",
-      violet: "#8B8CF8",
-      amber: "#F2A93B",
-      red: "#E5533D",
+      violet: "#818CF8",
+      amber: "#F59E0B",
+      red: "#EF4444",
       redText: "#F87171",
-      teal: "#2BB3A8",
+      teal: "#22C55E",
     },
     light: {
-      canvas: "#E8EEF6",
+      canvas: "#EDF2F8",
       surface: "#FFFFFF",
-      elevated: "#F3F6FB",
-      border: "#D5DFEC",
-      textPrimary: "#0B1528",
+      elevated: "#F6F8FB",
+      border: "#D4DDE8",
+      textPrimary: "#101A2A",
       textSecondary: "#334155",
       textMuted: "#475569",
       cyan: "#0284C7",
@@ -68,15 +68,11 @@ export const DESIGN_TOKENS = {
     maxContentWidthPx: 1440,
   },
   heroCopy: {
-    headlineAlternates: [
-      "Predict every close approach before it becomes a collision.",
-      "Guard every orbital window 48 hours before impact.",
-      "See rising orbital threats hours before the burn window.",
-    ] as const,
+    headline: "Predict Early. Decide Wisely. Protect Space.",
     supportLine:
       "OrbitGuard AI freezes Conjunction Data Messages at T-48h, forecasts final recorded CDM risk with calibrated confidence, and keeps every manoeuvre under human approval.",
-    primaryCta: "Continue to dashboard",
-    secondaryCta: "Run Live Pitch Demo",
+    primaryCta: "Launch Mission Control",
+    secondaryCta: "Explore Technology",
   },
 } as const;
 

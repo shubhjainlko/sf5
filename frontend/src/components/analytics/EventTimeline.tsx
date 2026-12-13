@@ -330,7 +330,7 @@ export function EventTimeline({
               <span className="font-mono tabular-nums text-secondary">
                 P {(ev.manoeuvre_probability * 100).toFixed(1)}%
               </span>
-              <span className="text-secondary">· {ev.stability_status}</span>
+              <span className="text-secondary">· {ev.stability_evaluated === false ? "Stability pending" : ev.stability_status}</span>
             </div>
           </div>
 

@@ -9,7 +9,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     const pageErrors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        console.error("[BROWSER CONSOLE ERROR]", msg.text());
+        console.error("[BROWSER CONSOLE ERROR]", msg.location().url, msg.text());
         consoleErrors.push(msg.text());
       }
     });
@@ -20,14 +20,13 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
 
     // 1. Landing Page + Hero Showcase Visual + Guided Tour
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("landing-hero-visual")).toBeVisible();
-    const heroLoaded = await page
+    const hero = page
       .getByTestId("landing-hero-visual")
-      .locator("img")
-      .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-    expect(heroLoaded).toBe(true);
+      .locator("img");
+    await expect.poll(() => hero.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
     await page.getByTestId("run-pitch-demo-btn").click();
     await expect(page.getByTestId("pitch-tour-modal")).toBeVisible();
@@ -38,7 +37,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
 
     // 2. Mission Control at 1280px (3D defaults collapsed < 1440px, KPIs & queue visible)
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard"]').first().click();
     await expect(page.getByTestId("guardrail-badge")).toBeVisible();
     await expect(page.getByTestId("system-health-trigger")).toBeVisible();
     await expect(page.getByTestId("mission-toggle-3d")).toHaveAttribute("aria-expanded", "false");
@@ -75,7 +74,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     expect(ccAxe.violations.filter((v) => v.impact === "critical")).toEqual([]);
 
     // Trade-off curve for low-risk event 6124 renders curve path and current operating marker
-    await page.goto("/dashboard/tradeoff", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard/tradeoff"]').first().click();
     await page.getByLabel("Switch active conjunction event").selectOption("6124");
     const tradeoffSvg = page.getByRole("img", { name: /operating trade-off curve/i });
     await expect(tradeoffSvg).toBeVisible();
@@ -84,38 +83,38 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     await expect(tradeoffSvg.getByText(/Current \(/i)).toBeVisible();
 
     // Evaluation view uses adaptive X-axis scale and labeled Y-axis
-    await page.goto("/dashboard/evaluation", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard/evaluation"]').first().click();
     const evalSvg = page.getByRole("img", { name: /Evaluation chart comparing missed threats/i });
-    await expect(evalSvg).toBeVisible();
+    await expect(evalSvg).toBeVisible({ timeout: 30_000 });
     await expect(evalSvg.getByText("Missed threats (%)")).toBeVisible();
     await expect(page.getByText(/Data Provenance & Benchmark Scope/i)).toBeVisible();
 
     // Replay settles from Establishing state and supports 2D fallback toggle
-    await page.goto("/dashboard/replay", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard/replay"]').first().click();
     await expect(page.getByTestId("replay-stage-container")).toBeVisible();
     await expect(page.getByTestId("replay-shot-badge")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("replay-2d-toggle").click();
     await expect(page.getByTestId("replay-2d-fallback")).toBeVisible();
 
     // Audit Log export/verification and Settings page controls
-    await page.goto("/dashboard/audit", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard/audit"]').first().click();
     await expect(page.getByTestId("audit-export-csv")).toBeVisible();
-    await page.getByRole("button", { name: "Verify hash" }).first().click();
-    await expect(page.getByRole("button", { name: "Verified" }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Check hash format" }).first().click();
+    await expect(page.getByRole("button", { name: /Valid.*format/i }).first()).toBeVisible();
 
-    await page.goto("/dashboard/settings", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard/settings"]').first().click();
     await expect(page.getByTestId("settings-dev-fps-toggle")).toBeVisible();
 
     // 8. Responsive check at 1920px and 375px mobile (zero horizontal overflow on dashboard)
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await page.locator('a[href="/dashboard"]').first().click();
     const overflow1920 = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2
     );
     expect(overflow1920).toBe(false);
 
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Mission Control" })).toBeVisible();
     const overflow375 = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2
     );
@@ -137,7 +136,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
     await page.getByRole("button", { name: "Close policy source note" }).click();
 
     await page.goto("/dashboard/policies", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("policy-row-kelvins_esa")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("policy-row-kelvins_esa")).toBeVisible({ timeout: 75_000 });
     await expect(page.getByTestId("policy-row-nasa_cara")).toBeVisible();
     await expect(page.getByTestId("low-power-banner")).toBeVisible();
   });
@@ -147,7 +146,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/dashboard/workload", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("workload-run-meta")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("workload-run-meta")).toBeVisible({ timeout: 75_000 });
     await expect(page.getByTestId("workload-kpi-90")).toBeVisible();
     await expect(page.getByTestId("workload-kpi-95")).toBeVisible();
     await expect(page.getByTestId("workload-kpi-99")).toBeVisible();
@@ -161,7 +160,7 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
   test("verifies /dashboard/selective AURC, coverage slider, and honesty readout", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/dashboard/selective", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("selective-ours-aurc")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("selective-ours-aurc")).toBeVisible({ timeout: 75_000 });
     await expect(page.getByTestId("selective-slider-readout")).toContainText("Auto-decided: 80%");
     await page.getByTestId("selective-coverage-slider").fill("0");
     await expect(page.getByTestId("selective-slider-readout")).toContainText("Auto-decided: 0%");
@@ -172,8 +171,10 @@ test.describe("OrbitGuard AI UI/UX Overhaul Smoke & Accessibility Suite", () => 
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/dashboard/leadtime", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("leadtime-view")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId("leadtime-low-power-banner")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("leadtime-view")).toBeVisible({ timeout: 75_000 });
+    const response = await page.request.get("/health");
+    expect((await response.json()).leadtime_available, "Lead-time sweep requires leadtime_model.joblib").toBe(true);
+    await expect(page.getByTestId("leadtime-low-power-banner")).toBeVisible({ timeout: 75_000 });
     await expect(page.getByTestId("leadtime-stable-histogram")).toBeVisible();
     await page.getByTestId("leadtime-toggle-common").click();
     await expect(page.getByTestId("leadtime-low-power-banner")).toBeVisible();

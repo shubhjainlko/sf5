@@ -1,48 +1,43 @@
 """Model lifecycle, held-out event views and auditable inference."""
 
 from functools import lru_cache
+from hashlib import sha256
+from io import BytesIO
+import json
 import logging
 from pathlib import Path
 import sqlite3
+from threading import Lock
 
 import joblib
 import numpy as np
 import pandas as pd
 
 from app.audit import AuditDecisionConflict, DecisionAudit
-from app.demo_presets import post_cutoff_cdms_for_event, resolve_demo_presets
 from app.errors import ServiceError
 from app.model_release import load_classifier_release
 from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
+from ml.data import RAW, ROOT, digest, load_training, make_labels
 from ml.evaluation import choose_threshold, decisions
-from ml.features import (
-    DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory,
-    assess_telemetry_quality, eligible_rows, extract_features, probability,
-)
-from ml.inference import Explainer, forecast_frame, predict
+from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, extract_features, probability
+from ml.inference import Explainer, forecast_frame, predict, risk_estimates
 from ml.leadtime import (
+    CUTOFFS,
     LEADTIME_ARTIFACT_PATH,
     evaluate_leadtime_on_test,
     predict_event_leadtime,
 )
 from ml.policies import (
     POLICY_MODELS_DIR,
+    _sorted_residuals_by_cdm_bin,
     dataset_hash,
     evaluate_policy_on_test,
     load_policies,
     predict_policy_for_event,
     resolve_policy,
 )
-from ml.stability import (
-    DEFAULT_RATIOS,
-    DEFAULT_REVIEW_CUTOFF,
-    DEFAULT_SEED,
-    QUALITY_CODES,
-    assess,
-    canonical_stability_label,
-    compute_confidence_band,
-)
+from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, QUALITY_CODES, assess
 from ml.selective import (
     SELECTIVE_ARTIFACT_PATH,
     compute_uncertainty_signals,
@@ -70,38 +65,18 @@ def finite(value: float) -> float | None:
 class OrbitGuard:
     def __init__(self, artifact: Path, database: Path, stability_metrics: Path | None = None,
                  classifier_release: Path | None = None):
-        self.artifact_path = artifact
         self.bundle = None
         self.audit = None
         self.explainers = {}
         self.index = {}
-        self.demo_presets: dict[str, str] | None = None
-        self.demo_preset_sources: dict[str, str] = {}
-        self.demo_catalog: dict[str, pd.DataFrame] = {}
-        self.demo_outcomes: dict[str, dict] = {}
-        self.demo_post_cutoff: dict[str, list[dict]] = {}
-        self.demo_index: dict[str, dict] = {}
         self._workload_scores_cache = {}
+        self._policy_residuals = None
+        self._policy_residuals_lock = Lock()
         self.leadtime_artifact = None
-        if LEADTIME_ARTIFACT_PATH.is_file():
-            try:
-                self.leadtime_artifact = joblib.load(LEADTIME_ARTIFACT_PATH)
-            except Exception:
-                LOGGER.exception("Failed loading leadtime artifact")
         self.selective_predictor = None
+        self.selective_fingerprint = "heuristic-v1"
         self.default_trust_cutoff = 0.50
-        if SELECTIVE_ARTIFACT_PATH.is_file():
-            try:
-                self.selective_predictor = joblib.load(SELECTIVE_ARTIFACT_PATH)
-                op = fit_operating_point_on_validation(
-                    val_trust=self.selective_predictor["oof_trust"],
-                    val_errors=self.selective_predictor["oof_errors"],
-                    val_missed=self.selective_predictor["oof_missed"],
-                    max_escalation_rate=0.20,
-                )
-                self.default_trust_cutoff = float(op["trust_cutoff"])
-            except Exception:
-                LOGGER.exception("Failed loading selective error predictor")
+        self.policy_models_dir = artifact.parent / POLICY_MODELS_DIR.name
         self.stability_metrics = None
         self.locked_classifier_metrics = None
         self.classifier_release_status = "legacy" if classifier_release is None else "fallback"
@@ -132,30 +107,54 @@ class OrbitGuard:
                 self.explainers = {horizon: release_explainer if horizon == 48 and release_explainer else Explainer(model)
                                    for horizon, model in bundle["models"].items()}
                 self.index = {horizon: self.event_index(horizon) for horizon in self.available_horizons}
-                if 48 in self.index:
-                    resolved = resolve_demo_presets(self)
-                    self.demo_presets = resolved["presets"]
-                    self.demo_preset_sources = resolved["sources"]
-                    self.demo_catalog = resolved["demo_catalog"]
-                    self.demo_outcomes = resolved["demo_outcomes"]
-                    self.demo_post_cutoff = resolved["demo_post_cutoff"]
-                    self.demo_index = resolved["demo_index"]
             except Exception:
                 self.bundle = None
                 self.explainers = {}
                 self.index = {}
-                self.demo_presets = None
-                self.demo_preset_sources = {}
-                self.demo_catalog = {}
-                self.demo_outcomes = {}
-                self.demo_post_cutoff = {}
-                self.demo_index = {}
                 self.locked_classifier_metrics = None
                 LOGGER.exception("Failed loading OrbitGuard artifact")
+        else:
+            LOGGER.warning("Serving bundle is missing at %s", artifact)
+        if self.bundle is not None:
+            self._load_optional_models(artifact.parent)
         try:
             self.audit = DecisionAudit(database)
         except (OSError, sqlite3.Error):
             LOGGER.exception("Decision audit database is unavailable")
+
+    def _load_optional_models(self, directory: Path) -> None:
+        """Activate trusted local optional bundles against the serving model and archive."""
+        archive_digest = self.ready().get("audit", {}).get("sha256")
+        leadtime_path = directory / LEADTIME_ARTIFACT_PATH.name
+        if leadtime_path.is_file():
+            try:
+                artifact = joblib.load(leadtime_path)
+                if (artifact["schema_version"] != 1 or not archive_digest
+                        or artifact["dataset_sha256"] != archive_digest
+                        or tuple(artifact["cutoffs"]) != CUTOFFS
+                        or set(artifact["thresholds_by_cutoff"]) != set(CUTOFFS)):
+                    raise ValueError("Lead-time bundle differs from the serving dataset or cutoff schema")
+                self.leadtime_artifact = artifact
+            except Exception:
+                LOGGER.exception("Failed loading lead-time artifact")
+        selective_path = directory / SELECTIVE_ARTIFACT_PATH.name
+        if selective_path.is_file():
+            try:
+                raw = selective_path.read_bytes()
+                artifact = joblib.load(BytesIO(raw))
+                if (artifact["schema_version"] != 1 or artifact["model_version"] != self.model(48)["version"]
+                        or artifact["predictor"] is None
+                        or artifact.get("dataset_sha256", archive_digest) != archive_digest):
+                    raise ValueError("Selective predictor differs from the active 48h model or dataset")
+                point = fit_operating_point_on_validation(
+                    val_trust=artifact["oof_trust"], val_errors=artifact["oof_errors"],
+                    val_missed=artifact["oof_missed"], max_escalation_rate=0.20,
+                )
+                self.default_trust_cutoff = float(point["trust_cutoff"])
+                self.selective_predictor = artifact
+                self.selective_fingerprint = sha256(raw).hexdigest()
+            except Exception:
+                LOGGER.exception("Failed loading selective error predictor")
 
     @property
     def available_horizons(self) -> list[int]:
@@ -166,36 +165,6 @@ class OrbitGuard:
             raise ServiceError(503, "MODEL_UNAVAILABLE", "Trained model and replay artifacts are unavailable.")
         return self.bundle
 
-    def provenance_summary(self) -> dict:
-        if self.bundle is None:
-            return {
-                "dataset_label": "Unavailable",
-                "is_synthetic": False,
-                "events_total": 0,
-                "eligible_events_total": 0,
-            }
-        audit_meta = self.bundle.get("audit") or {}
-        records = int(audit_meta.get("records") or 0)
-        events = int(audit_meta.get("events_total") or audit_meta.get("events") or len(self.bundle.get("catalog", {})))
-        is_authentic = (records, events) == (162634, 13154)
-        label = str(audit_meta.get("dataset_label") or ("ESA Kelvins Zenodo 4463683" if is_authentic else "Synthetic Kelvins Fixture"))
-        is_syn = bool(audit_meta.get("is_synthetic", not is_authentic))
-        elig_total = audit_meta.get("eligible_events_total")
-        if elig_total is None:
-            elig_total = sum(
-                1
-                for eid, out in (self.bundle.get("outcomes") or {}).items()
-                if float(out.get("final_time_to_tca_hours", 48.0)) < 24.0
-                and eid in self.bundle.get("catalog", {})
-                and float(self.bundle["catalog"][eid][TIME].max()) >= 2.0
-            )
-        return {
-            "dataset_label": label,
-            "is_synthetic": is_syn,
-            "events_total": int(events),
-            "eligible_events_total": int(elig_total),
-        }
-
     def model(self, horizon: int) -> dict:
         if horizon not in HORIZONS:
             raise ServiceError(422, "INVALID_HORIZON", "Supported horizons are 48, 72, 96 and 120 hours.")
@@ -205,10 +174,7 @@ class OrbitGuard:
         return model
 
     def rows(self, event_id: str) -> pd.DataFrame:
-        bundle = self.ready()
-        rows = bundle["catalog"].get(event_id)
-        if rows is None:
-            rows = self.demo_catalog.get(event_id)
+        rows = self.ready()["catalog"].get(event_id)
         if rows is None:
             raise ServiceError(404, "EVENT_NOT_FOUND", "The held-out replay event was not found.")
         return rows
@@ -244,8 +210,13 @@ class OrbitGuard:
                     except InsufficientHistory:
                         pass
         if horizon == 48 and valid_ids:
-            frame = pd.DataFrame(feature_rows, columns=model["features"], dtype=float)
-            scores = forecast_frame(model, frame).score
+            frame = pd.DataFrame(feature_rows, index=valid_ids, columns=model["features"], dtype=float)
+            if model["risk_threshold"] == DEFAULT_RISK_THRESHOLD and len(valid_ids) == len(catalog):
+                self.bundle["_catalog_features_48"] = frame
+            forecast = forecast_frame(model, frame)
+            scores = forecast.score
+            for event_id, estimate in zip(valid_ids, forecast.estimates[model["risk_model"]]):
+                index[event_id]["predicted_final_risk_log10"] = float(estimate)
             ranked = sorted(
                 zip(valid_ids, scores),
                 key=lambda item: (-float(item[1]), item[0]),
@@ -255,34 +226,31 @@ class OrbitGuard:
                 index[eid]["priority_score"] = float(score_val)
         return index
 
-    def events(self, horizon: int, q: str, risk: str, offset: int, limit: int) -> dict:
-        self.model(horizon)
-        query_folded = q.casefold()
-        items = [item for item in self.index[horizon].values() if query_folded in item["event_id"].casefold()
+    def events(self, horizon: int, q: str, risk: str, offset: int, limit: int,
+               advisory: str | None = None, decision_threshold: float | None = None) -> dict:
+        model = self.model(horizon)
+        if advisory is not None and horizon != 48:
+            raise ServiceError(422, "INVALID_HORIZON", "Catalog advisory filtering is available at 48 hours.")
+        threshold = model["decision_threshold"] if decision_threshold is None else decision_threshold
+        catalog = self.index[horizon].values()
+        catalogue_count = None
+        if horizon == 48:
+            catalogue_count = sum(item["priority_score"] is not None and item["priority_score"] >= threshold
+                                  for item in catalog)
+        items = [item for item in catalog if q.casefold() in item["event_id"].casefold()
                  and (risk == "all" or item["latest_risk_elevated"] == (risk == "elevated"))]
-        if query_folded:
-            for item in self.demo_index.values():
-                if (
-                    query_folded in item["event_id"].casefold()
-                    and (risk == "all" or item["latest_risk_elevated"] == (risk == "elevated"))
-                ):
-                    items.append(item)
-        presets_payload = (
-            {**self.demo_presets, "sources": self.demo_preset_sources}
-            if self.demo_presets is not None
-            else None
-        )
+        if advisory is not None:
+            items = [item for item in items if item["priority_score"] is not None
+                     and (item["priority_score"] >= threshold) == (advisory == "manoeuvre")]
         return {"horizon_hours": horizon, "total": len(items), "offset": offset, "limit": limit,
-                "demo_presets": presets_payload, "items": items[offset:offset + limit]}
+                "items": items[offset:offset + limit], "advisory_manoeuvre_count": catalogue_count}
 
     def history(self, event_id: str, horizon: int) -> dict:
         self.model(horizon)
-        raw_rows = self.rows(event_id)
-        if event_id not in self.index[horizon] and event_id not in self.demo_catalog:
+        self.rows(event_id)
+        if event_id not in self.index[horizon]:
             raise ServiceError(422, "INSUFFICIENT_HISTORY", "No usable risk observation before this cutoff.")
-        rows = eligible_rows(raw_rows, horizon)
-        if rows.empty or not (rows[RISK].notna() & rows[RISK].le(0)).any():
-            raise ServiceError(422, "INSUFFICIENT_HISTORY", "No usable risk observation before this cutoff.")
+        rows = eligible_rows(self.rows(event_id), horizon)
         items = []
         for row in rows.itertuples(index=False):
             value = finite(row.risk)
@@ -301,8 +269,7 @@ class OrbitGuard:
         return result
 
     def stability(self, event_id: str, horizon: int, seed: int = DEFAULT_SEED,
-                  ratios: tuple[float, ...] = DEFAULT_RATIOS, rows: pd.DataFrame | None = None,
-                  cost_ratio: float | None = None) -> dict:
+                  ratios: tuple[float, ...] = DEFAULT_RATIOS, rows: pd.DataFrame | None = None) -> dict:
         model = self.model(horizon)
         metrics = self.stability_metrics or {}
         replay = metrics.get("frozen_v1_replay", {}).get(str(horizon), {})
@@ -313,21 +280,10 @@ class OrbitGuard:
                 rules = {**prior, "source": "Historical review rules carried forward with the retained 48h interval. "
                                             "Phase 4 classifier review performance is unmeasured."}
         if rules is None:
-            rules = {"agreement_threshold": DEFAULT_REVIEW_CUTOFF, "width_threshold_log10": 4.,
-                     "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff)"}
+            rules = {"agreement_threshold": 1., "width_threshold_log10": 4.,
+                     "source": "Fallback review rules while matched development metrics are unavailable"}
         try:
-            report = assess(
-                model,
-                event_id,
-                self.rows(event_id) if rows is None else rows,
-                rules,
-                seed,
-                ratios,
-                cost_ratio=cost_ratio,
-            )
-            if "scenarios" not in report:
-                report["scenarios"] = report["observation_scenarios"]
-            return report
+            return assess(model, event_id, self.rows(event_id) if rows is None else rows, rules, seed, ratios)
         except InsufficientHistory as error:
             raise ServiceError(422, "INSUFFICIENT_HISTORY", str(error)) from error
 
@@ -353,77 +309,33 @@ class OrbitGuard:
             raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision could not be recorded.") from error
         return {**prediction, "audit_id": audit_id}
 
-    def prepare_prediction(self, event_id: str, horizon: int, explain: bool, rows: pd.DataFrame | None,
-                           cost_ratio: float | None = None) -> dict:
+    def prepare_prediction(self, event_id: str, horizon: int, explain: bool, rows: pd.DataFrame | None) -> dict:
         self.model(horizon)
-        raw_rows = self.rows(event_id) if rows is None else rows
         if rows is not None:
             prediction = self.compute(event_id, horizon, rows, explain)
-            report = self.stability(event_id, horizon, ratios=(), rows=rows, cost_ratio=cost_ratio)
+            report = self.stability(event_id, horizon, ratios=(), rows=rows)
         else:
-            prediction = dict(self.catalog_prediction(event_id, horizon, explain))
-            if cost_ratio is not None:
-                report = self.stability(event_id, horizon, ratios=(), rows=raw_rows, cost_ratio=cost_ratio)
-            else:
-                report = self.catalog_stability(event_id, horizon)
-        if cost_ratio is not None:
-            threshold = float(1.0 / (1.0 + cost_ratio))
-            score = float(prediction["dangerous_event_probability"])
-            manoeuvre = score >= threshold
-            prediction = {
-                **prediction,
-                "decision_threshold": threshold,
-                "miss_cost": float(cost_ratio),
-                "unnecessary_cost": 1.0,
-                "recommendation": "MANOEUVRE" if manoeuvre else "NO_MANOEUVRE",
-                "recommendation_confidence": (
-                    (score if manoeuvre else 1.0 - score)
-                    if prediction.get("recommendation_confidence") is not None
-                    else None
-                ),
-            }
+            prediction = self.catalog_prediction(event_id, horizon, explain)
+            report = self.catalog_stability(event_id, horizon)
         summary = StabilitySummary.model_validate(report).model_dump()
-        warnings = list(prediction["data_quality_warnings"])
-        if report.get("cross_model_agreement") and not report["cross_model_agreement"].get("agrees", True):
-            if "MODEL_DISAGREEMENT" not in warnings:
-                warnings.append("MODEL_DISAGREEMENT")
-        flags = list(dict.fromkeys([*warnings, *summary["review_reasons"]]))
+        warnings = prediction["data_quality_warnings"]
+        flags = warnings + summary["review_reasons"]
         uncertainty = [code for code in warnings if code in UNCERTAINTY_CODES]
-        review_flag = bool(summary["review_flag"] or summary["human_review_required"])
-        stab_label = summary.get("stability_label") or canonical_stability_label(
-            summary["observation_stability"],
-            review_flag,
-            float(summary.get("review_cutoff", DEFAULT_REVIEW_CUTOFF)),
-        )
-        conf_band, conf_demoted = compute_confidence_band(
-            float(prediction["dangerous_event_probability"]),
-            float(prediction["decision_threshold"]),
-            str(prediction["recommendation"]),
-            review_flag,
-        )
-        summary["stability_label"] = stab_label
-        summary["review_flag"] = review_flag
-        summary["confidence_band"] = conf_band
-        summary["confidence_demoted"] = conf_demoted
-
-        extracted = extract_features(raw_rows, horizon, float(prediction["physical_risk_threshold_log10"]))
-        telemetry_quality = assess_telemetry_quality(extracted.values, review_flag=review_flag)
-
         review = {
             "mandatory_human_approval": True,
-            "priority_review": review_flag,
-            "stability_lab_review_required": review_flag,
+            "priority_review": summary["human_review_required"],
+            "stability_lab_review_required": summary["human_review_required"],
             "uncertainty_warning": bool(uncertainty),
             "uncertainty_warning_codes": uncertainty,
             "data_quality_warnings": [code for code in warnings if code in QUALITY_CODES],
-            "reasons": flags,
+            "reasons": list(dict.fromkeys(flags)),
             "recommendation": prediction["recommendation"],
             "dangerous_event_probability": prediction["dangerous_event_probability"],
             "observation_stability": summary["observation_stability"],
             "recommendation_confidence": prediction["recommendation_confidence"],
         }
         trust, outcome, esc_reasons = self._assess_selective(
-            rows=raw_rows,
+            rows=self.rows(event_id) if rows is None else rows,
             horizon=horizon,
             p_high=float(prediction["dangerous_event_probability"]),
             decision_threshold=float(prediction["decision_threshold"]),
@@ -433,16 +345,11 @@ class OrbitGuard:
         )
         return {**prediction, "stability": summary, "data_quality_warnings": flags,
                 "human_review_required": bool(flags), "review": review,
-                "review_flag": review_flag,
-                "stability_label": stab_label,
-                "confidence_band": conf_band,
-                "confidence_demoted": conf_demoted,
-                "telemetry_quality": telemetry_quality,
-                "trust": trust, "selective_outcome": outcome, "reasons": esc_reasons}
+                "trust": trust, "outcome": outcome, "reasons": esc_reasons}
 
     def prediction(self, event_id: str, horizon: int, explain: bool = True,
-                   rows: pd.DataFrame | None = None, cost_ratio: float | None = None) -> dict:
-        prediction = self.prepare_prediction(event_id, horizon, explain, rows, cost_ratio=cost_ratio)
+                   rows: pd.DataFrame | None = None) -> dict:
+        prediction = self.prepare_prediction(event_id, horizon, explain, rows)
         source = "held_out_replay" if rows is None else "submitted_cdms"
         return self.record(prediction, source, self.rows(event_id) if rows is None else rows)
 
@@ -530,10 +437,7 @@ class OrbitGuard:
 
     def outcome(self, event_id: str, audit_id: int | None = None) -> dict:
         self.rows(event_id)
-        outcomes = self.ready()["outcomes"]
-        label = outcomes.get(event_id) or self.demo_outcomes.get(event_id)
-        if label is None:
-            raise ServiceError(404, "EVENT_NOT_FOUND", "The held-out replay outcome was not found.")
+        label = self.ready()["outcomes"][event_id]
         if audit_id is not None:
             audit = self.audit_store()
             try:
@@ -544,8 +448,7 @@ class OrbitGuard:
             if not matched:
                 raise ServiceError(404, "AUDIT_RECORD_NOT_FOUND", "The advisory does not match this held-out event.")
         return {**label, "final_risk_probability": probability(label["final_risk_log10"]),
-                "physical_risk_threshold_log10": self.model(48)["risk_threshold"], "target": "final_recorded_cdm_risk",
-                "post_cutoff_cdms": post_cutoff_cdms_for_event(event_id, self.demo_post_cutoff)}
+                "physical_risk_threshold_log10": self.model(48)["risk_threshold"], "target": "final_recorded_cdm_risk"}
 
     def simulation(self, horizon: int, miss: float, unnecessary: float,
                    thresholds: list[float] | None) -> dict:
@@ -567,20 +470,58 @@ class OrbitGuard:
             "validation_source": model.get("validation_source"),
         }
 
-    def _policy_artifact(self, policy_id: str) -> dict | None:
-        path = POLICY_MODELS_DIR / f"clf_{policy_id}.joblib"
-        if not path.is_file():
+    def _policy_artifact(self, policy: dict, *, include_watch: bool = False) -> dict | None:
+        path = self.policy_models_dir / f"clf_{policy['id']}.joblib"
+        model = self.model(48)
+        if path.is_file():
+            try:
+                artifact = joblib.load(path)
+                if (artifact.get("model_version") in {model["version"], model.get("regression_model_version")}
+                        and artifact.get("dataset_sha256") == self.ready()["audit"]["sha256"]
+                        and (policy["allow_custom_threshold"] or (
+                            artifact.get("red_log10") == policy["red_log10"]
+                            and artifact.get("watch_log10") == policy["watch_log10"]))):
+                    return artifact
+            except Exception:
+                LOGGER.exception("Failed loading verified policy artifact %s", path)
+        if (policy["red_log10"] == model["risk_threshold"]
+                and (not include_watch or policy["watch_log10"] is None)):
             return None
-        try:
-            artifact = joblib.load(path)
-        except Exception:
-            LOGGER.warning("Failed loading policy artifact %s; falling back to validation residuals", path)
-            return None
-        model_48 = self.bundle["models"][48] if self.bundle else {}
-        valid_versions = {model_48.get("version"), model_48.get("regression_model_version")} - {None}
-        if artifact.get("model_version") not in valid_versions:
-            return None
-        return artifact
+        return {"residual_bins": self.policy_validation_residuals()}
+
+    def policy_validation_residuals(self) -> dict:
+        """Reconstruct the policy CDF using the frozen validation partition and regressor."""
+        with self._policy_residuals_lock:
+            if self._policy_residuals is not None:
+                return self._policy_residuals
+            model = self.model(48)
+            bundle = self.ready()
+            archive = RAW / "train_data.zip"
+            manifest = ROOT / "registry/metrics/split_manifest.json"
+            try:
+                if digest(archive) != bundle["audit"]["sha256"]:
+                    raise ValueError("Archive checksum differs from the serving model")
+                parts = json.loads(manifest.read_text(encoding="utf-8"))["partitions"]
+                validation_ids = set(parts["validation"])
+                if (set(map(str, parts["test"])) != bundle["catalog"].keys()
+                        or validation_ids.intersection(parts["train"] + parts["calibration"] + parts["test"])
+                        or len(validation_ids) != bundle["metrics"]["horizons"]["48"]["partition_counts"]["validation"]["events"]):
+                    raise ValueError("Split manifest differs from the serving model")
+                rows = load_training(archive)
+                rows = rows.loc[rows.event_id.isin(validation_ids)]
+                labels = make_labels(rows, model["risk_threshold"])
+                features = {
+                    event_id: extract_features(history, 48, model["risk_threshold"]).values
+                    for event_id, history in rows.groupby("event_id")
+                }
+                frame = pd.DataFrame.from_dict(features, orient="index").reindex(columns=model["features"])
+                estimate = risk_estimates(model, frame)[model["risk_model"]]
+                residual = labels.loc[frame.index, "final_risk_log10"].to_numpy() - estimate
+                self._policy_residuals = _sorted_residuals_by_cdm_bin(residual, frame["cdm_count"].to_numpy())
+            except (OSError, ValueError, KeyError) as error:
+                LOGGER.exception("Verified policy validation evidence is unavailable")
+                raise ServiceError(503, "METRICS_UNAVAILABLE", "Policy validation evidence is unavailable.") from error
+            return self._policy_residuals
 
     def policies_list(self) -> dict:
         return {
@@ -622,7 +563,7 @@ class OrbitGuard:
         result = evaluate_policy_on_test(
             bundle=self.ready(),
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=cost_ratio,
             model_version=model_version,
             data_hash=data_sha,
@@ -661,7 +602,7 @@ class OrbitGuard:
                 rows=rows,
                 base_48=model,
                 policy=policy,
-                policy_artifact=self._policy_artifact(policy["id"]),
+                policy_artifact=self._policy_artifact(policy, include_watch=True),
                 cost_ratio=cost_ratio,
             )
             base_pred = self.catalog_prediction(event_id, 48, False)
@@ -747,14 +688,14 @@ class OrbitGuard:
         cached = audit.get_cached_selective_run(
             policy_id=policy["id"], model_version=model_version, data_hash=data_sha
         )
-        if cached is not None:
+        if cached is not None and cached.get("predictor_fingerprint") == self.selective_fingerprint:
             return cached
 
         res = evaluate_selective_on_test(
             bundle=self.ready(),
             predictor_artifact=self.selective_predictor or {},
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=policy["cost_ratio_default"],
         )
         honesty_note = (
@@ -762,6 +703,8 @@ class OrbitGuard:
             if res["improvement_observed"]
             else "No improvement observed on this split vs persistence proxy."
         )
+        if self.selective_predictor is None:
+            honesty_note = f"Trust scores use the heuristic because the fitted predictor is unavailable. {honesty_note}"
         payload = {
             "policy_id": policy["id"],
             "model_version": model_version,
@@ -773,6 +716,7 @@ class OrbitGuard:
             "baseline_aurc": res["baseline_aurc"],
             "improvement_observed": res["improvement_observed"],
             "honesty_note": honesty_note,
+            "predictor_fingerprint": self.selective_fingerprint,
             "ours_curve": res["ours_curve"],
             "baseline_curve": res["baseline_curve"],
             "advisory_notice": "Recommendation only. An operator approves every action.",
@@ -806,7 +750,7 @@ class OrbitGuard:
             bundle=self.ready(),
             predictor_artifact=self.selective_predictor,
             policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
+            policy_artifact=self._policy_artifact(policy),
             cost_ratio=policy["cost_ratio_default"],
         )
         t_o = res["trust_ours"]
@@ -850,11 +794,7 @@ class OrbitGuard:
         if cached is not None:
             return cached
 
-        event_ids, scores_ours, scores_baseline, y_true = extract_test_scores_for_policy(
-            bundle=self.ready(),
-            policy=policy,
-            policy_artifact=self._policy_artifact(policy["id"]),
-        )
+        event_ids, scores_ours, scores_baseline, y_true = self._workload_scores(policy["id"])
         boot = bootstrap_workload(scores_ours, scores_baseline, y_true, resolved_targets, event_ids=event_ids)
         payload = {
             "policy_id": policy["id"],
@@ -889,7 +829,7 @@ class OrbitGuard:
             self._workload_scores_cache[key] = extract_test_scores_for_policy(
                 bundle=self.ready(),
                 policy=policy,
-                policy_artifact=self._policy_artifact(policy["id"]),
+                policy_artifact=self._policy_artifact(policy),
             )
         return self._workload_scores_cache[key]
 
@@ -976,8 +916,6 @@ class OrbitGuard:
         return f"{float(rec) * 100.0:.1f}% at T-{int(preferred['cutoff_days'])}d"
 
     def leadtime_run(self, *, force: bool = False) -> dict:
-        if self.leadtime_artifact is None:
-            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
         bundle = self.ready()
         model_version = str(self.model(48)["version"])
         data_sha = str(bundle.get("audit", {}).get("sha256") or dataset_hash())
@@ -986,6 +924,8 @@ class OrbitGuard:
             cached = audit.get_cached_leadtime_run(model_version=model_version, data_hash=data_sha)
             if cached is not None:
                 return cached
+        if self.leadtime_artifact is None:
+            raise ServiceError(503, "METRICS_UNAVAILABLE", "Lead-time sweep artifact is unavailable.")
         payload = evaluate_leadtime_on_test(
             artifact=self.leadtime_artifact,
             bundle=bundle,
@@ -1010,31 +950,3 @@ class OrbitGuard:
             rows=rows,
             artifact=self.leadtime_artifact,
         )
-
-    def evaluation_summary(self) -> dict:
-        bundle = self.ready()
-        model_version = str(self.model(48)["version"])
-        audit = self.audit_store()
-        stored = audit.latest_evaluation_run("esa_eligible_benchmark", split_name="test")
-        if stored is not None and stored.get("model_version") == model_version:
-            payload = dict(stored["payload"])
-            payload["run_id"] = stored["run_id"]
-            payload["created_at_utc"] = stored["created_at_utc"]
-            payload["evaluated_at_utc"] = payload.get("evaluated_at_utc") or stored["created_at_utc"]
-            payload["bootstrap_resamples"] = stored["bootstrap_resamples"]
-            payload["bootstrap_seed"] = stored["bootstrap_seed"]
-            return payload
-
-        from ml.evaluate import run_and_persist_evaluation
-
-        recorded = run_and_persist_evaluation(
-            bundle_path=self.artifact_path,
-            db_path=audit.path,
-        )
-        payload = dict(recorded["payload"])
-        payload["run_id"] = recorded["run_id"]
-        payload["created_at_utc"] = recorded["created_at_utc"]
-        payload["evaluated_at_utc"] = payload.get("evaluated_at_utc") or recorded["created_at_utc"]
-        payload["bootstrap_resamples"] = recorded["bootstrap_resamples"]
-        payload["bootstrap_seed"] = recorded["bootstrap_seed"]
-        return payload

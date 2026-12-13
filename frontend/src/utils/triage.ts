@@ -49,7 +49,7 @@ export function sortQueueEvents(
  * permitted for batch operator sign-off.
  */
 export function isBulkSafeEligible(ev: EventSummary): boolean {
-  return ev.decision === "SAFE" && ev.stability_status === "FIRM";
+  return ev.stability_evaluated !== false && ev.decision === "SAFE" && ev.stability_status === "FIRM";
 }
 
 export function formatTcaCountdown(daysToTca: number): {

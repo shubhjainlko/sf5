@@ -18,9 +18,9 @@ from sklearn.preprocessing import StandardScaler
 
 from ml.data import RAW, ROOT, SEED, digest, load_training, make_labels, prepare_features, save_joblib
 from ml.evaluation import DEFAULT_BOOTSTRAP_RESAMPLES, DEFAULT_BOOTSTRAP_SEED, LOW_POSITIVES_THRESHOLD
-from ml.features import DEFAULT_RISK_THRESHOLD, extract_features
+from ml.features import DEFAULT_RISK_THRESHOLD
 from ml.inference import calibrated_scores, risk_estimates
-from ml.policies import _score_classifier_or_residual
+from ml.policies import _score_classifier_or_residual, held_out_catalog_frame
 
 SELECTIVE_ARTIFACT_PATH = ROOT / "registry" / "models" / "selective_error_predictor.joblib"
 SPLIT_MANIFEST_PATH = ROOT / "registry" / "metrics" / "split_manifest.json"
@@ -425,19 +425,9 @@ def evaluate_selective_on_test(
 ) -> dict[str, Any]:
     """Compute risk-coverage curve & AURC on held-out test catalog vs persistence baseline."""
     base_48 = bundle["models"][48]
-    catalog = bundle["catalog"]
-    outcomes = bundle["outcomes"]
-    event_ids = sorted(catalog.keys())
-
-    feat_rows: list[dict[str, float]] = []
-    y_final: list[float] = []
-    for eid in event_ids:
-        feat_rows.append(extract_features(catalog[eid], 48, DEFAULT_RISK_THRESHOLD).values)
-        y_final.append(float(outcomes[eid]["final_risk_log10"]))
-
-    frame = pd.DataFrame(feat_rows, columns=base_48["features"], dtype=float)
-    y_true = np.asarray(y_final, dtype=float) >= policy["red_log10"]
-    residual_bins = (policy_artifact or {}).get("residual_bins") or {"global": np.array([-0.5, 0.0, 0.5])}
+    _, frame, y_final = held_out_catalog_frame(bundle)
+    y_true = y_final >= policy["red_log10"]
+    residual_bins = (policy_artifact or {}).get("residual_bins") or {}
     p_high_arr, _ = _score_classifier_or_residual(
         policy_artifact if not policy["allow_custom_threshold"] else None,
         base_48,

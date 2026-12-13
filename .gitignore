@@ -37,6 +37,7 @@ legacy/bundles/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+frontend/test-results/
 
 # Local coding agent tooling
 .agents/

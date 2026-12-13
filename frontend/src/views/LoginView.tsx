@@ -129,6 +129,7 @@ export function LoginView() {
             <button
               type="button"
               role="switch"
+              aria-label="Lite graphics mode"
               aria-checked={liteMode}
               onClick={toggleLiteMode}
               className={`min-h-[44px] min-w-[64px] rounded-full border px-3 font-mono text-xs font-semibold transition ${
