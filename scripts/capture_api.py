@@ -10,12 +10,13 @@ import httpx
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parents[1] / "docs")
     args = parser.parse_args()
     with httpx.Client(base_url=args.base_url.rstrip("/"), timeout=45, trust_env=False) as client:
-        capture(client)
+        capture(client, args.output_dir)
 
 
-def capture(client: httpx.Client) -> None:
+def capture(client: httpx.Client, output: Path) -> dict:
     verified = set()
 
     def exchange(method: str, path: str, status: int = 200, **kwargs) -> httpx.Response:
@@ -40,7 +41,6 @@ def capture(client: httpx.Client) -> None:
         return {"request_include_outcome": include_outcome, "content_type": response.headers["content-type"],
                 "content_disposition": response.headers["content-disposition"], "includes_revealed_outcome": revealed}
 
-    output = Path(__file__).resolve().parents[1] / "docs"
     output.mkdir(parents=True, exist_ok=True)
     openapi = request("/openapi.json")
     health = request("/health")
@@ -65,7 +65,7 @@ def capture(client: httpx.Client) -> None:
     revealed = request(replay["outcome_url"] + f"?audit_id={prediction['audit_id']}")
     revealed_report = assessment(assessment_path, True)
 
-    fixture = output / "example_cdm_fixture.csv"
+    fixture = Path(__file__).resolve().parents[1] / "docs/example_cdm_fixture.csv"
     raw = fixture.read_bytes()
     csv_path = "/api/v1/forecast/csv?event_id=test-fixture-alpha"
     json_forecast = {"event_id": "test-fixture-json", "observations": [
@@ -127,6 +127,7 @@ def capture(client: httpx.Client) -> None:
     for name, data in (("openapi.json", openapi), ("api_examples.json", examples)):
         (output / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(f"Verified {len(openapi['paths'])} live API paths and {operations} operations. Captured examples for event {event_id}.")
+    return {"paths": len(openapi["paths"]), "operations": operations, "catalog_fixture": event_id}
 
 
 if __name__ == "__main__":

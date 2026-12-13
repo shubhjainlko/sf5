@@ -20,14 +20,21 @@ OrbitGuard AI forecasts **final recorded CDM risk** from early ESA Conjunction D
 ## Quick Start
 
 ```powershell
-# 1. Start FastAPI backend (port 8000)
+# 1. Install / verify Python dependencies (Windows .venv)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+.\.venv\Scripts\python.exe -m pip check
+
+# 2. Start FastAPI backend (port 8000)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-# 2. Start React Mission Control console (port 5173)
+# 3. Start React Mission Control console (port 5173)
 npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open Swagger API docs at `http://127.0.0.1:8000/docs`, health check at `http://127.0.0.1:8000/health`, and Mission Control UI at `http://127.0.0.1:5173/`.
+Open Swagger API docs at `http://127.0.0.1:8000/docs`, health check at `http://127.0.0.1:8000/health` (horizons `[48, 72, 96, 120]`), model status at `http://127.0.0.1:8000/api/v1/models` (`classifier_release_status: active`, 48h version `og-phase4c-6bcce1e51daf-48h`), and Mission Control UI at `http://127.0.0.1:5173/`.
+
+The frontend defaults to `VITE_API_BASE_URL=http://127.0.0.1:8000`. Allowed CORS origins default to `http://localhost:5173` and `http://127.0.0.1:5173` (override via `ORBITGUARD_CORS_ORIGINS`). Audit records persist to `registry/decisions.sqlite` (override via `ORBITGUARD_AUDIT_DB`). Operator approvals and overrides are simulated advisory audit actions.
 
 ## Verification & Training
 
@@ -47,5 +54,7 @@ npm --prefix frontend run build
 ## Documentation Index
 
 - [API Contract](API_CONTRACT.md) · [OpenAPI Schema](docs/openapi.json) · [API Examples](docs/api_examples.json)
-- [System Architecture](docs/architecture/system-architecture.md) · [Tech Stack](docs/architecture/tech-stack.md) · [Project Spec](docs/architecture/project-spec.md)
-- [Validation Benchmarks](docs/reports/benchmarks.md) · [Dataset Audit](docs/reports/dataset-audit.md) · [Demo Events](docs/reports/demo-events.md)
+- [System Architecture](docs/architecture/system-architecture.md) · [Database Schema](docs/architecture/database-schema.md) · [Tech Stack](docs/architecture/tech-stack.md) · [Project Spec](docs/architecture/project-spec.md) · [Release & Rollback](docs/architecture/release-deployment.md)
+- [Validation Benchmarks](docs/reports/benchmarks.md) · [Dataset Audit](docs/reports/dataset-audit.md) · [Demo Events](docs/reports/demo-events.md) · [Phase 4F Stability](PHASE4F_REPORT.md) · [Final Backend Handover](FINAL_BACKEND_REPORT.md) · [Final Test Results](FINAL_TEST_RESULTS.md)
+
+The evaluation target is **final recorded CDM risk**. Because absolute event chronology is absent in the ESA Kelvins archive, evaluation uses seeded event-disjoint partitions under a strict `time_to_tca >= 2.0` days (T-48h) firewall enforced by `ml.features.extract_features`.
