@@ -194,6 +194,27 @@ export function EventDetail({
               {formatDecisionLabel(baseline_comparison.persistence_decision)}
             </span>
           </div>
+
+          {detail.telemetry_quality && (
+            <div
+              data-testid="telemetry-quality-pill"
+              title={detail.telemetry_quality.note}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                detail.telemetry_quality.status === "ROBUST"
+                  ? "border-[#0D9488]/45 bg-[#0D9488]/12 text-[#0F766E] dark:border-[#2BB3A8]/45 dark:bg-[#2BB3A8]/15 dark:text-[#2BB3A8]"
+                  : detail.telemetry_quality.status === "DILUTION_WATCH"
+                    ? "border-[#D97706]/50 bg-[#D97706]/15 text-[#B45309] dark:border-[#F2A93B]/50 dark:bg-[#F2A93B]/15 dark:text-[#F2A93B]"
+                    : "border-[#DC2626]/50 bg-[#DC2626]/12 text-[#B91C1C] dark:border-[#E5533D]/55 dark:bg-[#E5533D]/15 dark:text-[#F87171]"
+              }`}
+            >
+              <span className="font-mono">{detail.telemetry_quality.status}</span>
+              {detail.telemetry_quality.deferral_reason !== "NONE" && (
+                <span className="font-mono text-[10px] opacity-85">
+                  ({detail.telemetry_quality.deferral_reason})
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -221,6 +242,19 @@ export function EventDetail({
       {actionError && (
         <div className="rounded-xl border border-[#E5533D]/60 bg-[#E5533D]/15 px-4 py-2.5 text-sm text-[#B91C1C] dark:text-[#F87171]">
           {actionError}
+        </div>
+      )}
+
+      {detail.stability.cross_model_agreement && !detail.stability.cross_model_agreement.agrees && (
+        <div
+          data-testid="cross-model-disagreement-banner"
+          className="rounded-xl border border-[#F2A93B]/55 bg-[#F2A93B]/12 px-4 py-2 text-xs text-ink"
+        >
+          <strong className="font-semibold text-[#B45309] dark:text-[#F2A93B]">
+            Cross-model check ({detail.stability.cross_model_agreement.xgb_action} vs LightGBM{" "}
+            {detail.stability.cross_model_agreement.lgbm_action}):
+          </strong>{" "}
+          <span className="text-secondary">{detail.stability.cross_model_agreement.note}</span>
         </div>
       )}
 

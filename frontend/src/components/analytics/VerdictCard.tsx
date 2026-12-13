@@ -51,6 +51,9 @@ export function VerdictCard({
     summary.stability_passed,
     summary.stability_status
   );
+  const displayConfidenceBand = summary.confidence_band ?? confidence.label;
+  const isConfidenceDemoted = Boolean(summary.confidence_demoted);
+  const totalChecks = summary.stability_total ?? 5;
 
   const radius = 26;
   const circumference = 2 * Math.PI * radius;
@@ -208,7 +211,15 @@ export function VerdictCard({
 
             <div>
               <span className="block text-xs text-secondary">Confidence</span>
-              <span className="font-display text-sm font-bold text-ink">{confidence.label}</span>
+              <span className="font-display text-sm font-bold text-ink">{displayConfidenceBand}</span>
+              {isConfidenceDemoted && (
+                <span
+                  data-testid="confidence-demotion-note"
+                  className="mt-0.5 block text-[11px] font-medium text-[#B45309] dark:text-[#F2A93B]"
+                >
+                  Lowered 1 level due to stability review flag.
+                </span>
+              )}
             </div>
           </div>
 
@@ -224,51 +235,42 @@ export function VerdictCard({
         </div>
 
         <div className="border-t border-subtle pt-2">
-          {(() => {
-            const totalChecks = Math.max(
-              5,
-              summary.stability_score > 0 && summary.stability_passed > 0
-                ? Math.round(summary.stability_passed / summary.stability_score)
-                : summary.stability_passed
-            );
-            return (
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs text-secondary">Stability: </span>
-                  <span
-                    className={`font-mono text-xs font-semibold ${
-                      summary.stability_status === "FIRM"
-                        ? "text-[#0F766E] dark:text-[#2BB3A8]"
-                        : summary.stability_status === "BORDERLINE"
-                          ? "text-[#B45309] dark:text-[#F2A93B]"
-                          : "text-[#B91C1C] dark:text-[#F87171]"
-                    }`}
-                  >
-                    {summary.stability_passed}/{totalChecks} {summary.stability_status}
-                  </span>
-                </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs text-secondary">Stability: </span>
+              <span
+                data-testid="verdict-stability-badge"
+                className={`font-mono text-xs font-semibold ${
+                  summary.stability_status === "FIRM"
+                    ? "text-[#0F766E] dark:text-[#2BB3A8]"
+                    : summary.stability_status === "BORDERLINE"
+                      ? "text-[#B45309] dark:text-[#F2A93B]"
+                      : "text-[#B91C1C] dark:text-[#F87171]"
+                }`}
+              >
+                {summary.stability_passed}/{totalChecks} {summary.stability_status}
+              </span>
+            </div>
 
-                <div
-                  className="flex items-center gap-1.5"
-                  title={`${summary.stability_passed} of ${totalChecks} perturbation checks held (${summary.stability_status})`}
-                >
-                  {Array.from({ length: totalChecks }, (_, index) => {
-                    const passed = index < summary.stability_passed;
-                    return (
-                      <span
-                        key={index}
-                        className={`h-2.5 w-2.5 rounded-full ${
-                          passed
-                            ? "bg-[#0D9488] dark:bg-[#2BB3A8]"
-                            : "bg-[#DC2626] dark:bg-[#E5533D]"
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })()}
+            <div
+              className="flex items-center gap-1.5"
+              title={`${summary.stability_passed} of ${totalChecks} perturbation checks held (${summary.stability_status})`}
+            >
+              {Array.from({ length: totalChecks }, (_, index) => {
+                const passed = index < summary.stability_passed;
+                return (
+                  <span
+                    key={index}
+                    className={`h-2.5 w-2.5 rounded-full ${
+                      passed
+                        ? "bg-[#0D9488] dark:bg-[#2BB3A8]"
+                        : "bg-[#DC2626] dark:bg-[#E5533D]"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 

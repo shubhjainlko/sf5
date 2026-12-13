@@ -13,15 +13,19 @@ import type {
   AuditLogEntry,
   AuditLogListResponse,
   CDMRecord,
+  CrossModelAgreement,
   DecisionType,
+  EvaluateResponse,
   EvaluationReportResponse,
   EventDetailResponse,
+  EventForecast,
   EventLeadTimeResponse,
   EventListResponse,
   EventPolicyDecisionResponse,
   EventQueueFilter,
   EventReplayResponse,
   EventSummary,
+  EscalationReason,
   FeatureDriver,
   HealthResponse,
   LeadTimeSummaryResponse,
@@ -37,10 +41,12 @@ import type {
   SelectiveCurveResponse,
   SelectiveOperatingPointRequest,
   SelectiveOperatingPointResponse,
+  SelectiveOutcome,
   StabilityCheck,
   StabilityReport,
   StabilityRequest,
   StabilityStatusType,
+  TelemetryQuality,
   TradeoffPoint,
   WorkloadGainCurveResponse,
   WorkloadSimulateRequest,
@@ -72,6 +78,11 @@ const SCENARIO_LABELS: Record<string, string> = {
   gaussian_perturbation_2: "Covariance Jitter Perturbation B",
   gaussian_perturbation_3: "Covariance Jitter Perturbation C",
   cost_policy_sensitivity: "Cost-Ratio Policy Sensitivity",
+  cross_model_lgbm_agreement: "LightGBM Regressor vs XGBoost",
+  drop_latest_1_cdm: "Drop Latest Pre-48h CDM",
+  drop_latest_2_cdms: "Drop Latest Two CDMs (Stale)",
+  threshold_minus_5_5: "High-Risk Threshold (-5.5 log10)",
+  threshold_minus_6_5: "High-Risk Threshold (-6.5 log10)",
 };
 
 interface BackendHealth {
@@ -79,6 +90,12 @@ interface BackendHealth {
   model_status: string;
   available_horizons: number[];
   audit_status: string;
+  leadtime_available?: boolean;
+  selective_operating_point_available?: boolean;
+  dataset_label?: string;
+  is_synthetic?: boolean;
+  events_total?: number;
+  eligible_events_total?: number;
 }
 
 interface BackendDashboard {
@@ -137,6 +154,7 @@ interface BackendEventListItem {
   latest_risk_elevated: boolean;
   priority_rank?: number | null;
   priority_score?: number | null;
+  predicted_final_risk_log10?: number | null;
 }
 
 interface BackendEventListResponse {
@@ -187,6 +205,14 @@ interface BackendPrediction {
   data_quality_warnings?: string[];
   human_review_required: boolean;
   review_flag?: boolean;
+  stability_label?: StabilityStatusType | null;
+  confidence_band?: "HIGH" | "MEDIUM" | "LOW" | null;
+  confidence_demoted?: boolean;
+  telemetry_quality?: TelemetryQuality | null;
+  trust?: number | null;
+  selective_outcome?: SelectiveOutcome | null;
+  outcome?: SelectiveOutcome | null;
+  reasons?: EscalationReason[] | null;
   model_version: string;
   explanation?: {
     main_contributing_factors?: BackendExplanationFactor[];
@@ -227,15 +253,26 @@ interface BackendObservationScenario {
 }
 
 interface BackendStability {
-  observation_stability: number;
+  observation_stability: number | null;
   valid_scenarios: number;
   agreeing_scenarios: number;
+  kept_count?: number | null;
+  total_scenarios?: number | null;
+  stability_label?: StabilityStatusType | null;
+  review_cutoff?: number;
+  insufficient_history?: boolean;
+  review_flag?: boolean;
+  confidence_band?: "HIGH" | "MEDIUM" | "LOW" | null;
+  confidence_demoted?: boolean;
+  summary_text?: string | null;
+  cross_model_agreement?: CrossModelAgreement | null;
   minimum_valid_scenarios: number;
   human_review_required: boolean;
   review_reasons: string[];
   original_recommendation: "MANOEUVRE" | "NO_MANOEUVRE";
   original_dangerous_event_probability: number;
   observation_scenarios: BackendObservationScenario[];
+  scenarios?: BackendObservationScenario[] | null;
 }
 
 interface BackendOutcome {
@@ -426,14 +463,19 @@ function riskTierFromLog10(risk: number): RiskTierType {
 
 function mapStabilityStatus(stab: BackendStability | null | undefined): StabilityStatusType {
   if (!stab) return "BORDERLINE";
-  if (stab.observation_stability >= 0.999 && !stab.human_review_required) return "FIRM";
-  if (stab.observation_stability >= 0.7 && !stab.human_review_required) return "BORDERLINE";
-  return "FRAGILE";
+  if (stab.stability_label) return stab.stability_label;
+  const score = stab.observation_stability ?? 0;
+  const flagged = stab.review_flag ?? stab.human_review_required;
+  const cutoff = stab.review_cutoff ?? 0.8;
+  if (flagged || score < 0.7) return score >= 0.7 && !flagged ? "BORDERLINE" : "FRAGILE";
+  if (score >= cutoff && !flagged) return "FIRM";
+  return "BORDERLINE";
 }
 
 function mapStabilityReport(stab: BackendStability): StabilityReport {
   const status = mapStabilityStatus(stab);
-  const checks: StabilityCheck[] = stab.observation_scenarios.map((scenario) => {
+  const rawScenarios = stab.scenarios ?? stab.observation_scenarios;
+  const checks: StabilityCheck[] = rawScenarios.map((scenario) => {
     const label = SCENARIO_LABELS[scenario.scenario_name] ?? scenario.scenario_name;
     const perturbedProb =
       scenario.scenario_dangerous_event_probability ?? stab.original_dangerous_event_probability;
@@ -456,24 +498,35 @@ function mapStabilityReport(stab: BackendStability): StabilityReport {
   });
 
   const flippedAny = checks.some((c) => c.flipped);
-  const ratioLabel = `${stab.agreeing_scenarios}/${stab.valid_scenarios}`;
+  const keptCount = stab.kept_count ?? stab.agreeing_scenarios;
+  const totalScenarios = stab.total_scenarios ?? stab.valid_scenarios;
+  const ratioLabel = `${keptCount}/${totalScenarios}`;
   const reasonNote =
     stab.review_reasons.length > 0
       ? ` Review reasons: ${stab.review_reasons.join(", ")}.`
       : "";
   const summary =
-    status === "FIRM"
+    stab.summary_text ??
+    (status === "FIRM"
       ? `Decision held across ${ratioLabel} perturbation probes.`
       : status === "BORDERLINE"
         ? `Partial perturbation agreement (${ratioLabel}).${reasonNote}`
-        : `Fragile decision (${ratioLabel} probes agreed).${reasonNote} Flagged for human review.`;
+        : `Fragile decision (${ratioLabel} probes agreed).${reasonNote} Flagged for human review.`);
 
   return {
     status,
-    score: stab.observation_stability,
+    score: stab.observation_stability ?? 0,
     flipped_any: flippedAny,
     checks,
     summary,
+    kept_count: keptCount,
+    total_scenarios: totalScenarios,
+    review_cutoff: stab.review_cutoff,
+    insufficient_history: stab.insufficient_history,
+    review_flag: stab.review_flag ?? stab.human_review_required,
+    confidence_band: stab.confidence_band ?? undefined,
+    confidence_demoted: stab.confidence_demoted,
+    cross_model_agreement: stab.cross_model_agreement ?? null,
   };
 }
 
@@ -622,20 +675,26 @@ async function getModels(): Promise<BackendModelsResponse> {
   return cachedModels;
 }
 
-export async function fetchHealth(): Promise<HealthResponse> {
+export function fetchBackendHealth(): Promise<BackendHealth> {
+  return requestJson<BackendHealth>("/health", {
+    signal: AbortSignal.timeout(15_000),
+  });
+}
+
+export async function fetchHealth(healthProbe?: BackendHealth): Promise<HealthResponse> {
   if (USE_MOCK) {
     return MOCK_HEALTH;
   }
 
-  const [health, dashboard, models] = await Promise.all([
-    requestJson<BackendHealth>("/health"),
-    getDashboard(),
-    getModels(),
+  const health = healthProbe ?? (await fetchBackendHealth());
+  const [dashboard, models] = await Promise.all([
+    getDashboard().catch(() => null),
+    getModels().catch(() => null),
   ]);
 
   const model48 =
-    models.items.find((m) => m.horizon_hours === DEFAULT_HORIZON_HOURS) ??
-    models.items[0];
+    models?.items.find((m) => m.horizon_hours === DEFAULT_HORIZON_HOURS) ??
+    models?.items[0];
   const defaultThreshold = model48?.decision_threshold ?? 0.2093;
 
   return {
@@ -643,7 +702,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
     model_loaded: health.model_status === "ready",
     database_backend:
       health.audit_status === "ready" ? "sqlite (decisions.sqlite)" : "unavailable",
-    cutoff_hours: dashboard.default_horizon_hours ?? DEFAULT_HORIZON_HOURS,
+    cutoff_hours: dashboard?.default_horizon_hours ?? DEFAULT_HORIZON_HOURS,
     decision_threshold: defaultThreshold,
     default_cost_ratio: 20,
     cost_ratio_thresholds: {
@@ -654,20 +713,34 @@ export async function fetchHealth(): Promise<HealthResponse> {
       "100": 1 / 101,
       calibrated: defaultThreshold,
     },
-    dataset_source: `ESA Kelvins (${dashboard.replay_event_count} held-out @ ${dashboard.default_horizon_hours}h)`,
-    is_synthetic: false,
+    dataset_source:
+      health.dataset_label ??
+      (dashboard?.status === "ready"
+        ? `ESA Kelvins (${dashboard.replay_event_count} held-out @ ${dashboard.default_horizon_hours}h)`
+        : "Unavailable"),
+    is_synthetic: health.is_synthetic ?? false,
+    dataset_label: health.dataset_label,
+    events_total: health.events_total ?? dashboard?.replay_event_count,
+    eligible_events_total: health.eligible_events_total ?? dashboard?.replay_event_count,
+    leadtime_available: health.leadtime_available,
+    selective_operating_point_available: health.selective_operating_point_available,
     metrics: {
-      recall: dashboard.classifier.recall,
-      precision: dashboard.classifier.precision,
-      pr_auc: dashboard.classifier.pr_auc,
-      events: dashboard.replay_event_count,
-      high_risk_events: dashboard.classifier.high_risk_events,
-      missed_dangerous_events: dashboard.classifier.missed_dangerous_events,
-      unnecessary_manoeuvre_proxy:
-        dashboard.classifier.unnecessary_manoeuvre_proxy,
-      baseline_missed: dashboard.baseline.missed_dangerous_events,
-      baseline_unnecessary: dashboard.baseline.unnecessary_manoeuvre_proxy,
-      active_model_version: dashboard.active_48h_model_version,
+      ...(dashboard?.classifier && {
+        recall: dashboard.classifier.recall,
+        precision: dashboard.classifier.precision,
+        ...(dashboard.classifier.pr_auc !== null && { pr_auc: dashboard.classifier.pr_auc }),
+        events: dashboard.replay_event_count,
+        high_risk_events: dashboard.classifier.high_risk_events,
+        missed_dangerous_events: dashboard.classifier.missed_dangerous_events,
+        unnecessary_manoeuvre_proxy: dashboard.classifier.unnecessary_manoeuvre_proxy,
+      }),
+      ...(dashboard?.baseline && {
+        baseline_missed: dashboard.baseline.missed_dangerous_events,
+        baseline_unnecessary: dashboard.baseline.unnecessary_manoeuvre_proxy,
+      }),
+      ...(dashboard?.active_48h_model_version && {
+        active_model_version: dashboard.active_48h_model_version,
+      }),
     },
   };
 }
@@ -698,15 +771,19 @@ function summaryFromListItem(
       decision: decisionFromProbability(p.dangerous_event_probability, threshold),
       risk_tier: riskTierFromLog10(p.predicted_final_risk_log10),
       stability_status: stabStatus,
-      stability_score: cached.stability.observation_stability,
-      stability_passed: cached.stability.agreeing_scenarios,
+      stability_score: cached.stability.observation_stability ?? 0,
+      stability_passed: cached.stability.kept_count ?? cached.stability.agreeing_scenarios,
+      stability_total: cached.stability.total_scenarios ?? cached.stability.valid_scenarios,
+      review_flag: p.review_flag ?? cached.stability.review_flag ?? cached.stability.human_review_required,
+      confidence_band: p.confidence_band ?? cached.stability.confidence_band ?? undefined,
+      confidence_demoted: p.confidence_demoted ?? cached.stability.confidence_demoted,
+      telemetry_quality: p.telemetry_quality ?? null,
       actual_final_risk: null,
     };
   }
 
-  const approxProb = item.priority_score ?? (item.latest_risk_elevated ? 0.72 : 0.02);
-  const approxStatus: StabilityStatusType =
-    item.eligible_cdm_count <= 2 ? "BORDERLINE" : "FIRM";
+  const score = item.priority_score ?? (item.latest_risk_elevated ? 0.72 : 0.02);
+  const predicted = item.predicted_final_risk_log10 ?? item.latest_observed_risk_log10;
   return {
     event_id: item.event_id,
     cdm_count: item.eligible_cdm_count,
@@ -714,13 +791,14 @@ function summaryFromListItem(
     last_risk: item.latest_observed_risk_log10,
     max_risk: item.latest_observed_risk_log10,
     last_miss_distance: 0,
-    manoeuvre_probability: approxProb,
-    predicted_final_log10_risk: item.latest_observed_risk_log10,
-    decision: decisionFromProbability(approxProb, threshold),
-    risk_tier: riskTierFromLog10(item.latest_observed_risk_log10),
-    stability_status: approxStatus,
-    stability_score: approxStatus === "BORDERLINE" ? 0.75 : 1.0,
-    stability_passed: approxStatus === "BORDERLINE" ? 4 : 6,
+    manoeuvre_probability: score,
+    predicted_final_log10_risk: predicted,
+    decision: decisionFromProbability(score, threshold),
+    risk_tier: riskTierFromLog10(predicted),
+    stability_status: "BORDERLINE",
+    stability_score: 0,
+    stability_passed: 0,
+    stability_evaluated: false,
     actual_final_risk: null,
     priority_rank: item.priority_rank ?? null,
     priority_score: item.priority_score ?? null,
@@ -764,24 +842,7 @@ export async function fetchEvents(params: {
   }
 
   const safeLimit = Math.min(Math.max(params.limit ?? 80, 1), 100);
-  const riskParam =
-    params.filter === "manoeuvre"
-      ? "elevated"
-      : params.filter === "safe"
-        ? "below_threshold"
-        : "all";
-
-  const query = new URLSearchParams({
-    horizon_hours: String(DEFAULT_HORIZON_HOURS),
-    risk: riskParam,
-    limit: String(safeLimit),
-  });
-  if (params.search.trim().length > 0) {
-    query.set("q", params.search.trim());
-  }
-
-  const [listRes, dashboard, models] = await Promise.all([
-    requestJson<BackendEventListResponse>(`/api/v1/events?${query.toString()}`),
+  const [dashboard, models] = await Promise.all([
     getDashboard(),
     getModels(),
   ]);
@@ -793,6 +854,25 @@ export async function fetchEvents(params: {
     params.costRatio !== undefined
       ? thresholdFromCostRatio(params.costRatio)
       : model48?.decision_threshold ?? 0.2093;
+
+  const query = new URLSearchParams({
+    horizon_hours: String(DEFAULT_HORIZON_HOURS),
+    limit: String(safeLimit),
+  });
+  if (params.filter === "manoeuvre") {
+    query.set("advisory", "manoeuvre");
+    query.set("decision_threshold", String(threshold));
+  } else if (params.filter === "safe") {
+    query.set("advisory", "no_manoeuvre");
+    query.set("decision_threshold", String(threshold));
+  } else {
+    query.set("risk", "all");
+  }
+  if (params.search.trim().length > 0) {
+    query.set("q", params.search.trim());
+  }
+
+  const listRes = await requestJson<BackendEventListResponse>(`/api/v1/events?${query.toString()}`);
 
   const backendPresets = listRes.demo_presets ?? null;
   const fallbackManoeuvre =
@@ -992,7 +1072,13 @@ export async function fetchEventDetail(
       risk_tier: riskTierFromLog10(prediction.predicted_final_risk_log10),
       stability_status: stabilityReport.status,
       stability_score: stabilityReport.score,
-      stability_passed: stability.agreeing_scenarios,
+      stability_passed: stabilityReport.kept_count ?? stability.agreeing_scenarios,
+      stability_total: stabilityReport.total_scenarios ?? stability.valid_scenarios,
+      stability_evaluated: true,
+      review_flag: prediction.review_flag ?? stabilityReport.review_flag ?? stabilityReport.status !== "FIRM",
+      confidence_band: prediction.confidence_band ?? stabilityReport.confidence_band ?? undefined,
+      confidence_demoted: prediction.confidence_demoted ?? stabilityReport.confidence_demoted,
+      telemetry_quality: prediction.telemetry_quality ?? null,
       actual_final_risk: null,
     },
     cdm_history: cdmHistory,
@@ -1014,7 +1100,13 @@ export async function fetchEventDetail(
     dropped_post_cutoff_rows: 0,
     model_version: prediction.model_version,
     data_hash: dataHash,
-    review_flag: prediction.review_flag ?? stabilityReport.status !== "FIRM",
+    review_flag: prediction.review_flag ?? stabilityReport.review_flag ?? stabilityReport.status !== "FIRM",
+    confidence_band: prediction.confidence_band ?? stabilityReport.confidence_band ?? undefined,
+    confidence_demoted: prediction.confidence_demoted ?? stabilityReport.confidence_demoted,
+    telemetry_quality: prediction.telemetry_quality ?? null,
+    trust: prediction.trust ?? null,
+    selective_outcome: prediction.selective_outcome ?? prediction.outcome ?? null,
+    reasons: prediction.reasons ?? [],
   };
 }
 
@@ -1051,7 +1143,7 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
     return MOCK_EVALUATION;
   }
 
-  const [metricsRes, stabRes, simRes] = await Promise.all([
+  const [metricsRes, stabRes, simRes, phase1Eval] = await Promise.all([
     requestJson<BackendMetricsResponse>("/api/v1/metrics"),
     requestJson<BackendStabilityMetricsResponse>("/api/v1/stability/metrics"),
     requestJson<BackendSimulateResponse>("/api/v1/decision/simulate", {
@@ -1063,6 +1155,7 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
         thresholds: SLIDER_SIMULATE_THRESHOLDS,
       }),
     }),
+    requestJson<EvaluateResponse>("/api/v1/evaluate").catch(() => null),
   ]);
 
   const m48 = metricsRes.horizons["48"] ?? Object.values(metricsRes.horizons)[0];
@@ -1130,13 +1223,42 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
   const replay48 = stabRes.frozen_v1_replay?.["48"];
   const flagged = replay48?.groups?.flagged;
   const unflagged = replay48?.groups?.unflagged;
-  const firmCount = unflagged?.events ?? 1140;
-  const flaggedCount = flagged?.events ?? 652;
+  const p1Audit = phase1Eval?.stability_lab_audit;
+  const firmCount =
+    typeof p1Audit?.unflagged_events === "number"
+      ? p1Audit.unflagged_events
+      : unflagged?.events ?? 1140;
+  const flaggedCount =
+    typeof p1Audit?.flagged_events === "number"
+      ? p1Audit.flagged_events
+      : flagged?.events ?? 652;
   cachedFlaggedCount = flaggedCount;
-  const firmErr = unflagged?.classification_error_rate ?? 0.0088;
-  const flaggedErr = flagged?.classification_error_rate ?? 0.0138;
-  const firmMissedRate = unflagged ? 1 - unflagged.dangerous_event_recall : 0;
-  const flaggedMissedRate = flagged ? 1 - flagged.dangerous_event_recall : 0;
+  const firmErr =
+    typeof p1Audit?.error_rate_unflagged === "number"
+      ? p1Audit.error_rate_unflagged
+      : unflagged?.classification_error_rate ?? 0.0088;
+  const flaggedErr =
+    typeof p1Audit?.error_rate_flagged === "number"
+      ? p1Audit.error_rate_flagged
+      : flagged?.classification_error_rate ?? 0.0138;
+  const firmMissedRate =
+    typeof p1Audit?.missed_threat_rate_unflagged === "number"
+      ? p1Audit.missed_threat_rate_unflagged
+      : unflagged
+        ? 1 - unflagged.dangerous_event_recall
+        : 0;
+  const flaggedMissedRate =
+    typeof p1Audit?.missed_threat_rate_flagged === "number"
+      ? p1Audit.missed_threat_rate_flagged
+      : flagged
+        ? 1 - flagged.dangerous_event_recall
+        : 0;
+  const auditRatio =
+    typeof p1Audit?.error_rate_ratio === "number"
+      ? p1Audit.error_rate_ratio
+      : firmErr > 0
+        ? flaggedErr / firmErr
+        : null;
 
   const reliabilityBins: ReliabilityBin[] = (
     m48.calibration?.reliability_bins ?? []
@@ -1149,10 +1271,10 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
   const firstSimPoint = simRes.points[0];
 
   return {
-    model_version: m48.model_version,
-    bootstrap_resamples: 1000,
-    test_event_count: m48.classifier.events,
-    test_positive_count: m48.classifier.high_risk_events,
+    model_version: phase1Eval?.model_version ?? m48.model_version,
+    bootstrap_resamples: phase1Eval?.bootstrap_resamples ?? 1000,
+    test_event_count: phase1Eval?.n_events ?? m48.classifier.events,
+    test_positive_count: phase1Eval?.n_pos ?? m48.classifier.high_risk_events,
     models,
     tradeoff_curve: tradeoffCurve,
     empirical_stability: {
@@ -1162,16 +1284,19 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
       flagged_count: flaggedCount,
       firm_error_rate: firmErr,
       flagged_error_rate: flaggedErr,
-      error_rate_ratio: firmErr > 0 ? flaggedErr / firmErr : 1.0,
+      error_rate_ratio: auditRatio,
       firm_missed_threat_rate: firmMissedRate,
       flagged_missed_threat_rate: flaggedMissedRate,
     },
     reliability_bins: reliabilityBins,
     selected_classifier: m48.selected_classifier,
     calibration_method:
-      simRes.probability_calibration ?? m48.calibration?.method ?? undefined,
-    split_method: metricsRes.split_method,
-    trained_at_utc: metricsRes.trained_at_utc,
+      phase1Eval?.calibration_method ??
+      simRes.probability_calibration ??
+      m48.calibration?.method ??
+      undefined,
+    split_method: phase1Eval?.eligibility_filter ?? metricsRes.split_method,
+    trained_at_utc: phase1Eval?.evaluated_at_utc ?? metricsRes.trained_at_utc,
     validation_event_count: firstSimPoint?.events,
     validation_positive_count: firstSimPoint?.high_risk_events,
     validation_source: simRes.validation_source,
@@ -1179,7 +1304,8 @@ export async function fetchEvaluation(): Promise<EvaluationReportResponse> {
       metricsRes.locked_classifier_evaluation?.cost_reduction_vs_persistence_percent ?? null,
     paired_cost_difference_95_ci:
       metricsRes.locked_classifier_evaluation?.paired_cost_difference_95_ci ?? null,
-    limitations: metricsRes.locked_classifier_evaluation?.limitations,
+    limitations: phase1Eval?.dataset_caveats ?? metricsRes.locked_classifier_evaluation?.limitations,
+    phase1_evaluation: phase1Eval,
   };
 }
 
@@ -1383,6 +1509,31 @@ export async function predictCustomEvent(
     dropped_post_cutoff_rows: Math.max(0, payload.cdms.length - res.eligible_cdm_count),
     key_drivers: mapFeatureDrivers(res.explanation?.main_contributing_factors),
   };
+}
+
+export function fetchEventForecast(eventId: string): Promise<EventForecast> {
+  return requestJson<EventForecast>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/forecast`
+  );
+}
+
+export function previewCdmCsv(
+  file: File
+): Promise<import("../types/api").CsvPreview> {
+  return requestJson<import("../types/api").CsvPreview>("/api/v1/ingest/preview", {
+    method: "POST",
+    body: file,
+    headers: { "Content-Type": "text/csv" },
+  });
+}
+
+export function forecastCdmCsv(file: File, eventId: string): Promise<EventForecast> {
+  const query = new URLSearchParams({ event_id: eventId });
+  return requestJson<EventForecast>(`/api/v1/forecast/csv?${query}`, {
+    method: "POST",
+    body: file,
+    headers: { "Content-Type": "text/csv" },
+  });
 }
 
 export async function runStabilityLab(

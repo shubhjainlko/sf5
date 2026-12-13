@@ -6,8 +6,34 @@ import { ChartFrame, type ChartTableData } from "../components/analytics/ChartFr
 import { DataProvenancePanel } from "../components/analytics/DataProvenancePanel";
 import { useTheme } from "../context/ThemeContext";
 import { useLiteMode } from "../context/LiteModeContext";
-import type { EvaluationReportResponse, TradeoffPoint } from "../types/api";
+import type { EvaluateBootstrapCI, EvaluateLomoMissionRow, EvaluationReportResponse, TradeoffPoint } from "../types/api";
 import { computeAdaptiveRateScale, formatRatePercentLabel } from "../utils/chartScale";
+
+function formatPctNull(value: number | null | undefined, digits = 1): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Not enough data";
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+function formatNumNull(value: number | null | undefined, digits = 3): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Not enough data";
+  return value.toFixed(digits);
+}
+
+function formatMetricWithCi(
+  value: number | null | undefined,
+  ci: EvaluateBootstrapCI | undefined,
+  asPercent = true,
+  digits = 1
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "Not enough data";
+  const main = asPercent ? `${(value * 100).toFixed(digits)}%` : value.toFixed(digits);
+  if (ci?.ci_95 && ci.ci_95.length === 2) {
+    const lo = asPercent ? `${(ci.ci_95[0] * 100).toFixed(digits)}%` : ci.ci_95[0].toFixed(digits);
+    const hi = asPercent ? `${(ci.ci_95[1] * 100).toFixed(digits)}%` : ci.ci_95[1].toFixed(digits);
+    return `${main} [${lo}, ${hi}]`;
+  }
+  return main;
+}
 
 interface EvaluationViewProps {
   report: EvaluationReportResponse | null;
@@ -291,7 +317,7 @@ export function EvaluationView({
             <section className="rounded-2xl border border-subtle bg-surface p-5 text-sm" aria-label="Locked Phase 4D benchmark">
               <h2 className="font-display font-bold">Locked Phase 4D benchmark</h2>
               <p className="text-secondary">{report.locked_classifier_benchmark.cohort}</p>
-              <p>{report.locked_classifier_benchmark.events.toLocaleString()} events ? {report.locked_classifier_benchmark.dangerous_events} high-risk ? {(report.locked_classifier_benchmark.recall * 100).toFixed(1)}% recall ? {report.locked_classifier_benchmark.false_negatives} missed ? {report.locked_classifier_benchmark.false_positives} false positives</p>
+              <p>{report.locked_classifier_benchmark.events.toLocaleString()} events · {report.locked_classifier_benchmark.dangerous_events} high-risk · {(report.locked_classifier_benchmark.recall * 100).toFixed(1)}% recall · {report.locked_classifier_benchmark.false_negatives} missed · {report.locked_classifier_benchmark.false_positives} false positives</p>
               <p>20:1 advisory cost {report.locked_classifier_benchmark.decision_cost}, compared with {report.locked_classifier_benchmark.persistence_decision_cost} for persistence and {report.locked_classifier_benchmark.previous_deployed_decision_cost} for the prior release.</p>
               <p>Retained interval coverage {(report.locked_classifier_benchmark.retained_interval_coverage * 100).toFixed(1)}% at {(report.locked_classifier_benchmark.retained_interval_nominal_coverage * 100).toFixed(0)}% nominal.</p>
               <ul className="list-inside list-disc text-secondary">{report.locked_classifier_benchmark.limitations.map((note) => <li key={note}>{note}</li>)}</ul>
@@ -654,6 +680,290 @@ export function EvaluationView({
               )}
             </div>
           </ChartFrame>
+
+          {report.phase1_evaluation && (() => {
+            const ev = report.phase1_evaluation;
+            const modelRows = [
+              ev.models.orbitguard_ai,
+              ev.models.persistence_lrp,
+              ev.models.logistic_regression,
+              ev.models.random_forest,
+            ].filter((row): row is NonNullable<typeof row> => Boolean(row));
+            const audit = ev.stability_lab_audit;
+            const sel = ev.selective_risk_coverage;
+            const wl = ev.analyst_workload;
+            const lomoMissions = Array.isArray(ev.lomo_summary.missions)
+              ? (ev.lomo_summary.missions as EvaluateLomoMissionRow[])
+              : [];
+
+            return (
+              <div className="space-y-4" data-testid="phase1-evaluation-sections">
+                {/* 1. SQLite Evaluation Run Provenance Strip */}
+                <section
+                  aria-label="Evaluation Run Provenance"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-subtle bg-surface px-5 py-3.5 text-xs"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono font-semibold text-ink" title={`Run ID: ${ev.run_id}`}>
+                      Run {ev.run_id.slice(0, 8)}
+                    </span>
+                    <span className="text-secondary">
+                      Evaluated: <strong className="font-mono text-ink">{ev.evaluated_at_utc}</strong>
+                    </span>
+                    <span className="text-secondary">
+                      Split: <strong className="font-mono text-ink">{ev.split_name}</strong>
+                    </span>
+                    <span className="text-secondary">
+                      Eligible: <strong className="font-mono text-ink">{ev.n_events_eligible.toLocaleString()}/{ev.n_events_total.toLocaleString()}</strong>
+                    </span>
+                    <span className="text-secondary">
+                      Positives: <strong className="font-mono text-ink">{ev.n_pos}</strong>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                        ev.is_synthetic
+                          ? "border-[#F2A93B]/50 bg-[#F2A93B]/15 text-[#B45309] dark:text-[#F2A93B]"
+                          : "border-[#0D9488]/45 bg-[#0D9488]/12 text-[#0F766E] dark:border-[#2BB3A8]/45 dark:bg-[#2BB3A8]/15 dark:text-[#2BB3A8]"
+                      }`}
+                    >
+                      {ev.dataset_label}
+                    </span>
+                    {ev.low_positive_warning && (
+                      <span
+                        data-testid="low-positive-power-badge"
+                        className="rounded-full border border-[#F2A93B]/55 bg-[#F2A93B]/15 px-2.5 py-0.5 font-semibold text-[#B45309] dark:text-[#F2A93B]"
+                      >
+                        Low statistical power (positives = {ev.n_pos} &lt; 30)
+                      </span>
+                    )}
+                  </div>
+                </section>
+
+                {/* 2. Held-Out Benchmark Table (OrbitGuard AI vs Baselines) */}
+                <section aria-label="Held-Out Model Benchmark" className="rounded-2xl border border-subtle bg-surface p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-base font-bold text-ink">
+                        Held-Out Eligible Test Benchmark (95% Bootstrap CI, n={ev.bootstrap_resamples.toLocaleString()})
+                      </h2>
+                      <p className="text-xs text-secondary">{ev.eligibility_filter}</p>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-subtle">
+                    <table className="w-full text-left font-mono text-xs">
+                      <thead className="bg-elevated text-[11px] uppercase tracking-wider text-secondary">
+                        <tr>
+                          <th className="px-3 py-2.5">Model</th>
+                          <th className="px-3 py-2.5">Recall [95% CI]</th>
+                          <th className="px-3 py-2.5">Missed</th>
+                          <th className="px-3 py-2.5">Unnec. Burns</th>
+                          <th className="px-3 py-2.5">PR-AUC [95% CI]</th>
+                          <th className="px-3 py-2.5">F2 [95% CI]</th>
+                          <th className="px-3 py-2.5">Brier</th>
+                          <th className="px-3 py-2.5">ECE</th>
+                          <th className="px-3 py-2.5">RMSE</th>
+                          <th className="px-3 py-2.5">Kelvins Loss L</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-subtle">
+                        {modelRows.map((m) => (
+                          <tr key={m.model_label} className="hover:bg-elevated/45">
+                            <td className="px-3 py-2 font-sans font-semibold text-ink">{m.model_label}</td>
+                            <td className="px-3 py-2 tabular-nums text-ink">
+                              {formatMetricWithCi(m.recall, m.ci_95.recall, true, 1)}
+                            </td>
+                            <td className="px-3 py-2 tabular-nums text-ink">{m.missed_threats}</td>
+                            <td className="px-3 py-2 tabular-nums text-ink">{m.unnecessary_burns}</td>
+                            <td className="px-3 py-2 tabular-nums text-ink">
+                              {formatMetricWithCi(m.pr_auc, m.ci_95.pr_auc, false, 3)}
+                            </td>
+                            <td className="px-3 py-2 tabular-nums text-ink">
+                              {formatMetricWithCi(m.f2, m.ci_95.f2, false, 3)}
+                            </td>
+                            <td className="px-3 py-2 tabular-nums text-secondary">{formatNumNull(m.brier_score, 4)}</td>
+                            <td className="px-3 py-2 tabular-nums text-secondary">{formatNumNull(m.ece, 4)}</td>
+                            <td className="px-3 py-2 tabular-nums text-secondary">{formatNumNull(m.rmse, 3)}</td>
+                            <td className="px-3 py-2 tabular-nums text-ink">
+                              {formatMetricWithCi(m.kelvins_loss_L, m.ci_95.kelvins_loss_L, false, 2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-2.5 text-[11px] text-secondary">
+                    Published literature reference (Uriot et al. 2022 full Zenodo protocol: 13,154 events, L = MSE_HR / F2) is provided for background context only and is not directly comparable to the strict pre-48h + &lt;24h eligibility cohort above.
+                  </p>
+                </section>
+
+                {/* 3. Multi-Tier Policy Comparison Table */}
+                {ev.multi_tier_policies.length > 0 && (
+                  <section aria-label="Multi-Tier Policy Comparison" className="rounded-2xl border border-subtle bg-surface p-5">
+                    <h2 className="mb-3 font-display text-base font-bold text-ink">
+                      Multi-Tier Policy Comparison (Test Cohort)
+                    </h2>
+                    <div className="overflow-x-auto rounded-xl border border-subtle">
+                      <table className="w-full text-left font-mono text-xs">
+                        <thead className="bg-elevated text-[11px] uppercase tracking-wider text-secondary">
+                          <tr>
+                            <th className="px-3 py-2.5">Policy Tier</th>
+                            <th className="px-3 py-2.5">Threshold (log10)</th>
+                            <th className="px-3 py-2.5">Events</th>
+                            <th className="px-3 py-2.5">Positives</th>
+                            <th className="px-3 py-2.5">Recall</th>
+                            <th className="px-3 py-2.5">Precision</th>
+                            <th className="px-3 py-2.5">Missed Threats</th>
+                            <th className="px-3 py-2.5">Unnec. Burns</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-subtle">
+                          {ev.multi_tier_policies.map((p) => (
+                            <tr key={p.policy_name} className="hover:bg-elevated/45">
+                              <td className="px-3 py-2 font-sans font-semibold text-ink">{p.policy_name}</td>
+                              <td className="px-3 py-2 tabular-nums text-secondary">{p.threshold_log10.toFixed(1)}</td>
+                              <td className="px-3 py-2 tabular-nums text-secondary">{p.n_events.toLocaleString()}</td>
+                              <td className="px-3 py-2 tabular-nums text-ink">
+                                {p.n_pos}
+                                {p.low_positive_warning && (
+                                  <span className="ml-1.5 rounded bg-[#F2A93B]/20 px-1.5 py-0.5 text-[10px] text-[#B45309] dark:text-[#F2A93B]">
+                                    &lt;30
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3 py-2 tabular-nums text-ink">{formatPctNull(p.recall, 1)}</td>
+                              <td className="px-3 py-2 tabular-nums text-ink">{formatPctNull(p.precision, 1)}</td>
+                              <td className="px-3 py-2 tabular-nums text-ink">{p.missed_threats}</td>
+                              <td className="px-3 py-2 tabular-nums text-ink">{p.unnecessary_burns}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+
+                {/* 4. Stability Audit + Selective Risk-Coverage + Analyst Workload */}
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <div className="rounded-2xl border border-subtle bg-surface p-5">
+                    <h3 className="font-display text-sm font-bold text-ink">Empirical Stability Audit</h3>
+                    <dl className="mt-3 space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Flagged Cohort ({audit.flagged_events})</dt>
+                        <dd className="font-mono font-semibold text-[#B45309] dark:text-[#F2A93B]">
+                          {formatPctNull(audit.error_rate_flagged, 2)} error
+                        </dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Unflagged Cohort ({audit.unflagged_events})</dt>
+                        <dd className="font-mono font-semibold text-[#0F766E] dark:text-[#2BB3A8]">
+                          {formatPctNull(audit.error_rate_unflagged, 2)} error
+                        </dd>
+                      </div>
+                      <div className="flex justify-between border-t border-subtle pt-2">
+                        <dt className="text-secondary">Error Diff [95% CI]</dt>
+                        <dd className="font-mono text-ink">
+                          {audit.error_rate_difference !== null
+                            ? `${(audit.error_rate_difference * 100).toFixed(2)}%`
+                            : "Not enough data"}
+                          {audit.error_rate_difference_95_ci &&
+                            ` [${(audit.error_rate_difference_95_ci[0] * 100).toFixed(1)}%, ${(
+                              audit.error_rate_difference_95_ci[1] * 100
+                            ).toFixed(1)}%]`}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="rounded-2xl border border-subtle bg-surface p-5">
+                    <h3 className="font-display text-sm font-bold text-ink">Selective Risk-Coverage</h3>
+                    <dl className="mt-3 space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Retained Coverage ({sel.retained_count}/{sel.n_events})</dt>
+                        <dd className="font-mono font-semibold text-ink">{formatPctNull(sel.coverage, 1)}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Selective Error Risk</dt>
+                        <dd className="font-mono font-semibold text-ink">{formatPctNull(sel.selective_risk, 2)}</dd>
+                      </div>
+                      <div className="flex justify-between border-t border-subtle pt-2">
+                        <dt className="text-secondary">AURC vs Baseline AURC</dt>
+                        <dd className="font-mono text-ink">
+                          {formatNumNull(sel.aurc, 4)} vs {formatNumNull(sel.baseline_aurc, 4)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="rounded-2xl border border-subtle bg-surface p-5">
+                    <h3 className="font-display text-sm font-bold text-ink">Analyst Workload Triage</h3>
+                    <dl className="mt-3 space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Auto-Cleared ({wl.auto_cleared_count})</dt>
+                        <dd className="font-mono font-semibold text-[#0F766E] dark:text-[#2BB3A8]">
+                          {wl.auto_cleared_pct !== null ? `${wl.auto_cleared_pct.toFixed(1)}%` : "Not enough data"}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-secondary">Human Review ({wl.human_review_count})</dt>
+                        <dd className="font-mono font-semibold text-[#B45309] dark:text-[#F2A93B]">
+                          {wl.human_review_pct !== null ? `${wl.human_review_pct.toFixed(1)}%` : "Not enough data"}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between border-t border-subtle pt-2">
+                        <dt className="text-secondary">Threats Caught / Escalated</dt>
+                        <dd className="font-mono font-semibold text-ink">
+                          {wl.threats_caught_or_escalated_pct !== null
+                            ? `${wl.threats_caught_or_escalated_pct.toFixed(1)}%`
+                            : "Not enough data"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+
+                {/* 5. LOMO Cross-Mission Generalization */}
+                {ev.lomo_summary.available && lomoMissions.length > 0 && (
+                  <section aria-label="Cross-Mission LOMO Evaluation" className="rounded-2xl border border-subtle bg-surface p-5">
+                    <h2 className="mb-3 font-display text-base font-bold text-ink">
+                      Leave-One-Mission-Out (LOMO) Generalization ({ev.lomo_summary.n_missions ?? lomoMissions.length} missions)
+                    </h2>
+                    <div className="overflow-x-auto rounded-xl border border-subtle">
+                      <table className="w-full text-left font-mono text-xs">
+                        <thead className="bg-elevated text-[11px] uppercase tracking-wider text-secondary">
+                          <tr>
+                            <th className="px-3 py-2">Mission ID</th>
+                            <th className="px-3 py-2">Events</th>
+                            <th className="px-3 py-2">Positives</th>
+                            <th className="px-3 py-2">Recall</th>
+                            <th className="px-3 py-2">Precision</th>
+                            <th className="px-3 py-2">PR-AUC</th>
+                            <th className="px-3 py-2">Missed</th>
+                            <th className="px-3 py-2">Unnec. Burns</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-subtle">
+                          {lomoMissions.slice(0, 12).map((row) => (
+                            <tr key={String(row.mission_id)} className="hover:bg-elevated/45">
+                              <td className="px-3 py-2 font-semibold text-ink">Mission {row.mission_id}</td>
+                              <td className="px-3 py-2 text-secondary">{row.n_events}</td>
+                              <td className="px-3 py-2 text-ink">{row.n_pos}</td>
+                              <td className="px-3 py-2 text-ink">{formatPctNull(row.recall, 1)}</td>
+                              <td className="px-3 py-2 text-ink">{formatPctNull(row.precision, 1)}</td>
+                              <td className="px-3 py-2 text-ink">{formatNumNull(row.pr_auc, 3)}</td>
+                              <td className="px-3 py-2 text-ink">{row.missed_threats}</td>
+                              <td className="px-3 py-2 text-ink">{row.unnecessary_burns}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+              </div>
+            );
+          })()}
 
           <DataProvenancePanel report={report} showingIllustrative={showingIllustrative} />
         </div>

@@ -14,13 +14,17 @@ import numpy as np
 import pandas as pd
 
 from app.audit import AuditDecisionConflict, DecisionAudit
+from app.demo_presets import post_cutoff_cdms_for_event, resolve_demo_presets
 from app.errors import ServiceError
 from app.model_release import load_classifier_release
 from app.provenance import observation_provenance
 from app.schemas import StabilityMetrics, StabilitySummary
 from ml.data import RAW, ROOT, digest, load_training, make_labels
 from ml.evaluation import choose_threshold, decisions
-from ml.features import DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory, eligible_rows, extract_features, probability
+from ml.features import (
+    DEFAULT_RISK_THRESHOLD, HORIZONS, RISK, TIME, InsufficientHistory,
+    assess_telemetry_quality, eligible_rows, extract_features, probability,
+)
 from ml.inference import Explainer, forecast_frame, predict, risk_estimates
 from ml.leadtime import (
     CUTOFFS,
@@ -37,7 +41,15 @@ from ml.policies import (
     predict_policy_for_event,
     resolve_policy,
 )
-from ml.stability import DEFAULT_RATIOS, DEFAULT_SEED, QUALITY_CODES, assess
+from ml.stability import (
+    DEFAULT_RATIOS,
+    DEFAULT_REVIEW_CUTOFF,
+    DEFAULT_SEED,
+    QUALITY_CODES,
+    assess,
+    canonical_stability_label,
+    compute_confidence_band,
+)
 from ml.selective import (
     SELECTIVE_ARTIFACT_PATH,
     compute_uncertainty_signals,
@@ -65,10 +77,17 @@ def finite(value: float) -> float | None:
 class OrbitGuard:
     def __init__(self, artifact: Path, database: Path, stability_metrics: Path | None = None,
                  classifier_release: Path | None = None):
+        self.artifact_path = artifact
         self.bundle = None
         self.audit = None
         self.explainers = {}
         self.index = {}
+        self.demo_presets: dict[str, str] | None = None
+        self.demo_preset_sources: dict[str, str] = {}
+        self.demo_catalog: dict[str, pd.DataFrame] = {}
+        self.demo_outcomes: dict[str, dict] = {}
+        self.demo_post_cutoff: dict[str, list[dict]] = {}
+        self.demo_index: dict[str, dict] = {}
         self._workload_scores_cache = {}
         self._policy_residuals = None
         self._policy_residuals_lock = Lock()
@@ -107,10 +126,24 @@ class OrbitGuard:
                 self.explainers = {horizon: release_explainer if horizon == 48 and release_explainer else Explainer(model)
                                    for horizon, model in bundle["models"].items()}
                 self.index = {horizon: self.event_index(horizon) for horizon in self.available_horizons}
+                if 48 in self.index:
+                    resolved = resolve_demo_presets(self)
+                    self.demo_presets = resolved["presets"]
+                    self.demo_preset_sources = resolved["sources"]
+                    self.demo_catalog = resolved["demo_catalog"]
+                    self.demo_outcomes = resolved["demo_outcomes"]
+                    self.demo_post_cutoff = resolved["demo_post_cutoff"]
+                    self.demo_index = resolved["demo_index"]
             except Exception:
                 self.bundle = None
                 self.explainers = {}
                 self.index = {}
+                self.demo_presets = None
+                self.demo_preset_sources = {}
+                self.demo_catalog = {}
+                self.demo_outcomes = {}
+                self.demo_post_cutoff = {}
+                self.demo_index = {}
                 self.locked_classifier_metrics = None
                 LOGGER.exception("Failed loading OrbitGuard artifact")
         else:
@@ -165,6 +198,36 @@ class OrbitGuard:
             raise ServiceError(503, "MODEL_UNAVAILABLE", "Trained model and replay artifacts are unavailable.")
         return self.bundle
 
+    def provenance_summary(self) -> dict:
+        if self.bundle is None:
+            return {
+                "dataset_label": "Unavailable",
+                "is_synthetic": False,
+                "events_total": 0,
+                "eligible_events_total": 0,
+            }
+        audit_meta = self.bundle.get("audit") or {}
+        records = int(audit_meta.get("records") or 0)
+        events = int(audit_meta.get("events_total") or audit_meta.get("events") or len(self.bundle.get("catalog", {})))
+        is_authentic = (records, events) == (162634, 13154)
+        label = str(audit_meta.get("dataset_label") or ("ESA Kelvins Zenodo 4463683" if is_authentic else "Synthetic Kelvins Fixture"))
+        is_syn = bool(audit_meta.get("is_synthetic", not is_authentic))
+        elig_total = audit_meta.get("eligible_events_total")
+        if elig_total is None:
+            elig_total = sum(
+                1
+                for eid, out in (self.bundle.get("outcomes") or {}).items()
+                if float(out.get("final_time_to_tca_hours", 48.0)) < 24.0
+                and eid in self.bundle.get("catalog", {})
+                and float(self.bundle["catalog"][eid][TIME].max()) >= 2.0
+            )
+        return {
+            "dataset_label": label,
+            "is_synthetic": is_syn,
+            "events_total": int(events),
+            "eligible_events_total": int(elig_total),
+        }
+
     def model(self, horizon: int) -> dict:
         if horizon not in HORIZONS:
             raise ServiceError(422, "INVALID_HORIZON", "Supported horizons are 48, 72, 96 and 120 hours.")
@@ -174,7 +237,10 @@ class OrbitGuard:
         return model
 
     def rows(self, event_id: str) -> pd.DataFrame:
-        rows = self.ready()["catalog"].get(event_id)
+        bundle = self.ready()
+        rows = bundle["catalog"].get(event_id)
+        if rows is None:
+            rows = self.demo_catalog.get(event_id)
         if rows is None:
             raise ServiceError(404, "EVENT_NOT_FOUND", "The held-out replay event was not found.")
         return rows
@@ -237,20 +303,36 @@ class OrbitGuard:
         if horizon == 48:
             catalogue_count = sum(item["priority_score"] is not None and item["priority_score"] >= threshold
                                   for item in catalog)
-        items = [item for item in catalog if q.casefold() in item["event_id"].casefold()
+        query_folded = q.casefold()
+        items = [item for item in catalog if query_folded in item["event_id"].casefold()
                  and (risk == "all" or item["latest_risk_elevated"] == (risk == "elevated"))]
+        if query_folded:
+            for item in self.demo_index.values():
+                if (
+                    query_folded in item["event_id"].casefold()
+                    and (risk == "all" or item["latest_risk_elevated"] == (risk == "elevated"))
+                ):
+                    items.append(item)
         if advisory is not None:
             items = [item for item in items if item["priority_score"] is not None
                      and (item["priority_score"] >= threshold) == (advisory == "manoeuvre")]
+        presets_payload = (
+            {**self.demo_presets, "sources": self.demo_preset_sources}
+            if self.demo_presets is not None
+            else None
+        )
         return {"horizon_hours": horizon, "total": len(items), "offset": offset, "limit": limit,
-                "items": items[offset:offset + limit], "advisory_manoeuvre_count": catalogue_count}
+                "demo_presets": presets_payload, "items": items[offset:offset + limit],
+                "advisory_manoeuvre_count": catalogue_count}
 
     def history(self, event_id: str, horizon: int) -> dict:
         self.model(horizon)
-        self.rows(event_id)
-        if event_id not in self.index[horizon]:
+        raw_rows = self.rows(event_id)
+        if event_id not in self.index[horizon] and event_id not in self.demo_catalog:
             raise ServiceError(422, "INSUFFICIENT_HISTORY", "No usable risk observation before this cutoff.")
-        rows = eligible_rows(self.rows(event_id), horizon)
+        rows = eligible_rows(raw_rows, horizon)
+        if rows.empty or not (rows[RISK].notna() & rows[RISK].le(0)).any():
+            raise ServiceError(422, "INSUFFICIENT_HISTORY", "No usable risk observation before this cutoff.")
         items = []
         for row in rows.itertuples(index=False):
             value = finite(row.risk)
@@ -269,7 +351,8 @@ class OrbitGuard:
         return result
 
     def stability(self, event_id: str, horizon: int, seed: int = DEFAULT_SEED,
-                  ratios: tuple[float, ...] = DEFAULT_RATIOS, rows: pd.DataFrame | None = None) -> dict:
+                  ratios: tuple[float, ...] = DEFAULT_RATIOS, rows: pd.DataFrame | None = None,
+                  cost_ratio: float | None = None) -> dict:
         model = self.model(horizon)
         metrics = self.stability_metrics or {}
         replay = metrics.get("frozen_v1_replay", {}).get(str(horizon), {})
@@ -280,10 +363,21 @@ class OrbitGuard:
                 rules = {**prior, "source": "Historical review rules carried forward with the retained 48h interval. "
                                             "Phase 4 classifier review performance is unmeasured."}
         if rules is None:
-            rules = {"agreement_threshold": 1., "width_threshold_log10": 4.,
-                     "source": "Fallback review rules while matched development metrics are unavailable"}
+            rules = {"agreement_threshold": DEFAULT_REVIEW_CUTOFF, "width_threshold_log10": 4.,
+                     "source": "Canonical Phase 1 stability rules (0.80 agreement cutoff)"}
         try:
-            return assess(model, event_id, self.rows(event_id) if rows is None else rows, rules, seed, ratios)
+            report = assess(
+                model,
+                event_id,
+                self.rows(event_id) if rows is None else rows,
+                rules,
+                seed,
+                ratios,
+                cost_ratio=cost_ratio,
+            )
+            if "scenarios" not in report:
+                report["scenarios"] = report["observation_scenarios"]
+            return report
         except InsufficientHistory as error:
             raise ServiceError(422, "INSUFFICIENT_HISTORY", str(error)) from error
 
@@ -309,33 +403,77 @@ class OrbitGuard:
             raise ServiceError(503, "AUDIT_UNAVAILABLE", "The decision could not be recorded.") from error
         return {**prediction, "audit_id": audit_id}
 
-    def prepare_prediction(self, event_id: str, horizon: int, explain: bool, rows: pd.DataFrame | None) -> dict:
+    def prepare_prediction(self, event_id: str, horizon: int, explain: bool, rows: pd.DataFrame | None,
+                           cost_ratio: float | None = None) -> dict:
         self.model(horizon)
+        raw_rows = self.rows(event_id) if rows is None else rows
         if rows is not None:
             prediction = self.compute(event_id, horizon, rows, explain)
-            report = self.stability(event_id, horizon, ratios=(), rows=rows)
+            report = self.stability(event_id, horizon, ratios=(), rows=rows, cost_ratio=cost_ratio)
         else:
-            prediction = self.catalog_prediction(event_id, horizon, explain)
-            report = self.catalog_stability(event_id, horizon)
+            prediction = dict(self.catalog_prediction(event_id, horizon, explain))
+            if cost_ratio is not None:
+                report = self.stability(event_id, horizon, ratios=(), rows=raw_rows, cost_ratio=cost_ratio)
+            else:
+                report = self.catalog_stability(event_id, horizon)
+        if cost_ratio is not None:
+            threshold = float(1.0 / (1.0 + cost_ratio))
+            score = float(prediction["dangerous_event_probability"])
+            manoeuvre = score >= threshold
+            prediction = {
+                **prediction,
+                "decision_threshold": threshold,
+                "miss_cost": float(cost_ratio),
+                "unnecessary_cost": 1.0,
+                "recommendation": "MANOEUVRE" if manoeuvre else "NO_MANOEUVRE",
+                "recommendation_confidence": (
+                    (score if manoeuvre else 1.0 - score)
+                    if prediction.get("recommendation_confidence") is not None
+                    else None
+                ),
+            }
         summary = StabilitySummary.model_validate(report).model_dump()
-        warnings = prediction["data_quality_warnings"]
-        flags = warnings + summary["review_reasons"]
+        warnings = list(prediction["data_quality_warnings"])
+        if report.get("cross_model_agreement") and not report["cross_model_agreement"].get("agrees", True):
+            if "MODEL_DISAGREEMENT" not in warnings:
+                warnings.append("MODEL_DISAGREEMENT")
+        flags = list(dict.fromkeys([*warnings, *summary["review_reasons"]]))
         uncertainty = [code for code in warnings if code in UNCERTAINTY_CODES]
+        review_flag = bool(summary["review_flag"] or summary["human_review_required"])
+        stab_label = summary.get("stability_label") or canonical_stability_label(
+            summary["observation_stability"],
+            review_flag,
+            float(summary.get("review_cutoff", DEFAULT_REVIEW_CUTOFF)),
+        )
+        conf_band, conf_demoted = compute_confidence_band(
+            float(prediction["dangerous_event_probability"]),
+            float(prediction["decision_threshold"]),
+            str(prediction["recommendation"]),
+            review_flag,
+        )
+        summary["stability_label"] = stab_label
+        summary["review_flag"] = review_flag
+        summary["confidence_band"] = conf_band
+        summary["confidence_demoted"] = conf_demoted
+
+        extracted = extract_features(raw_rows, horizon, float(prediction["physical_risk_threshold_log10"]))
+        telemetry_quality = assess_telemetry_quality(extracted.values, review_flag=review_flag)
+
         review = {
             "mandatory_human_approval": True,
-            "priority_review": summary["human_review_required"],
-            "stability_lab_review_required": summary["human_review_required"],
+            "priority_review": review_flag,
+            "stability_lab_review_required": review_flag,
             "uncertainty_warning": bool(uncertainty),
             "uncertainty_warning_codes": uncertainty,
             "data_quality_warnings": [code for code in warnings if code in QUALITY_CODES],
-            "reasons": list(dict.fromkeys(flags)),
+            "reasons": flags,
             "recommendation": prediction["recommendation"],
             "dangerous_event_probability": prediction["dangerous_event_probability"],
             "observation_stability": summary["observation_stability"],
             "recommendation_confidence": prediction["recommendation_confidence"],
         }
         trust, outcome, esc_reasons = self._assess_selective(
-            rows=self.rows(event_id) if rows is None else rows,
+            rows=raw_rows,
             horizon=horizon,
             p_high=float(prediction["dangerous_event_probability"]),
             decision_threshold=float(prediction["decision_threshold"]),
@@ -345,11 +483,16 @@ class OrbitGuard:
         )
         return {**prediction, "stability": summary, "data_quality_warnings": flags,
                 "human_review_required": bool(flags), "review": review,
-                "trust": trust, "outcome": outcome, "reasons": esc_reasons}
+                "review_flag": review_flag,
+                "stability_label": stab_label,
+                "confidence_band": conf_band,
+                "confidence_demoted": conf_demoted,
+                "telemetry_quality": telemetry_quality,
+                "trust": trust, "selective_outcome": outcome, "outcome": outcome, "reasons": esc_reasons}
 
     def prediction(self, event_id: str, horizon: int, explain: bool = True,
-                   rows: pd.DataFrame | None = None) -> dict:
-        prediction = self.prepare_prediction(event_id, horizon, explain, rows)
+                   rows: pd.DataFrame | None = None, cost_ratio: float | None = None) -> dict:
+        prediction = self.prepare_prediction(event_id, horizon, explain, rows, cost_ratio=cost_ratio)
         source = "held_out_replay" if rows is None else "submitted_cdms"
         return self.record(prediction, source, self.rows(event_id) if rows is None else rows)
 
@@ -437,7 +580,10 @@ class OrbitGuard:
 
     def outcome(self, event_id: str, audit_id: int | None = None) -> dict:
         self.rows(event_id)
-        label = self.ready()["outcomes"][event_id]
+        outcomes = self.ready()["outcomes"]
+        label = outcomes.get(event_id) or self.demo_outcomes.get(event_id)
+        if label is None:
+            raise ServiceError(404, "EVENT_NOT_FOUND", "The held-out replay outcome was not found.")
         if audit_id is not None:
             audit = self.audit_store()
             try:
@@ -448,7 +594,8 @@ class OrbitGuard:
             if not matched:
                 raise ServiceError(404, "AUDIT_RECORD_NOT_FOUND", "The advisory does not match this held-out event.")
         return {**label, "final_risk_probability": probability(label["final_risk_log10"]),
-                "physical_risk_threshold_log10": self.model(48)["risk_threshold"], "target": "final_recorded_cdm_risk"}
+                "physical_risk_threshold_log10": self.model(48)["risk_threshold"], "target": "final_recorded_cdm_risk",
+                "post_cutoff_cdms": post_cutoff_cdms_for_event(event_id, self.demo_post_cutoff)}
 
     def simulation(self, horizon: int, miss: float, unnecessary: float,
                    thresholds: list[float] | None) -> dict:
@@ -950,3 +1097,31 @@ class OrbitGuard:
             rows=rows,
             artifact=self.leadtime_artifact,
         )
+
+    def evaluation_summary(self) -> dict:
+        bundle = self.ready()
+        model_version = str(self.model(48)["version"])
+        audit = self.audit_store()
+        stored = audit.latest_evaluation_run("esa_eligible_benchmark", split_name="test")
+        if stored is not None and stored.get("model_version") == model_version:
+            payload = dict(stored["payload"])
+            payload["run_id"] = stored["run_id"]
+            payload["created_at_utc"] = stored["created_at_utc"]
+            payload["evaluated_at_utc"] = payload.get("evaluated_at_utc") or stored["created_at_utc"]
+            payload["bootstrap_resamples"] = stored["bootstrap_resamples"]
+            payload["bootstrap_seed"] = stored["bootstrap_seed"]
+            return payload
+
+        from ml.evaluate import run_and_persist_evaluation
+
+        recorded = run_and_persist_evaluation(
+            bundle_path=self.artifact_path,
+            db_path=audit.path,
+        )
+        payload = dict(recorded["payload"])
+        payload["run_id"] = recorded["run_id"]
+        payload["created_at_utc"] = recorded["created_at_utc"]
+        payload["evaluated_at_utc"] = payload.get("evaluated_at_utc") or recorded["created_at_utc"]
+        payload["bootstrap_resamples"] = recorded["bootstrap_resamples"]
+        payload["bootstrap_seed"] = recorded["bootstrap_seed"]
+        return payload

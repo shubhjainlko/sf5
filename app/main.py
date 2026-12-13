@@ -5,17 +5,42 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from typing import Annotated
+
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.api import Backend, router
+from app.api import (
+    Backend,
+    HorizonQuery,
+    evaluate_endpoint,
+    evaluate_policy_endpoint,
+    event as event_endpoint,
+    event_leadtime_endpoint,
+    event_policy_decision_endpoint,
+    event_stability as event_stability_endpoint,
+    events as events_endpoint,
+    leadtime_run_endpoint,
+    leadtime_summary_endpoint,
+    list_policies_endpoint,
+    outcome as outcome_endpoint,
+    predict as predict_endpoint,
+    replay as replay_endpoint,
+    router,
+    selective_curve_endpoint,
+    selective_operating_point_endpoint,
+    simulate_stability as simulate_stability_endpoint,
+    workload_gain_curve_endpoint,
+    workload_simulate_endpoint,
+    workload_summary_endpoint,
+)
 from app.errors import ServiceError
 from app.ingest import CSV_FORECAST_ROUTE, CSV_PREVIEW_ROUTE, DEFAULT_CSV_MAX_BYTES, DEFAULT_CSV_MAX_ROWS
 from app.limits import RequestBodyLimit
-from app.schemas import Health
+from app.schemas import EventId, Health
 from app.service import OrbitGuard
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,30 +121,62 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
         return JSONResponse(status_code=error.status_code, headers=error.headers,
                             content={"error": {"code": f"HTTP_{error.status_code}", "message": str(error.detail)}})
 
-    @application.get("/health", response_model=Health, tags=["Service"])
+    @application.get("/health", response_model=Health, response_model_exclude_none=True, tags=["Service"])
+    @application.get("/api/health", response_model=Health, response_model_exclude_none=True, include_in_schema=False)
     def health(backend: Backend):
         models_ready = bool(backend.available_horizons)
         audit_ready = backend.audit is not None
-        return {"status": "ok" if set(backend.available_horizons) == {48, 72, 96, 120}
-                and audit_ready and backend.classifier_release_status != "fallback" else "degraded",
-                "model_status": "ready" if models_ready else "unavailable",
-                "available_horizons": backend.available_horizons,
-                "audit_status": "ready" if audit_ready else "unavailable",
-                "leadtime_available": backend.leadtime_artifact is not None,
-                "selective_operating_point_available": backend.selective_predictor is not None}
+        payload = {
+            "status": "ok" if set(backend.available_horizons) == {48, 72, 96, 120}
+            and audit_ready and backend.classifier_release_status != "fallback" else "degraded",
+            "model_status": "ready" if models_ready else "unavailable",
+            "available_horizons": backend.available_horizons,
+            "audit_status": "ready" if audit_ready else "unavailable",
+            "leadtime_available": backend.leadtime_artifact is not None,
+            "selective_operating_point_available": backend.selective_predictor is not None,
+        }
+        if backend.bundle is not None:
+            payload.update(backend.provenance_summary())
+        return payload
 
     application.include_router(router)
-    application.add_api_route("/api/policies", router.routes[-11].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/policies/evaluate", router.routes[-10].endpoint, methods=["POST"], include_in_schema=False)
-    application.add_api_route("/api/events/{event_id}/decision", router.routes[-9].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/workload/summary", router.routes[-8].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/workload/gain-curve", router.routes[-7].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/workload/simulate", router.routes[-6].endpoint, methods=["POST"], include_in_schema=False)
-    application.add_api_route("/api/selective/curve", router.routes[-5].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/selective/operating-point", router.routes[-4].endpoint, methods=["POST"], include_in_schema=False)
-    application.add_api_route("/api/leadtime/run", router.routes[-3].endpoint, methods=["POST"], include_in_schema=False)
-    application.add_api_route("/api/leadtime/summary", router.routes[-2].endpoint, methods=["GET"], include_in_schema=False)
-    application.add_api_route("/api/events/{event_id}/leadtime", router.routes[-1].endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/evaluate", evaluate_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/predict", predict_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/policies", list_policies_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/policies/evaluate", evaluate_policy_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/decision", event_policy_decision_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/summary", workload_summary_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/gain-curve", workload_gain_curve_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/workload/simulate", workload_simulate_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/selective/curve", selective_curve_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/selective/operating-point", selective_operating_point_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/leadtime/run", leadtime_run_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/leadtime/summary", leadtime_summary_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/leadtime", event_leadtime_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events", events_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}", event_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/stability", event_stability_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/replay", replay_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/events/{event_id}/outcome", outcome_endpoint, methods=["GET"], include_in_schema=False)
+    application.add_api_route("/api/stability", simulate_stability_endpoint, methods=["POST"], include_in_schema=False)
+    application.add_api_route("/api/replay/{event_id}/outcome", outcome_endpoint, methods=["GET"], include_in_schema=False)
+
+    @application.get("/api/replay/{event_id}", include_in_schema=False)
+    def replay_alias(
+        backend: Backend,
+        event_id: EventId,
+        horizon_hours: HorizonQuery = 48,
+        reveal: bool = False,
+    ):
+        payload = replay_endpoint(backend, event_id, horizon_hours)
+        if reveal:
+            payload["revealed_outcome"] = backend.outcome(event_id, payload["prediction"]["audit_id"])
+        return payload
+
+    @application.get("/api/stability", include_in_schema=False)
+    def stability_query_alias(backend: Backend, event_id: Annotated[EventId, Query(...)], horizon_hours: HorizonQuery = 48):
+        return event_stability_endpoint(backend, event_id, horizon_hours)
+
     return application
 
 

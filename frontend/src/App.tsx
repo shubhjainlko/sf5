@@ -12,7 +12,7 @@ import {
   submitAuditAction,
 } from "./api/client";
 import { formatApiErrorMessage } from "./api/errors";
-import { useAuditLogsQuery, useEvaluationQuery, useHealthQuery } from "./api/queries";
+import { useAuditLogsQuery, useBackendHealthQuery, useEvaluationQuery, useHealthQuery } from "./api/queries";
 import { readDeferredEvents } from "./utils/audit";
 import { AppSidebar } from "./components/layout/AppSidebar";
 import { TopBar } from "./components/layout/TopBar";
@@ -189,8 +189,9 @@ export function App() {
     () => new Set(Object.keys(readDeferredEvents()))
   );
 
-  const healthQuery = useHealthQuery();
-  const evaluationQuery = useEvaluationQuery();
+  const backendHealthQuery = useBackendHealthQuery();
+  const healthQuery = useHealthQuery(backendHealthQuery.data);
+  const evaluationQuery = useEvaluationQuery(!mockMode);
   const auditQuery = useAuditLogsQuery(100);
 
   // Sync React Query health state into shell state

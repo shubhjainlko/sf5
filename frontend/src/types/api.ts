@@ -47,12 +47,45 @@ export interface StabilityCheck {
   delta_probability: number;
 }
 
+export type TelemetryQualityStatus = "ROBUST" | "DILUTION_WATCH" | "SPARSE_OD";
+export type TelemetryDeferralReason =
+  | "NONE"
+  | "EVIDENCE_INSUFFICIENCY"
+  | "DECISION_FRAGILITY"
+  | "BOTH";
+
+export interface TelemetryQuality {
+  status: TelemetryQualityStatus;
+  deferral_reason: TelemetryDeferralReason;
+  note: string;
+}
+
+export interface CrossModelAgreement {
+  agrees: boolean;
+  xgb_action: "MANOEUVRE" | "NO_MANOEUVRE";
+  lgbm_action: "MANOEUVRE" | "NO_MANOEUVRE";
+  lgbm_p_high_risk: number;
+  lgbm_predicted_log10: number;
+  lgbm_upper_90_log10: number;
+  threshold_used: number;
+  contradicts_upper_ci: boolean;
+  note: string;
+}
+
 export interface StabilityReport {
   status: StabilityStatusType;
   score: number;
   flipped_any: boolean;
   checks: StabilityCheck[];
   summary: string;
+  kept_count?: number;
+  total_scenarios?: number;
+  review_cutoff?: number;
+  insufficient_history?: boolean;
+  review_flag?: boolean;
+  confidence_band?: "HIGH" | "MEDIUM" | "LOW";
+  confidence_demoted?: boolean;
+  cross_model_agreement?: CrossModelAgreement | null;
 }
 
 export interface BaselineComparison {
@@ -76,7 +109,12 @@ export interface EventSummary {
   stability_status: StabilityStatusType;
   stability_score: number;
   stability_passed: number;
+  stability_total?: number;
   stability_evaluated?: boolean;
+  review_flag?: boolean;
+  confidence_band?: "HIGH" | "MEDIUM" | "LOW";
+  confidence_demoted?: boolean;
+  telemetry_quality?: TelemetryQuality | null;
   actual_final_risk: number | null;
   priority_rank?: number | null;
   priority_score?: number | null;
@@ -115,6 +153,12 @@ export interface EventDetailResponse {
   model_version: string;
   data_hash: string;
   review_flag?: boolean;
+  confidence_band?: "HIGH" | "MEDIUM" | "LOW";
+  confidence_demoted?: boolean;
+  telemetry_quality?: TelemetryQuality | null;
+  trust?: number | null;
+  selective_outcome?: SelectiveOutcome | null;
+  reasons?: EscalationReason[];
 }
 
 export interface EventReplayResponse {
@@ -240,6 +284,142 @@ export interface EvaluationReportResponse {
   cost_reduction_vs_persistence_percent?: number | null;
   paired_cost_difference_95_ci?: Record<string, [number, number]> | null;
   limitations?: string[];
+  phase1_evaluation?: EvaluateResponse | null;
+}
+
+export interface EvaluateBootstrapCI {
+  estimate: number | null;
+  ci_95: [number, number] | null;
+}
+
+export interface EvaluateModelMetrics {
+  model_label: string;
+  n_events: number;
+  n_pos: number;
+  low_positive_warning: boolean;
+  missed_threats: number;
+  unnecessary_burns: number;
+  recall: number | null;
+  precision: number | null;
+  pr_auc: number | null;
+  f2: number | null;
+  brier_score: number | null;
+  ece: number | null;
+  mse_hr: number | null;
+  rmse: number | null;
+  kelvins_loss_L: number | null;
+  ci_95: Record<string, EvaluateBootstrapCI>;
+  empirical_90_coverage_active: number | null;
+  empirical_90_coverage_unclipped: number | null;
+  residual_q05: number | null;
+  residual_q95: number | null;
+}
+
+export interface EvaluateMultiTierPolicyRow {
+  policy_name: string;
+  threshold_log10: number;
+  n_events: number;
+  n_pos: number;
+  low_positive_warning: boolean;
+  missed_threats: number;
+  unnecessary_burns: number;
+  recall: number | null;
+  precision: number | null;
+}
+
+export interface EvaluateSelectivePoint {
+  coverage: number;
+  auto_decided: number;
+  escalated: number;
+  selective_risk: number | null;
+  missed_threat_rate: number | null;
+}
+
+export interface EvaluateSelectiveSummary {
+  n_events: number;
+  retained_count: number;
+  coverage: number | null;
+  selective_risk: number | null;
+  aurc: number | null;
+  baseline_aurc: number | null;
+  trust_cutoff: number;
+  curve: EvaluateSelectivePoint[];
+}
+
+export interface EvaluateWorkloadSummary {
+  n_events: number;
+  n_pos: number;
+  auto_cleared_count: number;
+  human_review_count: number;
+  auto_cleared_pct: number | null;
+  human_review_pct: number | null;
+  threats_caught_or_escalated_pct: number | null;
+}
+
+export interface EvaluateLomoMissionRow {
+  mission_id: string | number;
+  n_events: number;
+  n_pos: number;
+  low_positive_warning: boolean;
+  recall: number | null;
+  precision: number | null;
+  pr_auc: number | null;
+  missed_threats: number;
+  unnecessary_burns: number;
+}
+
+export interface EvaluateLomoSummary {
+  available: boolean;
+  n_missions?: number;
+  n_events?: number;
+  n_pos?: number;
+  overall_recall?: number | null;
+  overall_pr_auc?: number | null;
+  missions?: EvaluateLomoMissionRow[];
+}
+
+export interface EvaluateStabilityAudit {
+  n_events?: number;
+  flagged_events: number;
+  unflagged_events: number;
+  error_rate_flagged: number | null;
+  error_rate_unflagged: number | null;
+  error_rate_difference: number | null;
+  error_rate_difference_95_ci: [number, number] | null;
+  error_rate_ratio?: number | null;
+  missed_threat_rate_flagged?: number | null;
+  missed_threat_rate_unflagged?: number | null;
+}
+
+export interface EvaluateResponse {
+  run_id: string;
+  evaluated_at_utc: string;
+  created_at_utc: string;
+  split_name: string;
+  model_version: string;
+  dataset_sha256: string;
+  dataset_label: string;
+  is_synthetic: boolean;
+  n_events_total: number;
+  n_events_eligible: number;
+  n_events: number;
+  n_pos: number;
+  low_positive_warning: boolean;
+  bootstrap_resamples: number;
+  bootstrap_seed: number;
+  cost_ratio: number;
+  decision_threshold: number;
+  eligibility_filter: string;
+  calibration_method: string | null;
+  calibration_diagnostics: Record<string, unknown> | null;
+  models: Record<string, EvaluateModelMetrics>;
+  lomo_summary: EvaluateLomoSummary;
+  stability_lab_audit: EvaluateStabilityAudit;
+  multi_tier_policies: EvaluateMultiTierPolicyRow[];
+  selective_risk_coverage: EvaluateSelectiveSummary;
+  analyst_workload: EvaluateWorkloadSummary;
+  advisory_notice: string;
+  dataset_caveats: string[];
 }
 
 export interface AuditActionRequest {
@@ -309,6 +489,11 @@ export interface HealthResponse {
   cost_ratio_thresholds: Record<string, number>;
   dataset_source: string;
   is_synthetic: boolean;
+  dataset_label?: string;
+  events_total?: number;
+  eligible_events_total?: number;
+  leadtime_available?: boolean;
+  selective_operating_point_available?: boolean;
   metrics: Record<string, number | string | boolean>;
 }
 

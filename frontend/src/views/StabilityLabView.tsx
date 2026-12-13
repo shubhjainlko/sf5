@@ -55,7 +55,10 @@ export function StabilityLabView({
 
   const report = liveReport ?? detail.stability;
   const empirical = evaluationReport?.empirical_stability ?? null;
+  const auditP1 = evaluationReport?.phase1_evaluation?.stability_lab_audit ?? null;
   const showingIllustrative = isMockMode;
+  const keptCount = report.kept_count ?? detail.summary.stability_passed;
+  const totalScenarios = report.total_scenarios ?? Math.max(report.checks.length, 5);
 
   async function handleReprobeLive() {
     if (!detail) return;
@@ -86,8 +89,22 @@ export function StabilityLabView({
                 true
               )}`}
             >
-              {report.status}
+              {keptCount}/{totalScenarios} {report.status}
             </span>
+            {detail.telemetry_quality && (
+              <span
+                title={detail.telemetry_quality.note}
+                className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold ${
+                  detail.telemetry_quality.status === "ROBUST"
+                    ? "border-[#0D9488]/45 bg-[#0D9488]/12 text-[#0F766E] dark:border-[#2BB3A8]/45 dark:bg-[#2BB3A8]/15 dark:text-[#2BB3A8]"
+                    : detail.telemetry_quality.status === "DILUTION_WATCH"
+                      ? "border-[#D97706]/50 bg-[#D97706]/15 text-[#B45309] dark:border-[#F2A93B]/50 dark:bg-[#F2A93B]/15 dark:text-[#F2A93B]"
+                      : "border-[#DC2626]/50 bg-[#DC2626]/12 text-[#B91C1C] dark:border-[#E5533D]/55 dark:bg-[#E5533D]/15 dark:text-[#F87171]"
+                }`}
+              >
+                OD: {detail.telemetry_quality.status}
+              </span>
+            )}
             {showingIllustrative && (
               <span className="rounded-full border border-[#F2A93B]/50 bg-[#F2A93B]/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#B45309] dark:text-[#F2A93B]">
                 Illustrative
@@ -136,6 +153,29 @@ export function StabilityLabView({
         </div>
 
         <StabilityChips eventId={detail.summary.event_id} checks={report.checks} />
+
+        {report.cross_model_agreement && (
+          <div
+            data-testid="stability-cross-model-box"
+            className={`mt-4 rounded-xl border p-3.5 text-xs ${
+              report.cross_model_agreement.agrees
+                ? "border-[#0D9488]/40 bg-[#0D9488]/10 text-ink"
+                : "border-[#F2A93B]/55 bg-[#F2A93B]/12 text-ink"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+              <span>
+                Cross-Model Check: XGBoost ({report.cross_model_agreement.xgb_action}) vs LightGBM (
+                {report.cross_model_agreement.lgbm_action})
+              </span>
+              <span className="font-mono tabular-nums text-secondary">
+                LGBM Forecast: {report.cross_model_agreement.lgbm_predicted_log10.toFixed(2)} log10 (90% upper:{" "}
+                {report.cross_model_agreement.lgbm_upper_90_log10.toFixed(2)})
+              </span>
+            </div>
+            <p className="mt-1 text-secondary">{report.cross_model_agreement.note}</p>
+          </div>
+        )}
       </div>
 
       {empirical && (
@@ -147,8 +187,14 @@ export function StabilityLabView({
             </h2>
           </div>
           <p className="mt-1 text-xs text-secondary">
-            Historical Phase 1 holdout error rates by review flag.
-            {empirical.error_rate_ratio !== null && ` Flagged-to-unflagged error-rate ratio: ${empirical.error_rate_ratio.toFixed(1)}?.`}
+            Held-out empirical error rates grouped by stability review flag.
+            {empirical.error_rate_ratio !== null
+              ? ` Flagged-to-unflagged error-rate ratio: ${empirical.error_rate_ratio.toFixed(1)}x.`
+              : " Error-rate ratio unavailable."}
+            {auditP1?.error_rate_difference_95_ci &&
+              ` Error difference 95% CI: [${(auditP1.error_rate_difference_95_ci[0] * 100).toFixed(1)}%, ${(
+                auditP1.error_rate_difference_95_ci[1] * 100
+              ).toFixed(1)}%].`}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-subtle bg-elevated/60 p-4">

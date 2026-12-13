@@ -122,6 +122,16 @@ export function TopBar({
       ? health.metrics.active_model_version
       : "Unavailable";
 
+  const datasetLabel = health.dataset_label ?? health.dataset_source ?? "Unavailable";
+  const hasCounts =
+    typeof health.events_total === "number" &&
+    health.events_total > 0 &&
+    typeof health.eligible_events_total === "number" &&
+    health.eligible_events_total > 0;
+  const provenanceLabel = hasCounts
+    ? `${datasetLabel} · ${health.eligible_events_total?.toLocaleString()}/${health.events_total?.toLocaleString()} eligible`
+    : datasetLabel;
+
   return (
     <header className="mission-topbar sticky top-0 z-30 border-b border-subtle bg-surface/95 text-ink shadow-sm backdrop-blur-md">
       <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
@@ -147,6 +157,23 @@ export function TopBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            data-testid="dataset-provenance-banner"
+            title={
+              health.is_synthetic
+                ? "Running against a synthetic fixture dataset"
+                : "Verified held-out ESA Kelvins dataset provenance from /api/health"
+            }
+            className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium lg:inline-flex ${
+              health.is_synthetic
+                ? "border-[#F2A93B]/55 bg-[#F2A93B]/15 text-[#FCD34D] dark:text-[#F2A93B]"
+                : "border-[#22D3EE]/40 bg-[#22D3EE]/12 text-[#BAE6FD] dark:text-[#22D3EE]"
+            }`}
+          >
+            <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[260px] truncate">{provenanceLabel}</span>
+          </div>
+
           <PolicySelector onPolicySelected={onPolicySelected} />
 
           <div
@@ -221,8 +248,8 @@ export function TopBar({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <dt className="text-secondary">Data Source</dt>
-                    <dd className="truncate font-mono text-ink" title={health.dataset_source}>
-                      {health.dataset_source}
+                    <dd className="truncate font-mono text-ink" title={provenanceLabel}>
+                      {provenanceLabel}
                     </dd>
                   </div>
                 </dl>

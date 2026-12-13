@@ -139,7 +139,7 @@ export function LandingPage({
     : "Bootstrap CI on demand";
 
   const resampleCount =
-    evaluation?.bootstrap_resamples !== undefined
+    evaluation?.bootstrap_resamples != null
       ? evaluation.bootstrap_resamples.toLocaleString()
       : "1,000";
 

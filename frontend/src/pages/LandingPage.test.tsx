@@ -69,7 +69,7 @@ describe("LandingPage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Predict Early\.Decide Wisely\.Protect Space\./i,
+        name: /See every conjunction before it becomes a collision\./i,
       })
     ).toBeTruthy();
     expect(screen.getByTestId("landing-archive-stat").textContent).toContain(

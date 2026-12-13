@@ -91,7 +91,7 @@ export const MOCK_EVENT_DETAILS: Record<string, EventDetailResponse> = {
       status: "FIRM",
       score: 1.0,
       flipped_any: false,
-      summary: "All 5 scenarios held: CDM dropouts, -5.5/-6.5 thresholds, and LightGBM/XGBoost agree.",
+      summary: "Decision held across 5 perturbation probes (CDM dropouts, -5.5/-6.5 thresholds, and LightGBM agreement).",
       checks: [
         { name: "1. Drop Latest Pre-48h CDM", perturbed_probability: 0.162, perturbed_decision: "MANOEUVRE", flipped: false, delta_probability: -0.022, detail: "Dropped 1 CDM(s) since T-2.08d; probability shifted 18.40% -> 16.20%." },
         { name: "2. Drop Latest Two CDMs (Stale)", perturbed_probability: 0.141, perturbed_decision: "MANOEUVRE", flipped: false, delta_probability: -0.043, detail: "Dropped 2 CDM(s) since T-2.90d; probability shifted 18.40% -> 14.10%." },
@@ -144,7 +144,7 @@ export const MOCK_EVENT_DETAILS: Record<string, EventDetailResponse> = {
       status: "FIRM",
       score: 1.0,
       flipped_any: false,
-      summary: "All 5 scenarios held: CDM dropouts, -5.5/-6.5 thresholds, and LightGBM/XGBoost agree.",
+      summary: "Decision held across 5 perturbation probes (CDM dropouts, -5.5/-6.5 thresholds, and LightGBM agreement).",
       checks: [
         { name: "1. Drop Latest Pre-48h CDM", perturbed_probability: 0.0009, perturbed_decision: "SAFE", flipped: false, delta_probability: 0.0001, detail: "Dropped 1 CDM(s) since T-2.15d; probability shifted 0.08% -> 0.09%." },
         { name: "2. Drop Latest Two CDMs (Stale)", perturbed_probability: 0.0011, perturbed_decision: "SAFE", flipped: false, delta_probability: 0.0003, detail: "Dropped 2 CDM(s) since T-3.90d; probability shifted 0.08% -> 0.11%." },
