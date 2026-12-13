@@ -143,15 +143,19 @@ export function App() {
   const [health, setHealth] = useState<HealthResponse>(MOCK_HEALTH);
   const [apiOnline, setApiOnline] = useState(false);
 
-  const [events, setEvents] = useState<EventSummary[]>(MOCK_EVENT_SUMMARIES);
-  const [totalEvents, setTotalEvents] = useState(MOCK_EVENT_SUMMARIES.length);
+  const [events, setEvents] = useState<EventSummary[]>(mockMode ? MOCK_EVENT_SUMMARIES : []);
+  const [totalEvents, setTotalEvents] = useState(mockMode ? MOCK_EVENT_SUMMARIES.length : 0);
   const [manoeuvreCount, setManoeuvreCount] = useState(
-    MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length
+    mockMode ? MOCK_EVENT_SUMMARIES.filter((e) => e.decision === "MANOEUVRE").length : 0
   );
   const [flaggedCount, setFlaggedCount] = useState(
-    MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length
+    mockMode ? MOCK_EVENT_SUMMARIES.filter((e) => e.stability_status !== "FIRM").length : 0
   );
-  const [curatedDemos, setCuratedDemos] = useState<CuratedDemos>(MOCK_CURATED_DEMOS);
+  const [curatedDemos, setCuratedDemos] = useState<CuratedDemos>(
+    mockMode
+      ? MOCK_CURATED_DEMOS
+      : { low_risk_event_id: null, rising_risk_event_id: null, fragile_event_id: null }
+  );
   const [selectedEventId, setSelectedEventId] = useState<string>(
     mockMode
       ? (MOCK_CURATED_DEMOS.rising_risk_event_id ??

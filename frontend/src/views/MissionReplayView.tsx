@@ -98,10 +98,10 @@ export function MissionReplayView({
       });
       return;
     }
-    if (!payload && !activeEventId) {
+    if (!payload && _isMockMode && !activeEventId) {
       void loadScene("rising_threat", { autoplay: false });
     }
-  }, [isRecordingParam, storeLoading, storeEventId, detail, curatedDemos, payload, loadScene]);
+  }, [isRecordingParam, storeLoading, storeEventId, detail, curatedDemos, payload, _isMockMode, loadScene]);
 
   // Keep Presentation keyboard shortcuts active (Space, Arrows bounded [7.0, MIN_TDAYS], 1/2/3)
   useEffect(() => {
@@ -206,7 +206,7 @@ export function MissionReplayView({
           {/* Decision Evolution Ribbon synced with replay playhead */}
           <DecisionRibbon
             eventId={payload.event_id}
-            apiOnline={_apiOnline}
+            apiOnline={_apiOnline && !payload.provenance.is_illustrative}
             isMockMode={_isMockMode}
             activeDaysToTca={tDays}
           />
