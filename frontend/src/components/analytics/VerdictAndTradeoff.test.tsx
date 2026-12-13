@@ -8,6 +8,7 @@ import { MOCK_EVALUATION, MOCK_EVENT_DETAILS } from "../../mocks/sampleEvents";
 import type { AuditLogEntry } from "../../types/api";
 import { AuditLogView } from "../../views/AuditLogView";
 import { ContextBreadcrumb } from "../layout/ContextBreadcrumb";
+import { EvaluationView } from "../../views/EvaluationView";
 import { computeConfidenceReadout } from "../../utils/format";
 import { TradeoffSlider } from "./TradeoffSlider";
 import { VerdictCard } from "./VerdictCard";
@@ -212,5 +213,154 @@ describe("Decision sign-off, operating curve, and deduplicated audit views", () 
 
     fireEvent.click(screen.getByTestId("preset-btn-fragile"));
     expect(onSelectEvent).toHaveBeenCalledWith("7477");
+  });
+
+  it("VerdictCard renders canonical 4/5 FIRM stability and confidence demotion note", () => {
+    const summary = {
+      ...MOCK_EVENT_DETAILS["EVT-00042"]!.summary,
+      stability_status: "FIRM" as const,
+      stability_score: 0.8,
+      stability_passed: 4,
+      stability_total: 5,
+      confidence_band: "MEDIUM" as const,
+      confidence_demoted: true,
+    };
+
+    render(
+      <ThemeProvider>
+        <LiteModeProvider>
+          <VerdictCard
+            summary={summary}
+            decisionThreshold={0.0476}
+            submitting={false}
+            onApprove={async () => undefined}
+            onOverride={async () => undefined}
+            onOpenWhy={() => undefined}
+          />
+        </LiteModeProvider>
+      </ThemeProvider>
+    );
+
+    expect(screen.getByTestId("verdict-stability-badge").textContent).toBe("4/5 FIRM");
+    expect(screen.getByTestId("confidence-demotion-note").textContent).toContain(
+      "Lowered 1 level due to stability review flag."
+    );
+  });
+
+  it("EvaluationView renders live SQLite run provenance, low-power badge, and Not enough data for nulls", () => {
+    const evalWithPhase1 = {
+      ...MOCK_EVALUATION,
+      phase1_evaluation: {
+        run_id: "1b39ea70-c111-471e-a26f-ab38f0e78031",
+        evaluated_at_utc: "2026-12-13T10:00:00Z",
+        created_at_utc: "2026-12-13T10:00:00Z",
+        split_name: "test",
+        model_version: "og-39134641b33c-48h",
+        dataset_sha256: "abc123",
+        dataset_label: "ESA Kelvins Zenodo 4463683",
+        is_synthetic: false,
+        n_events_total: 1792,
+        n_events_eligible: 1261,
+        n_events: 1261,
+        n_pos: 9,
+        low_positive_warning: true,
+        bootstrap_resamples: 1000,
+        bootstrap_seed: 42,
+        cost_ratio: 20,
+        decision_threshold: 0.0476,
+        eligibility_filter: "max(time_to_tca) >= 2.0 and min(time_to_tca) < 1.0",
+        calibration_method: "sigmoid",
+        calibration_diagnostics: null,
+        models: {
+          orbitguard_ai: {
+            model_label: "OrbitGuard AI",
+            n_events: 1261,
+            n_pos: 9,
+            low_positive_warning: true,
+            missed_threats: 3,
+            unnecessary_burns: 12,
+            recall: 0.667,
+            precision: 0.333,
+            pr_auc: 0.217,
+            f2: 0.373,
+            brier_score: null,
+            ece: null,
+            mse_hr: 11.78,
+            rmse: null,
+            kelvins_loss_L: 31.58,
+            ci_95: {},
+            empirical_90_coverage_active: null,
+            empirical_90_coverage_unclipped: null,
+            residual_q05: null,
+            residual_q95: null,
+          },
+        },
+        lomo_summary: { available: false },
+        stability_lab_audit: {
+          flagged_events: 100,
+          unflagged_events: 1161,
+          error_rate_flagged: 0.05,
+          error_rate_unflagged: 0.01,
+          error_rate_difference: null,
+          error_rate_difference_95_ci: null,
+        },
+        multi_tier_policies: [
+          {
+            policy_name: "NASA CARA Red (-4)",
+            threshold_log10: -4.0,
+            n_events: 1261,
+            n_pos: 0,
+            low_positive_warning: true,
+            missed_threats: 0,
+            unnecessary_burns: 0,
+            recall: null,
+            precision: null,
+          },
+        ],
+        selective_risk_coverage: {
+          n_events: 1261,
+          retained_count: 0,
+          coverage: null,
+          selective_risk: null,
+          aurc: null,
+          baseline_aurc: null,
+          trust_cutoff: 0.5,
+          curve: [],
+        },
+        analyst_workload: {
+          n_events: 1261,
+          n_pos: 9,
+          auto_cleared_count: 900,
+          human_review_count: 361,
+          auto_cleared_pct: 71.4,
+          human_review_pct: 28.6,
+          threats_caught_or_escalated_pct: 88.9,
+        },
+        advisory_notice: "Recommendation only. An operator approves every action.",
+        dataset_caveats: ["Final recorded CDM risk is a proxy label, not an observed collision."],
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <ThemeProvider>
+          <LiteModeProvider>
+            <EvaluationView
+              report={evalWithPhase1}
+              loading={false}
+              error={null}
+              activeCostRatio={20}
+              showingIllustrative={false}
+              onRunEvaluation={() => undefined}
+            />
+          </LiteModeProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("phase1-evaluation-sections")).toBeTruthy();
+    expect(screen.getByTestId("low-positive-power-badge").textContent).toContain("positives = 9 < 30");
+    expect(screen.getAllByText("Not enough data").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Uriot et al\. 2022/i)).toBeTruthy();
   });
 });

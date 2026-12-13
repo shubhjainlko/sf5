@@ -85,7 +85,7 @@ export function DataProvenancePanel({
           <dd className="mt-1 font-mono text-xs font-semibold text-ink">
             {showingIllustrative
               ? "Offline Illustrative Fixture"
-              : "ESA Kelvins Archive (Zenodo 4463683)"}
+              : (report.phase1_evaluation?.dataset_label ?? "ESA Kelvins Archive (Zenodo 4463683)")}
           </dd>
           <dd className="mt-0.5 text-xs text-secondary">
             Test: {report.test_event_count.toLocaleString()} events ({report.test_positive_count} positive)

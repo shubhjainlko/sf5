@@ -71,7 +71,7 @@ def create_app(model_path: Path | None = None, database: Path | None = None,
     elif release_setting.casefold() == "legacy" or (model_path is not None and not release_setting):
         release = None
     else:
-        release = Path(release_setting) if release_setting else DEFAULT_CLASSIFIER_RELEASE
+        release = Path(release_setting) if release_setting else None
 
     @asynccontextmanager
     async def lifespan(application: FastAPI):
